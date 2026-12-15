@@ -24,7 +24,7 @@
     grid-column: 3;
     grid-row: 1;
     min-width: 0;
-    padding: 70px 14px 20px 0;
+    padding: 96px 14px 20px 0;
   }
 
   .more-menu {
@@ -219,8 +219,8 @@
   }
 
   .composer {
-    height: 120px;
-    min-height: 120px;
+    height: 104px;
+    min-height: 104px;
     overflow: visible;
   }
 
@@ -282,18 +282,16 @@
   }
 
   .post {
-    right: 10px;
-    bottom: 6px;
-    width: 94px;
+    width: clamp(72px, 23vw, 88px);
     height: 32px;
     min-width: 0;
     padding: 0 8px;
-    font-size: 14px;
+    font-size: 13px;
   }
 
   .post svg {
-    width: 19px;
-    height: 19px;
+    width: 17px;
+    height: 17px;
   }
 }
 
@@ -386,6 +384,11 @@ html[data-theme="dark"] body {
   color: var(--text);
 }
 
+html[data-theme="dark"] main > header {
+  background: rgba(25, 35, 29, .96);
+  box-shadow: 0 7px 16px rgba(0, 0, 0, .24);
+}
+
 html[data-theme="dark"] .sidebar,
 html[data-theme="dark"] .mobile-nav,
 html[data-theme="dark"] .profile-dropdown,
@@ -418,6 +421,10 @@ html[data-theme="dark"] .online h3 {
   color: var(--text);
 }
 
+html[data-theme="dark"] .mobile-brand small {
+  color: var(--muted-text);
+}
+
 html[data-theme="dark"] .mini-title {
   background: rgba(18, 30, 22, .9);
   color: var(--text);
@@ -433,6 +440,10 @@ html[data-theme="dark"] .prompt {
 html[data-theme="dark"] .search input::placeholder,
 html[data-theme="dark"] .prompt::placeholder {
   color: #b7c5bb;
+}
+
+html[data-theme="dark"] .post-actions span {
+  color: var(--muted-text);
 }
 
 html[data-theme="dark"] .card,

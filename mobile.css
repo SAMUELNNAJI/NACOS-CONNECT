@@ -130,52 +130,111 @@
     height:70px;
   }
   .composer {
-    height:108px;
-    min-height:108px;
+    display:grid;
+    grid-template-columns:44px minmax(0,1fr) clamp(72px,23vw,88px);
+    grid-template-rows:44px 32px;
+    column-gap:9px;
+    row-gap:6px;
+    align-content:center;
+    align-items:center;
+    height:104px;
+    min-height:104px;
     margin-top:3px;
-    padding:8px 10px;
-    align-items:flex-start;
+    padding:8px 11px;
   }
   .composer .large {
-    width:54px;
-    height:54px;
-    flex-basis:54px;
+    grid-column:1;
+    grid-row:1;
+    width:44px;
+    height:44px;
+    flex:none;
   }
   .compose-main {
-    height:42px;
+    display:contents;
+  }
+  .prompt-wrap {
+    grid-column:2 / 4;
+    grid-row:1;
+    width:100%;
+    min-width:0;
+    height:40px;
   }
   .prompt {
-    height:42px;
-    min-height:42px;
+    width:100%;
+    height:40px;
+    min-height:40px;
     padding:0 14px;
-    font-size:12px;
-    line-height:42px;
+    border-radius:15px;
+    font-size:clamp(12px,3.4vw,14px);
+    line-height:normal;
   }
   .post-actions {
-    left:68px;
-    bottom:auto;
-    top:82px;
-    width:184px;
-    height:25px;
-    gap:5px;
-    overflow:hidden;
+    position:static;
+    grid-column:2;
+    grid-row:2;
+    width:100%;
+    height:auto;
+    min-width:0;
+    justify-content:space-between;
+    gap:4px;
+    align-self:center;
+    overflow:visible;
+    font-size:10px;
+    line-height:16px;
   }
   .post-actions span {
+    align-items:center;
+    flex:0 0 auto;
+    padding:0;
+    border:0;
     font-size:10px;
     gap:3px;
   }
   .post-actions svg {
-    width:17px;
-    height:17px;
+    flex:none;
+    width:16px;
+    height:16px;
   }
   .post {
-    right:10px;
-    bottom:10px;
-    width:94px;
-    height:40px;
+    position:static;
+    grid-column:3;
+    grid-row:2;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:6px;
+    width:clamp(76px,23vw,88px);
+    height:32px;
+    min-width:0;
+    padding:0 8px;
+    border-radius:18px;
+    font-size:13px;
+    margin:0;
   }
   .feed {
     margin-top:9px;
+  }
+  @media (max-width:360px) {
+    .composer {
+      grid-template-columns:42px minmax(0,1fr) clamp(72px,23vw,88px);
+      column-gap:7px;
+    }
+    .composer .large {
+      width:42px;
+      height:42px;
+    }
+    .post-actions {
+      gap:2px;
+    }
+    .post-actions span {
+      gap:2px;
+      font-size:9px;
+      letter-spacing:-.2px;
+    }
+    .post-actions svg {
+      width:14px;
+      height:14px;
+    }
   }
   .feed p {
     font-size:14px;
