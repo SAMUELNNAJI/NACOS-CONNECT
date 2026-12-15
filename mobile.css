@@ -21,7 +21,7 @@
   .header-icons .bell b { top:-7px; right:-9px; }
   .header-icons .avatar { display:block; width:50px; height:50px; border:2px solid #edf1f4; }
   .hero { order:2; width:100%; height:169px; border-radius:17px; background-position:center; }
-  .hero::after { content:''; position:absolute; inset:0; background:linear-gradient(90deg,rgba(0,82,28,.9),rgba(0,82,28,.48) 51%,transparent 82%); pointer-events:none; }
+  .hero::after { content:''; position:absolute; inset:0; background:rgba(0,18,7,.1); pointer-events:none; }
   .hero-copy { position:relative; z-index:1; padding:0 0 0 21px; gap:0; }
   .hero .crest { display:none; }
   .hero h1 { font-size:23px; line-height:25px; letter-spacing:-.7px; }
@@ -76,6 +76,13 @@
     height:64px;
     margin:0 0 7px;
     padding:0 2px;
+    background:rgba(243,247,249,.96);
+    backdrop-filter:blur(14px);
+    box-shadow:0 7px 16px rgba(21,52,66,.08);
+    transition:transform .22s ease;
+  }
+  header.is-hidden-on-scroll {
+    transform:translateY(calc(-100% - 8px));
   }
   .mobile-brand {
     grid-template-columns:46px 1fr;

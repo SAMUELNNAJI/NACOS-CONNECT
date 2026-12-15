@@ -4,7 +4,7 @@
    position:absolute;
    z-index:0;
    inset:0;
-   background-image:linear-gradient(90deg,#004d1ece,#00611c90 49%,transparent 68%),var(--hero-image);
+   background-image:linear-gradient(90deg,rgba(0,27,10,.92) 0%,rgba(0,35,13,.78) 58%,rgba(0,16,7,.38) 100%),var(--hero-image);
    background-position:center,center;
    background-size:cover,cover;
    opacity:0;

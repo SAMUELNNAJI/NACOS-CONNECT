@@ -208,7 +208,44 @@ function initializeHeroCarousel() {
   startRotation();
 }
 
+function initializeMobileHeader() {
+  const header = document.querySelector('main > header');
+  const mobileViewport = window.matchMedia('(max-width: 760px)');
+  let previousScrollY = window.scrollY;
+  let updateScheduled = false;
+
+  const updateHeaderVisibility = () => {
+    updateScheduled = false;
+    const currentScrollY = window.scrollY;
+
+    if (!mobileViewport.matches || currentScrollY <= header.offsetHeight || header.contains(document.activeElement)) {
+      header.classList.remove('is-hidden-on-scroll');
+    } else if (currentScrollY > previousScrollY) {
+      header.classList.add('is-hidden-on-scroll');
+    } else if (currentScrollY < previousScrollY) {
+      header.classList.remove('is-hidden-on-scroll');
+    }
+
+    previousScrollY = currentScrollY;
+  };
+
+  const scheduleHeaderUpdate = () => {
+    if (updateScheduled) return;
+    updateScheduled = true;
+    window.requestAnimationFrame(updateHeaderVisibility);
+  };
+
+  window.addEventListener('scroll', scheduleHeaderUpdate, { passive: true });
+  window.addEventListener('resize', scheduleHeaderUpdate);
+  mobileViewport.addEventListener('change', () => {
+    previousScrollY = window.scrollY;
+    header.classList.remove('is-hidden-on-scroll');
+  });
+}
+
 function initializePage() {
+  initializeMobileHeader();
+
   document.querySelectorAll('.sidebar nav a').forEach((link, index) => {
     link.dataset.section = navSections[index];
     const icon = link.querySelector('i');
