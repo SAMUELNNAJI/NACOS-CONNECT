@@ -204,6 +204,18 @@
         </div>
       </div>
     </div>
+    <div id="postErrorModal" class="fb-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="postErrorTitle" style="display:none">
+      <div class="fb-modal-card" style="max-width:520px;text-align:left">
+        <div class="fb-modal-head">
+          <h2 id="postErrorTitle">Could not post video</h2>
+          <button type="button" id="closePostErrorModal" class="fb-modal-close" aria-label="Close"><i data-lucide="x"></i></button>
+        </div>
+        <div class="fb-modal-body">
+          <div id="postErrorMessage" style="margin:8px 0 18px;padding:12px 14px;border-radius:10px;background:#fff1f2;color:#9f1239;font-weight:800;line-height:1.45;overflow-wrap:anywhere"></div>
+          <button type="button" id="postErrorOk" class="fb-submit-btn" style="width:auto;padding-inline:28px">OK</button>
+        </div>
+      </div>
+    </div>
     <section class="stories card">
       <div class="story-heading">
         <span><i data-lucide="circle-play"></i> Stories</span>

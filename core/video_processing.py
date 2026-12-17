@@ -75,8 +75,14 @@ def compress_video(upload):
                 output.read(),
                 content_type="video/mp4",
             )
-    except (subprocess.SubprocessError, OSError):
-        return None
+    except subprocess.SubprocessError as exc:
+        stderr = getattr(exc, "stderr", "") or ""
+        if isinstance(stderr, bytes):
+            stderr = stderr.decode("utf-8", "replace")
+        detail = " ".join(stderr.split())[:500]
+        raise RuntimeError(f"Video processing failed. {detail or str(exc)}") from exc
+    except OSError as exc:
+        raise RuntimeError(f"Video processing could not access a temporary file: {exc}") from exc
     finally:
         for path in (source_path, output_path):
             try:

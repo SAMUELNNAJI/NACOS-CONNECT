@@ -411,6 +411,18 @@ function initializeHomePostModal(searchInput) {
   document.getElementById('closeVideoLimitModal')?.addEventListener('click', closeVideoLimitModal);
   document.getElementById('videoLimitOk')?.addEventListener('click', closeVideoLimitModal);
   videoLimitModal?.addEventListener('click', event => { if (event.target === videoLimitModal) closeVideoLimitModal(); });
+  const postErrorModal = document.getElementById('postErrorModal');
+  const postErrorMessage = document.getElementById('postErrorMessage');
+  const showPostError = (message, title = 'Could not post video') => {
+    const titleEl = document.getElementById('postErrorTitle');
+    if (titleEl) titleEl.textContent = title;
+    if (postErrorMessage) postErrorMessage.textContent = message;
+    if (postErrorModal) postErrorModal.style.display = 'flex';
+  };
+  const closePostError = () => { if (postErrorModal) postErrorModal.style.display = 'none'; };
+  document.getElementById('closePostErrorModal')?.addEventListener('click', closePostError);
+  document.getElementById('postErrorOk')?.addEventListener('click', closePostError);
+  postErrorModal?.addEventListener('click', event => { if (event.target === postErrorModal) closePostError(); });
 
   const activatePanel = name => {
     const target = name === 'video' ? 'photo' : name;
@@ -614,7 +626,10 @@ function initializeHomePostModal(searchInput) {
         data = JSON.parse(responseText);
       } catch (parseError) {
         const statusText = res.statusText ? ` ${res.statusText}` : '';
-        throw new Error(`Server returned ${res.status}${statusText}. ${responseText.slice(0, 160)}`);
+        const htmlTitle = responseText.match(/<title[^>]*>(.*?)<\/title>/i)?.[1]?.replace(/<[^>]+>/g, '').trim();
+        const htmlHeading = responseText.match(/<h[1-6][^>]*>(.*?)<\/h[1-6]>/i)?.[1]?.replace(/<[^>]+>/g, '').trim();
+        const detail = htmlTitle || htmlHeading || 'The server returned an unreadable error response.';
+        throw new Error(`Server returned ${res.status}${statusText}. ${detail}`);
       }
       if (data.ok) {
         const postEl = window.NacosPosts.createPostCard(data.post);
@@ -657,12 +672,12 @@ function initializeHomePostModal(searchInput) {
         hmSubmit.disabled = false;
         hmSubmit.textContent = 'Post';
       } else {
-        alert(data.error || 'Could not create post. Please try again.');
+        showPostError(data.error || 'Could not create post. Please try again.', data.video_limit ? 'Video upload limit' : 'Could not publish post');
         hmSubmit.disabled = false;
         hmSubmit.textContent = 'Post';
       }
     } catch (e) {
-      alert(e.message || 'Network error. Please try again.');
+      showPostError(e.message || 'Network error. Please try again.');
       hmSubmit.disabled = false;
       hmSubmit.textContent = 'Post';
     }

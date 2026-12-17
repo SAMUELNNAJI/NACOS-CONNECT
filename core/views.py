@@ -228,7 +228,10 @@ def create_post(request):
         if content_type.startswith("video/") or post_type == "video":
             post_type = "video"
             if getattr(image, "size", 0) > MAX_BYTES:
-                compressed = compress_video(image)
+                try:
+                    compressed = compress_video(image)
+                except RuntimeError as exc:
+                    return JsonResponse({"error": str(exc)}, status=422)
                 if compressed is None:
                     return JsonResponse(
                         {
