@@ -52,10 +52,13 @@
   width:76px; height:76px; border-radius:50%; object-fit:cover;
   border:4px solid #fff; box-shadow:0 4px 12px rgba(0,0,0,.18);
 }
+.fr-profile-link { display:inline-flex; border-radius:50%; }
+.fr-profile-link:focus-visible { outline:3px solid #76dc3c; outline-offset:3px; }
 
 /* Card body */
 .fr-card-body { padding:10px 14px 16px; text-align:center; flex:1; display:flex; flex-direction:column; }
-.fr-card-name { font-size:15px; font-weight:900; color:#101426; line-height:1.2; margin-bottom:3px; }
+.fr-card-name { display:block; font-size:15px; font-weight:900; color:#101426; line-height:1.2; margin-bottom:3px; text-decoration:none; }
+.fr-card-name:hover { color:#087832; text-decoration:underline; }
 .fr-card-meta { font-size:12px; font-weight:700; color:#8fa898; margin-bottom:8px; }
 
 /* Mutual friends */
@@ -271,15 +274,17 @@ html[data-theme="dark"] .fr-card-name { color:var(--text); }
           {% endif %}
           <!-- Avatar -->
           <div class="fr-card-avatar-row">
-            {% if user.profile.avatar_url %}
-              <img class="fr-card-avatar" src="{{ user.profile.avatar_url }}" alt="{{ user.get_full_name|default:user.username }}">
-            {% else %}
-              <img class="fr-card-avatar" src="https://i.pravatar.cc/150?u={{ user.id }}" alt="{{ user.get_full_name|default:user.username }}">
-            {% endif %}
+            <a class="fr-profile-link" href="{% url 'core:profile_user' user.username %}" aria-label="View {{ user.get_full_name|default:user.username }}'s profile">
+              {% if user.profile.avatar_url %}
+                <img class="fr-card-avatar" src="{{ user.profile.avatar_url }}" alt="{{ user.get_full_name|default:user.username }}">
+              {% else %}
+                <img class="fr-card-avatar" src="https://i.pravatar.cc/150?u={{ user.id }}" alt="{{ user.get_full_name|default:user.username }}">
+              {% endif %}
+            </a>
           </div>
           <!-- Body -->
           <div class="fr-card-body">
-            <div class="fr-card-name">{{ user.get_full_name|default:user.username }}</div>
+            <a class="fr-card-name" href="{% url 'core:profile_user' user.username %}">{{ user.get_full_name|default:user.username }}</a>
             <div class="fr-card-meta">{{ user.profile.get_department_display }}</div>
             <!-- Mutual friends -->
             <div class="fr-card-mutual">

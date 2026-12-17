@@ -55,6 +55,28 @@
     showBanner("Install NACOS Connect for quick access.", "Install");
   });
 
+  window.NacosPWA = {
+    async install() {
+      if (isStandalone) {
+        return { message: "NACOS Connect is already installed on this device." };
+      }
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        const choice = await deferredPrompt.userChoice;
+        deferredPrompt = null;
+        return {
+          message: choice.outcome === "accepted"
+            ? "Installation started. NACOS Connect will be added to your device."
+            : "Installation was cancelled. You can try again whenever the install option is available."
+        };
+      }
+      if (isIOS) {
+        return { message: "On iPhone or iPad, tap Share, then choose Add to Home Screen." };
+      }
+      return { message: "Your browser has not made installation available yet. Try using Chrome or Edge, or check its browser menu for Install app." };
+    }
+  };
+
   if (isIOS && !isStandalone) {
     showBanner("On iPhone/iPad: Share → Add to Home Screen.", "Got it");
   }

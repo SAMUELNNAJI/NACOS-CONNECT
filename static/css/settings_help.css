@@ -29,6 +29,7 @@
 .sh-pref-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px;border:1px solid #e2ebe2;border-radius:14px;margin-bottom:10px}
 .sh-pref-row strong{display:block;font-size:14.5px;font-weight:900}
 .sh-pref-row small{display:block;font-size:12.5px;font-weight:700;color:#637168}
+.sh-install-note{margin:12px 2px 0;font-size:13px;font-weight:700;color:#637168;line-height:1.45}
 
 /* Help Center FAQ */
 .sh-search{display:flex;align-items:center;gap:10px;padding:10px 14px;border:1.5px solid #d4ded4;border-radius:12px;background:#fff;margin-bottom:16px}
@@ -55,6 +56,7 @@ html[data-theme="dark"] .sh-field textarea,
 html[data-theme="dark"] .sh-search,
 html[data-theme="dark"] .sh-pref-row{background:var(--surface-raised);border-color:var(--line);color:var(--text)}
 html[data-theme="dark"] .sh-search input{color:var(--text)}
+html[data-theme="dark"] .sh-install-note{color:var(--muted-text)}
 
 @media(max-width:1024px){
   .sh-wrap{margin:6px 4px 28px}

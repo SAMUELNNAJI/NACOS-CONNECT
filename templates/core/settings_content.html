@@ -17,6 +17,7 @@
       <button type="button" class="sh-nav-btn active" data-sh-tab="account"><i data-lucide="user-cog"></i> Personal Details</button>
       <button type="button" class="sh-nav-btn" data-sh-tab="security"><i data-lucide="shield-lock"></i> Password &amp; Security</button>
       <button type="button" class="sh-nav-btn" data-sh-tab="appearance"><i data-lucide="palette"></i> Display &amp; Theme</button>
+      <button type="button" class="sh-nav-btn" data-sh-tab="install"><i data-lucide="download"></i> Install App</button>
     </nav>
 
     <div>
@@ -103,13 +104,27 @@
           <a class="sh-btn" href="{% url 'core:profile' %}" style="text-decoration:none"><i data-lucide="user-round"></i> Open Profile</a>
         </div>
       </section>
+
+      <!-- Install app -->
+      <section class="sh-panel" id="shPanelInstall">
+        <h2>Install NACOS Connect</h2>
+        <p class="sh-panel-sub">Add NACOS Connect to your device for quick access from your home screen or desktop.</p>
+        <div class="sh-pref-row">
+          <div>
+            <strong>Install as an app</strong>
+            <small>Open NACOS Connect in its own app window when your browser supports installation.</small>
+          </div>
+          <button type="button" class="sh-btn" id="stInstallAppBtn"><i data-lucide="download"></i> Install App</button>
+        </div>
+        <p class="sh-install-note" id="stInstallAppNote" hidden></p>
+      </section>
     </div>
   </div>
 </section>
 
 <script>
 (function(){
-  const map = { account: 'shPanelAccount', security: 'shPanelSecurity', appearance: 'shPanelAppearance' };
+  const map = { account: 'shPanelAccount', security: 'shPanelSecurity', appearance: 'shPanelAppearance', install: 'shPanelInstall' };
   document.querySelectorAll('[data-sh-tab]').forEach(btn => {
     btn.addEventListener('click', () => {
       document.querySelectorAll('[data-sh-tab]').forEach(b => b.classList.remove('active'));
@@ -122,6 +137,14 @@
     const isDark = document.documentElement.dataset.theme === 'dark';
     document.documentElement.dataset.theme = isDark ? 'light' : 'dark';
     try { localStorage.setItem('nacos-theme', isDark ? 'light' : 'dark'); } catch (_) {}
+  });
+  const installButton = document.getElementById('stInstallAppBtn');
+  const installNote = document.getElementById('stInstallAppNote');
+  installButton?.addEventListener('click', async () => {
+    const result = await window.NacosPWA?.install?.();
+    if (!result || !installNote) return;
+    installNote.hidden = false;
+    installNote.textContent = result.message;
   });
 })();
 </script>
