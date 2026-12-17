@@ -783,6 +783,10 @@
       !video.paused && !video.ended
     );
     if (playingVideo) return true;
+    const activeVideo = Array.from(document.querySelectorAll('video.post-image')).find(video =>
+      document.activeElement === video || video.currentTime > 0
+    );
+    if (activeVideo) return true;
     const shareModal = document.getElementById('nacosShareModal');
     if (shareModal && shareModal.style.display === 'flex') return true;
     const homeModal = document.getElementById('homePostModal');
