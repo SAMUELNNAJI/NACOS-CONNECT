@@ -15,6 +15,7 @@ from django.views.decorators.http import require_http_methods
 
 from .forms import ProductForm, PostForm
 from .video_processing import compress_video
+from .video_processing import MAX_BYTES
 from .models import (
     CommentLike,
     CommunityGroup,
@@ -225,32 +226,39 @@ def create_post(request):
         content_type = getattr(image, "content_type", "") or ""
         if content_type.startswith("video/") or post_type == "video":
             post_type = "video"
-            compressed = compress_video(image)
-            if compressed is None:
-                return JsonResponse(
-                    {
-                        "error": "The video could not be compressed to 5–10 MB.",
-                        "video_limit": True,
-                    },
-                    status=413,
-                )
-            image = compressed
+            if getattr(image, "size", 0) > MAX_BYTES:
+                compressed = compress_video(image)
+                if compressed is None:
+                    return JsonResponse(
+                        {
+                            "error": "The video could not be compressed to 10 MB or less.",
+                            "video_limit": True,
+                        },
+                        status=413,
+                    )
+                image = compressed
         else:
             post_type = "photo"
 
-    post = Post.objects.create(
-        author=request.user,
-        content=content,
-        post_type=post_type,
-        image=image,
-        image_url=image_url,
-        feeling_emoji=feeling_emoji,
-        feeling_label=feeling_label,
-        event_title=event_title,
-        event_date=event_date or None,
-        event_location=event_location,
-        audience=audience,
-    )
+    try:
+        post = Post.objects.create(
+            author=request.user,
+            content=content,
+            post_type=post_type,
+            image=image,
+            image_url=image_url,
+            feeling_emoji=feeling_emoji,
+            feeling_label=feeling_label,
+            event_title=event_title,
+            event_date=event_date or None,
+            event_location=event_location,
+            audience=audience,
+        )
+    except (OSError, IOError) as exc:
+        return JsonResponse(
+            {"error": f"Video storage failed: {exc}"},
+            status=502,
+        )
 
     # Notify all accepted friends when user publishes a post (unless only_me)
     if post.audience != "only_me":

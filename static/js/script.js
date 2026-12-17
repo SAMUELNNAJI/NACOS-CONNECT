@@ -608,7 +608,14 @@ function initializeHomePostModal(searchInput) {
         },
         body: fd,
       });
-      const data = await res.json();
+      const responseText = await res.text();
+      let data;
+      try {
+        data = JSON.parse(responseText);
+      } catch (parseError) {
+        const statusText = res.statusText ? ` ${res.statusText}` : '';
+        throw new Error(`Server returned ${res.status}${statusText}. ${responseText.slice(0, 160)}`);
+      }
       if (data.ok) {
         const postEl = window.NacosPosts.createPostCard(data.post);
         const container = document.getElementById('postsContainer');
@@ -655,7 +662,7 @@ function initializeHomePostModal(searchInput) {
         hmSubmit.textContent = 'Post';
       }
     } catch (e) {
-      alert('Network error. Please try again.');
+      alert(e.message || 'Network error. Please try again.');
       hmSubmit.disabled = false;
       hmSubmit.textContent = 'Post';
     }

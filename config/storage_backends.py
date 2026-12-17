@@ -20,16 +20,22 @@ class ImageKitStorage(Storage):
             )
 
     def _save(self, name, content):
-        response = requests.post(
-            self.upload_url,
-            auth=(self.private_key, ""),
-            data={"fileName": os.path.basename(name), "folder": self.folder},
-            files={"file": (os.path.basename(name), content.read())},
-            timeout=120,
-        )
+        try:
+            response = requests.post(
+                self.upload_url,
+                auth=(self.private_key, ""),
+                data={"fileName": os.path.basename(name), "folder": self.folder},
+                files={"file": (os.path.basename(name), content.read())},
+                timeout=120,
+            )
+        except requests.RequestException as exc:
+            raise IOError(f"ImageKit upload request failed: {exc}") from exc
         if not response.ok:
             raise IOError(f"ImageKit upload failed ({response.status_code}): {response.text[:500]}")
-        payload = response.json()
+        try:
+            payload = response.json()
+        except requests.exceptions.JSONDecodeError as exc:
+            raise IOError("ImageKit upload returned an invalid response.") from exc
         file_id = payload.get("fileId")
         file_path = (payload.get("filePath") or payload.get("name") or "").lstrip("/")
         if not file_id or not file_path:
