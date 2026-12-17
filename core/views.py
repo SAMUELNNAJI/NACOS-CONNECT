@@ -235,7 +235,7 @@ def create_post(request):
                 if compressed is None:
                     return JsonResponse(
                         {
-                            "error": "The video could not be compressed to 10 MB or less.",
+                            "error": "The video could not be compressed to 25 MB or less.",
                             "video_limit": True,
                         },
                         status=413,

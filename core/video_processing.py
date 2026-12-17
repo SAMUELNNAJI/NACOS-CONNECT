@@ -8,9 +8,9 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from imageio_ffmpeg import get_ffmpeg_exe
 
 
-# Aim below the 10 MB hard limit, leaving room for container overhead.
-TARGET_BYTES = 9 * 1024 * 1024
-MAX_BYTES = 10 * 1024 * 1024
+# Aim below the 25 MB hard limit, leaving room for container overhead.
+TARGET_BYTES = 24 * 1024 * 1024
+MAX_BYTES = 25 * 1024 * 1024
 
 
 def _duration(path):
