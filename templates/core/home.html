@@ -132,6 +132,7 @@
                 <small>Click or drag &amp; drop (JPG, PNG, WEBP)</small>
               </div>
               <img id="hmPhotoPreview" class="fb-photo-preview" src="" alt="Photo preview">
+              <video id="hmVideoPreview" class="fb-photo-preview" controls playsinline style="display:none"></video>
             </div>
             <div class="fb-url-row">
               <input type="url" id="hmPhotoUrl" placeholder="Or paste an image URL…">
@@ -198,7 +199,7 @@
           <button type="button" id="closeVideoLimitModal" class="fb-modal-close" aria-label="Close"><i data-lucide="x"></i></button>
         </div>
         <div class="fb-modal-body">
-          <p style="margin:8px 0 18px;font-weight:800;color:#526052">The video could not be compressed to 5–10 MB. Please upload a smaller video.</p>
+          <p style="margin:8px 0 18px;font-weight:800;color:#526052">This video is too large to compress to 10 MB or less. Please choose a shorter or lower-quality video.</p>
           <button type="button" id="videoLimitOk" class="fb-submit-btn" style="width:auto;padding-inline:28px">OK</button>
         </div>
       </div>
