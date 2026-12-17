@@ -378,3 +378,71 @@ html[data-theme="dark"] .prof-upload-inner p{color:var(--text)}
   #profPostsFeed{display:grid;gap:18px;width:100%}
   #profPostsFeed .feed.card{margin:0}
 }
+
+/* Keep profile content contained within the available page width. */
+.fb-profile-card,
+.prof-panel,
+.prof-body,
+.prof-feed-col,
+.prof-info-col,
+.prof-card,
+.prof-post,
+.prof-friends-full-card,
+.prof-photos-full-card,
+.prof-about-grid {
+  min-width:0;
+  max-width:100%;
+}
+
+.prof-header-main,
+.prof-identity-col,
+.prof-sub-meta,
+.prof-actions,
+.prof-feed-col .feed.card {
+  min-width:0;
+  max-width:100%;
+}
+
+.prof-name,
+.prof-intro-bio,
+.prof-info-row,
+.prof-post-text,
+.prof-post-meta {
+  overflow-wrap:anywhere;
+  word-break:break-word;
+}
+
+@media(max-width:920px){
+  .prof-body{width:100%}
+  .prof-header-bar{width:100%;box-sizing:border-box}
+  .prof-sub-meta,.prof-actions{width:100%}
+  .prof-actions>*{max-width:100%}
+  .prof-friends-list-grid{grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr))}
+}
+
+@media(max-width:540px){
+  .fb-profile-card{width:100%}
+  .prof-header-bar{padding-inline:10px}
+  .prof-header-main{width:100%}
+  .prof-name-row{max-width:100%}
+  .prof-name{max-width:100%;overflow-wrap:anywhere}
+  .prof-sub-meta{gap:8px}
+  .prof-friends-link{white-space:normal}
+  .prof-actions{justify-content:center}
+  .prof-actions>*{flex:0 1 auto}
+  .prof-btn-primary,.prof-btn-secondary{max-width:100%;white-space:normal;text-align:center}
+  .prof-body{grid-template-columns:minmax(0,1fr)}
+  .prof-feed-col,.prof-info-col{width:100%}
+  .prof-card{padding:14px}
+  .prof-feed-bar{align-items:flex-start}
+  .prof-feed-filters{max-width:100%;overflow-x:auto}
+  .prof-friends-toolbar{align-items:stretch}
+  .prof-friends-search{width:100%;box-sizing:border-box}
+  .prof-friends-list-grid{grid-template-columns:minmax(0,1fr)}
+  .prof-friend-card{min-width:0}
+  .prof-friend-card-info{min-width:0}
+  .prof-photos-full-grid{grid-template-columns:repeat(auto-fill,minmax(min(120px,100%),1fr))}
+  .prof-post-engagement{gap:8px;flex-wrap:wrap}
+  .prof-feed-col .feed.card{overflow:hidden}
+  .prof-post-img{max-width:100%}
+}
