@@ -372,6 +372,9 @@ html[data-theme="dark"] .prof-upload-inner p{color:var(--text)}
   .prof-tabs{padding:4px 8px 0}
   .prof-tab{padding:11px 12px;font-size:13px}
   .prof-feed-bar{flex-wrap:wrap;padding:10px 12px}
-  .prof-feed-col .feed.card{padding:14px 12px 0;border-radius:16px}
+  .prof-feed-col .feed.card{padding:14px 12px 12px;border-radius:16px}
   .prof-feed-col .feed.card .feed-comments{margin:4px -12px 0}
+  .prof-post-actions{padding:8px 0 12px}
+  #profPostsFeed{display:grid;gap:18px;width:100%}
+  #profPostsFeed .feed.card{margin:0}
 }

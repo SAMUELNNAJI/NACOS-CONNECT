@@ -281,6 +281,7 @@
     <a href="{% url 'core:groups' %}"><i data-lucide="users"></i> Groups</a>
     <a href="{% url 'core:settings' %}"><i data-lucide="settings"></i> Settings</a>
     <a href="{% url 'core:help_support' %}"><i data-lucide="circle-help"></i> Help &amp; Support</a>
+    <button type="button" class="mobile-theme-toggle" aria-label="Switch to dark mode"><i data-lucide="moon"></i><span>Dark mode</span></button>
     <form method="post" action="{% url 'authentication:logout' %}" style="margin:0">{% csrf_token %}<button type="submit"><i data-lucide="log-out"></i> Log Out</button></form>
   </div>
   <aside class="rightbar">
@@ -366,17 +367,37 @@
     moreMenu.querySelectorAll('button[onclick]').forEach(function(btn){/* onclick already set */});
   }
 
-  /* Theme toggle */
-  const themeToggle=document.querySelector('.theme-toggle');
-  if(themeToggle){
-    try{const saved=localStorage.getItem('nacos-theme');if(saved){document.documentElement.dataset.theme=saved;themeToggle.title=saved==='dark'?'Switch to light mode':'Switch to dark mode';}}catch(e){}
-    themeToggle.addEventListener('click',function(){
+  /* Theme toggles */
+  const themeToggles=Array.from(document.querySelectorAll('.theme-toggle,.mobile-theme-toggle'));
+  function syncThemeToggles(){
+    const isDark=document.documentElement.dataset.theme==='dark';
+    themeToggles.forEach(function(toggle){
+      const label=isDark?'Switch to light mode':'Switch to dark mode';
+      toggle.setAttribute('aria-label',label);
+      toggle.title=label;
+      const text=toggle.querySelector('span');
+      if(text) text.textContent=isDark?'Light mode':'Dark mode';
+      const icon=toggle.querySelector('i[data-lucide],svg');
+      if(icon){
+        if(icon.tagName.toLowerCase()==='svg'){
+          icon.outerHTML='<i data-lucide="'+(isDark?'sun':'moon')+'"></i>';
+        }else{
+          icon.setAttribute('data-lucide',isDark?'sun':'moon');
+        }
+      }
+    });
+    if(window.lucide) window.lucide.createIcons();
+  }
+  try{const saved=localStorage.getItem('nacos-theme');if(saved)document.documentElement.dataset.theme=saved;}catch(e){}
+  themeToggles.forEach(function(toggle){
+    toggle.addEventListener('click',function(){
       const isDark=document.documentElement.dataset.theme==='dark';
       document.documentElement.dataset.theme=isDark?'light':'dark';
       try{localStorage.setItem('nacos-theme',isDark?'light':'dark');}catch(e){}
-      themeToggle.title=isDark?'Switch to dark mode':'Switch to light mode';
+      syncThemeToggles();
     });
-  }
+  });
+  syncThemeToggles();
 })();
 </script>{% else %}<script src="{% static 'js/script.js' %}"></script>{% endif %}
   <script src="{% static 'js/ajax-navigation.js' %}"></script>

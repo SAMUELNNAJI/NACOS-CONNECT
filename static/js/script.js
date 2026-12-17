@@ -53,6 +53,7 @@ function currentUserDepartment() {
 
 function createPostCard(post) {
   const article = makeElement('article', 'feed card');
+  article.style.order = '5';  /* keeps JS-injected posts after hero/stories/composer on mobile */
   const header = makeElement('div', 'post-header');
   const avatar = makeElement('img', 'avatar');
   avatar.src = post.avatarUrl || `https://i.pravatar.cc/100?img=${post.avatar}`;
@@ -116,14 +117,24 @@ function createPostCard(post) {
 function setTheme(theme) {
   const isDark = theme === 'dark';
   document.documentElement.dataset.theme = isDark ? 'dark' : 'light';
-  const toggle = document.querySelector('.theme-toggle');
-  if (toggle) {
+  document.querySelectorAll('.theme-toggle').forEach(toggle => {
     toggle.setAttribute('aria-label', isDark ? 'Switch to light mode' : 'Switch to dark mode');
     toggle.title = isDark ? 'Switch to light mode' : 'Switch to dark mode';
     const icon = makeElement('i');
     icon.dataset.lucide = isDark ? 'sun' : 'moon';
     toggle.replaceChildren(icon);
-  }
+  });
+  document.querySelectorAll('.mobile-theme-toggle').forEach(toggle => {
+    const label = isDark ? 'Switch to light mode' : 'Switch to dark mode';
+    toggle.setAttribute('aria-label', label);
+    toggle.title = label;
+    const text = toggle.querySelector('span');
+    if (text) text.textContent = isDark ? 'Light mode' : 'Dark mode';
+    const icon = makeElement('i');
+    icon.dataset.lucide = isDark ? 'sun' : 'moon';
+    toggle.querySelectorAll('i, svg').forEach(el => el.remove());
+    toggle.prepend(icon);
+  });
   window.lucide?.createIcons({ attrs: { 'stroke-width': 2.5, width: null, height: null } });
   try {
     localStorage.setItem('nacos-theme', isDark ? 'dark' : 'light');
@@ -317,6 +328,7 @@ function initializeStaticFeed() {
   });
   const emptyNotice = makeElement('p', 'search-empty');
   emptyNotice.hidden = true;
+  emptyNotice.style.order = '6';
   main.append(emptyNotice);
 }
 
@@ -338,11 +350,11 @@ function initializeSearch(searchInputOnChange) {
 }
 
 function initializeTheme() {
-  const themeToggle = document.querySelector('.theme-toggle');
-  if (!themeToggle) return;
-  themeToggle.addEventListener('click', () => {
+  const themeToggles = document.querySelectorAll('.theme-toggle,.mobile-theme-toggle');
+  if (!themeToggles.length) return;
+  themeToggles.forEach(toggle => toggle.addEventListener('click', () => {
     setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
-  });
+  }));
   try {
     setTheme(localStorage.getItem('nacos-theme') || 'light');
   } catch (error) {
