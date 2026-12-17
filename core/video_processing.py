@@ -45,7 +45,7 @@ def compress_video(upload):
     ffmpeg = get_ffmpeg_exe()
     duration = _duration(source_path)
     if duration and duration > 0:
-        video_kbps = max(180, int((TARGET_BYTES * 8 / duration / 1000) - 96))
+        video_kbps = max(50, int((TARGET_BYTES * 8 / duration / 1000) - 96))
     else:
         video_kbps = 700
 
@@ -58,9 +58,11 @@ def compress_video(upload):
                 "-passlogfile", pass_log,
             ]
             if pass_number == 1:
-                command += ["-an", "-f", "null", os.devnull]
+                command += ["-vf", "scale=min(1280\\,iw):min(1280\\,ih):force_original_aspect_ratio=decrease",
+                            "-pix_fmt", "yuv420p", "-an", "-f", "null", os.devnull]
             else:
-                command += ["-c:a", "aac", "-b:a", "96k",
+                command += ["-vf", "scale=min(1280\\,iw):min(1280\\,ih):force_original_aspect_ratio=decrease",
+                            "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "96k",
                             "-movflags", "+faststart", output_path]
             subprocess.run(command, capture_output=True, check=True)
         if not os.path.isfile(output_path) or os.path.getsize(output_path) == 0:

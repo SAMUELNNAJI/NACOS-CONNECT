@@ -414,14 +414,19 @@ function initializeHomePostModal(searchInput) {
 
   const activatePanel = name => {
     const target = name === 'video' ? 'photo' : name;
+    if (activePanel === name) {
+      document.getElementById(panels[target])?.style.setProperty('display', 'none');
+      document.querySelectorAll('.hm-attach').forEach(button => button.classList.remove('active'));
+      activePanel = null;
+      return;
+    }
     Object.values(panels).forEach(id => {
       const el = document.getElementById(id);
       if (el) el.style.display = 'none';
     });
     document.querySelectorAll('.hm-attach').forEach(button => button.classList.remove('active'));
-    if (activePanel === target) { activePanel = null; return; }
     const panelEl = document.getElementById(panels[target]);
-    if (panelEl) { panelEl.style.display = ''; activePanel = target; }
+    if (panelEl) { panelEl.style.display = ''; activePanel = name; }
     document.querySelector(`.hm-attach[data-panel="${name}"]`)?.classList.add('active');
     const photoInput = document.getElementById('hmPhotoFileInput');
     if (photoInput) photoInput.accept = name === 'video' ? 'video/*' : 'image/*';
@@ -440,8 +445,17 @@ function initializeHomePostModal(searchInput) {
   const hmPhotoFileInput = document.getElementById('hmPhotoFileInput');
   const hmPhotoDropInner = document.getElementById('hmPhotoDropInner');
   const hmPhotoPreview = document.getElementById('hmPhotoPreview');
+  const hmVideoPreview = document.getElementById('hmVideoPreview');
   const hmPhotoUrl = document.getElementById('hmPhotoUrl');
   let selectedPhotoFile = null;
+  let selectedPreviewUrl = null;
+
+  const clearSelectedPreviewUrl = () => {
+    if (selectedPreviewUrl) {
+      URL.revokeObjectURL(selectedPreviewUrl);
+      selectedPreviewUrl = null;
+    }
+  };
 
   const updateHmSubmitState = () => {
     const hasText = !!hmText.value.trim();
@@ -462,21 +476,33 @@ function initializeHomePostModal(searchInput) {
     const file = hmPhotoFileInput.files?.[0];
     if (!file) return;
     selectedPhotoFile = file;
-    const reader = new FileReader();
-    reader.onload = ev => {
-      hmPhotoPreview.src = ev.target.result;
+    clearSelectedPreviewUrl();
+    selectedPreviewUrl = URL.createObjectURL(file);
+    const isVideo = file.type.startsWith('video/');
+    if (isVideo) {
+      hmPhotoPreview.style.display = 'none';
+      hmPhotoPreview.removeAttribute('src');
+      hmVideoPreview.src = selectedPreviewUrl;
+      hmVideoPreview.style.display = 'block';
+      hmVideoPreview.load();
+    } else {
+      hmVideoPreview.pause?.();
+      hmVideoPreview.removeAttribute('src');
+      hmVideoPreview.style.display = 'none';
+      hmPhotoPreview.src = selectedPreviewUrl;
       hmPhotoPreview.style.display = 'block';
-      if (hmPhotoDropInner) hmPhotoDropInner.style.display = 'none';
-      updateHmSubmitState();
-    };
-    reader.readAsDataURL(file);
+    }
+    if (hmPhotoDropInner) hmPhotoDropInner.style.display = 'none';
+    updateHmSubmitState();
   });
 
   document.getElementById('hmClearPhoto')?.addEventListener('click', () => {
     selectedPhotoFile = null;
+    clearSelectedPreviewUrl();
     if (hmPhotoFileInput) hmPhotoFileInput.value = '';
     if (hmPhotoUrl) hmPhotoUrl.value = '';
     if (hmPhotoPreview) { hmPhotoPreview.src = ''; hmPhotoPreview.style.display = 'none'; }
+    if (hmVideoPreview) { hmVideoPreview.pause?.(); hmVideoPreview.removeAttribute('src'); hmVideoPreview.load?.(); hmVideoPreview.style.display = 'none'; }
     if (hmPhotoDropInner) hmPhotoDropInner.style.display = '';
     updateHmSubmitState();
   });
@@ -488,6 +514,8 @@ function initializeHomePostModal(searchInput) {
       if (hmPhotoFileInput) hmPhotoFileInput.value = '';
       hmPhotoPreview.src = url;
       hmPhotoPreview.style.display = 'block';
+      hmVideoPreview?.pause?.();
+      if (hmVideoPreview) { hmVideoPreview.removeAttribute('src'); hmVideoPreview.style.display = 'none'; }
       if (hmPhotoDropInner) hmPhotoDropInner.style.display = 'none';
       updateHmSubmitState();
     }
@@ -591,9 +619,11 @@ function initializeHomePostModal(searchInput) {
 
         hmText.value = '';
         selectedPhotoFile = null;
+        clearSelectedPreviewUrl();
         if (hmPhotoFileInput) hmPhotoFileInput.value = '';
         if (hmPhotoUrl) hmPhotoUrl.value = '';
         if (hmPhotoPreview) { hmPhotoPreview.src = ''; hmPhotoPreview.style.display = 'none'; }
+        if (hmVideoPreview) { hmVideoPreview.pause?.(); hmVideoPreview.removeAttribute('src'); hmVideoPreview.load?.(); hmVideoPreview.style.display = 'none'; }
         if (hmPhotoDropInner) hmPhotoDropInner.style.display = '';
         document.getElementById('hmFeelingChip').style.display = 'none';
         document.getElementById('hmFeelingEmoji').textContent = '';
