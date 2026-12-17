@@ -29,6 +29,7 @@
 .sh-pref-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px;border:1px solid #e2ebe2;border-radius:14px;margin-bottom:10px}
 .sh-pref-row strong{display:block;font-size:14.5px;font-weight:900}
 .sh-pref-row small{display:block;font-size:12.5px;font-weight:700;color:#637168}
+.sh-field-select{padding:8px 10px;border:1.5px solid #d4ded4;border-radius:10px;background:#fff;color:#101426;font:800 13px 'Nunito Sans',sans-serif}
 .sh-install-note{margin:12px 2px 0;font-size:13px;font-weight:700;color:#637168;line-height:1.45}
 
 /* Help Center FAQ */

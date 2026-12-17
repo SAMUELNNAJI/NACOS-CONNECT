@@ -788,7 +788,10 @@
     refreshIcons();
   }
 
+  let feedVideoObserver = null;
+
   function setupFeedVideoAutoplay(container) {
+    feedVideoObserver?.disconnect();
     if (!('IntersectionObserver' in window)) return;
     const autoplayEnabled = (() => {
       try { return localStorage.getItem('nacos-video-autoplay') !== 'off'; }
@@ -796,7 +799,7 @@
     })();
     if (!autoplayEnabled) return;
 
-    const observer = new IntersectionObserver(entries => {
+    feedVideoObserver = new IntersectionObserver(entries => {
       const visible = entries
         .filter(entry => entry.isIntersecting && entry.intersectionRatio >= 0.55)
         .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
@@ -808,7 +811,7 @@
       video.play().catch(() => {});
     }, { threshold: [0.55, 0.75] });
 
-    container.querySelectorAll('video.post-image').forEach(video => observer.observe(video));
+    container.querySelectorAll('video.post-image').forEach(video => feedVideoObserver.observe(video));
   }
 
   /* ─── Real-time Live Sync across Home, Saved Posts, Notifications & Badges ─── */
