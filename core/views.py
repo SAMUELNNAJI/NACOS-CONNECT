@@ -1,10 +1,13 @@
 import json
+from pathlib import Path
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.db.models import F, Q
 from django.http import JsonResponse
+from django.http import HttpResponse
+from django.contrib.staticfiles import finders
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_http_methods
@@ -25,6 +28,31 @@ from .models import (
     Product,
     SavedPost,
 )
+
+
+def pwa_manifest(request):
+    manifest_path = finders.find("manifest.webmanifest")
+    if manifest_path:
+        content = Path(manifest_path).read_text(encoding="utf-8")
+    else:
+        content = json.dumps({
+            "name": "NACOS Connect",
+            "short_name": "NACOS",
+            "start_url": "/",
+            "scope": "/",
+            "display": "standalone",
+            "icons": [
+                {"src": "/static/images/nacos-app-icon-192.png", "sizes": "192x192", "type": "image/png"},
+                {"src": "/static/images/nacos-app-icon-512.png", "sizes": "512x512", "type": "image/png"},
+            ],
+        })
+    return HttpResponse(content, content_type="application/manifest+json")
+
+
+def pwa_service_worker(request):
+    sw_path = finders.find("sw.js")
+    content = Path(sw_path).read_text(encoding="utf-8") if sw_path else ""
+    return HttpResponse(content, content_type="application/javascript")
 
 
 def _visible_posts_qs(viewer):

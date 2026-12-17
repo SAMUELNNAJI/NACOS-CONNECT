@@ -3,6 +3,8 @@ from . import views
 
 app_name = "core"
 urlpatterns = [
+    path("manifest.webmanifest", views.pwa_manifest, name="pwa_manifest"),
+    path("sw.js", views.pwa_service_worker, name="pwa_service_worker"),
     path("", views.home, name="home"),
     path("explore/", views.explore, name="explore"),
     path("marketplace/", views.marketplace, name="marketplace"),
