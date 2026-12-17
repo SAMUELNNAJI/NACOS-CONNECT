@@ -599,7 +599,9 @@
 <!-- ── PHOTO LIGHTBOX MODAL ── -->
 <div class="prof-lightbox" id="photoLightbox" role="dialog" aria-modal="true">
   <button type="button" class="prof-lightbox-close" id="lightboxClose" aria-label="Close"><i data-lucide="x"></i></button>
+  <button type="button" class="prof-lightbox-nav prof-lightbox-prev" id="lightboxPrev" aria-label="Previous photo"><i data-lucide="chevron-left"></i></button>
   <img id="lightboxImg" src="" alt="">
+  <button type="button" class="prof-lightbox-nav prof-lightbox-next" id="lightboxNext" aria-label="Next photo"><i data-lucide="chevron-right"></i></button>
   <div class="prof-lightbox-caption" id="lightboxCaption" style="display:none"></div>
 </div>
 
@@ -667,6 +669,10 @@
       document.querySelectorAll('.prof-modal-backdrop').forEach(closeModal);
       closeLightbox();
       closeStoryViewer();
+    }
+    if (lightbox && lightbox.style.display === 'flex') {
+      if (e.key === 'ArrowLeft') stepLightbox(-1);
+      if (e.key === 'ArrowRight') stepLightbox(1);
     }
   });
 
@@ -758,16 +764,22 @@
   }
 
   /* ── Top Tabs (Desktop + Mobile) ── */
-  function switchTab(tabName) {
+  function switchTab(tabName, reveal=false) {
     document.querySelectorAll('.prof-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tabName));
     document.querySelectorAll('.prof-panel').forEach(p => p.classList.toggle('active', p.id === `panel-${tabName}`));
+    if (reveal) {
+      requestAnimationFrame(() => {
+        document.querySelector('.prof-tabs')?.scrollIntoView({behavior:'smooth', block:'start'});
+        document.querySelector(`.prof-tab[data-tab="${tabName}"]`)?.scrollIntoView({behavior:'smooth', block:'nearest', inline:'center'});
+      });
+    }
     refreshIcons();
   }
   document.querySelectorAll('.prof-tab').forEach(tab => {
     tab.addEventListener('click', () => switchTab(tab.dataset.tab));
   });
   document.querySelectorAll('[data-switch-tab]').forEach(btn => {
-    btn.addEventListener('click', () => switchTab(btn.dataset.switchTab));
+    btn.addEventListener('click', () => switchTab(btn.dataset.switchTab, true));
   });
 
   /* About sub-tabs */
@@ -793,21 +805,41 @@
   const lightbox = $('photoLightbox');
   const lbImg = $('lightboxImg');
   const lbCap = $('lightboxCaption');
+  const lightboxItems = Array.from(document.querySelectorAll('.exp-lightbox-item'));
+  let lightboxIndex = -1;
   function openLightbox(src, caption='') {
     if (!lightbox || !src) return;
+    lightboxIndex = lightboxItems.findIndex(el => el.dataset.src === src);
     lbImg.src = src;
+    lbImg.alt = caption || '';
     if (caption) { lbCap.textContent = caption; lbCap.style.display = ''; }
     else { lbCap.style.display = 'none'; }
     lightbox.style.display = 'flex';
+    $('lightboxPrev').style.display = lightboxIndex >= 0 ? '' : 'none';
+    $('lightboxNext').style.display = lightboxIndex >= 0 ? '' : 'none';
     document.body.style.overflow = 'hidden';
     refreshIcons();
+  }
+  function stepLightbox(direction) {
+    if (lightboxIndex < 0 || !lightboxItems.length) return;
+    lightboxIndex = (lightboxIndex + direction + lightboxItems.length) % lightboxItems.length;
+    const item = lightboxItems[lightboxIndex];
+    lbImg.src = item.dataset.src || '';
+    lbImg.alt = item.dataset.caption || '';
+    if (item.dataset.caption) {
+      lbCap.textContent = item.dataset.caption;
+      lbCap.style.display = '';
+    } else lbCap.style.display = 'none';
   }
   function closeLightbox() {
     if (!lightbox) return;
     lightbox.style.display = 'none';
     document.body.style.overflow = '';
+    lightboxIndex = -1;
   }
   $('lightboxClose')?.addEventListener('click', closeLightbox);
+  $('lightboxPrev')?.addEventListener('click', e => { e.stopPropagation(); stepLightbox(-1); });
+  $('lightboxNext')?.addEventListener('click', e => { e.stopPropagation(); stepLightbox(1); });
   lightbox?.addEventListener('click', e => { if (e.target === lightbox) closeLightbox(); });
   document.querySelectorAll('.exp-lightbox-item').forEach(el => {
     el.addEventListener('click', () => openLightbox(el.dataset.src, el.dataset.caption));

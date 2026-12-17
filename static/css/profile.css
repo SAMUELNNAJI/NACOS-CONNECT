@@ -93,13 +93,16 @@
 .prof-photo img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .2s,opacity .2s}
 .prof-photo:hover img{transform:scale(1.05);opacity:.92}
 
-.prof-friend-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.prof-friend-thumb{text-decoration:none;color:inherit;display:block}
+.prof-friend-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%;min-width:0;overflow:hidden}
+.prof-friend-thumb{text-decoration:none;color:inherit;display:block;min-width:0}
 .prof-friend-thumb img,.prof-friend-thumb-fallback{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;display:block;background:#e1f6e5;color:#087832}
 .prof-friend-thumb-fallback{display:grid;place-items:center}
 .prof-friend-thumb-fallback svg{width:28px;height:28px}
-.prof-friend-thumb span{display:block;margin-top:4px;font-size:12px;font-weight:800;color:#101426;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prof-friend-thumb > span{display:block;margin-top:4px;font-size:12px;font-weight:800;color:#101426;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prof-friend-thumb-fallback span{display:none}
 .prof-friend-thumb:hover span{color:#087832}
+.prof-card{min-width:0;overflow:hidden}
+.prof-friends-full-card,.prof-photos-full-card{min-width:0}
 .prof-mini-empty{text-align:center;padding:14px 8px;color:#8fa898;font-size:13px;font-weight:700}
 .prof-mini-empty a{color:#087832;font-weight:900;text-decoration:none}
 
@@ -282,6 +285,12 @@
 .prof-lightbox img{max-width:min(92vw,960px);max-height:84vh;border-radius:14px;object-fit:contain}
 .prof-lightbox-close{position:absolute;top:18px;right:18px;width:40px;height:40px;border:0;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;display:grid;place-items:center;cursor:pointer}
 .prof-lightbox-caption{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);padding:8px 16px;border-radius:10px;background:rgba(0,0,0,.6);color:#fff;font:700 14px 'Nunito Sans',sans-serif;max-width:90vw;text-align:center}
+.prof-lightbox-nav{position:absolute;top:50%;transform:translateY(-50%);width:46px;height:46px;border:0;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;display:grid;place-items:center;cursor:pointer}
+.prof-lightbox-nav:hover{background:rgba(255,255,255,.28)}
+.prof-lightbox-nav svg{width:26px;height:26px}
+.prof-lightbox-prev{left:max(18px,calc(50% - 540px))}
+.prof-lightbox-next{right:max(18px,calc(50% - 540px))}
+.prof-tabs{scroll-margin-top:72px}
 
 /* Dark mode */
 html[data-theme="dark"] .fb-profile-card,
