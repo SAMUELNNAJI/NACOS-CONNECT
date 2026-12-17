@@ -116,6 +116,19 @@
             </select>
           </label>
         </div>
+        <div class="sh-pref-row">
+          <div>
+            <strong>Automatically Mute Autoplay</strong>
+            <small>Mute videos only when they start automatically. Manual playback keeps your chosen audio state.</small>
+          </div>
+          <label for="stVideoAutoMute" style="display:flex;align-items:center;gap:8px">
+            <span style="font-weight:800">Auto mute</span>
+            <select id="stVideoAutoMute" class="sh-field-select">
+              <option value="off">Off</option>
+              <option value="on">On</option>
+            </select>
+          </label>
+        </div>
       </section>
 
       <!-- Install app -->
@@ -157,6 +170,13 @@
   } catch (_) {}
   videoAutoplay?.addEventListener('change', () => {
     try { localStorage.setItem('nacos-video-autoplay', videoAutoplay.value); } catch (_) {}
+  });
+  const videoAutoMute = document.getElementById('stVideoAutoMute');
+  try {
+    if (videoAutoMute) videoAutoMute.value = localStorage.getItem('nacos-video-auto-mute') || 'off';
+  } catch (_) {}
+  videoAutoMute?.addEventListener('change', () => {
+    try { localStorage.setItem('nacos-video-auto-mute', videoAutoMute.value); } catch (_) {}
   });
   const installButton = document.getElementById('stInstallAppBtn');
   const installNote = document.getElementById('stInstallAppNote');

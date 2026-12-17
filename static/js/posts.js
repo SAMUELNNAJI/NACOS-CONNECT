@@ -256,7 +256,7 @@
       ${renderSharedEmbed(post.shared_post)}
       ${post.image_url
         ? (post.post_type === 'video'
-          ? `<video class="post-image" src="${esc(post.image_url)}" controls playsinline muted preload="metadata" aria-label="Video shared by ${esc(post.author)}"></video>`
+          ? `<video class="post-image" src="${esc(post.image_url)}" controls playsinline preload="metadata" aria-label="Video shared by ${esc(post.author)}"></video>`
           : `<img class="post-image" src="${esc(post.image_url)}" alt="Photo shared by ${esc(post.author)}" loading="lazy">`)
         : ''}
       <div class="engagement">
@@ -798,6 +798,10 @@
       catch (_) { return true; }
     })();
     if (!autoplayEnabled) return;
+    const autoMuteEnabled = (() => {
+      try { return localStorage.getItem('nacos-video-auto-mute') === 'on'; }
+      catch (_) { return false; }
+    })();
 
     feedVideoObserver = new IntersectionObserver(entries => {
       const visible = entries
@@ -806,9 +810,13 @@
       if (!visible.length) return;
       const video = visible[0].target;
       if (document.hidden || video.paused === false) return;
-      video.muted = true;
+      video.muted = autoMuteEnabled;
       stopOtherVideos(video);
-      video.play().catch(() => {});
+      video.play().catch(error => {
+        if (autoMuteEnabled || error?.name !== 'NotAllowedError') return;
+        // Browsers can block audible autoplay before user interaction. Keep audio
+        // enabled as the user's preference, without silently changing it.
+      });
     }, { threshold: [0.55, 0.75] });
 
     container.querySelectorAll('video.post-image').forEach(video => feedVideoObserver.observe(video));
