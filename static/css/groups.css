@@ -160,6 +160,71 @@ html[data-theme="dark"] .grp-join-btn.joined{background:#087832;color:#fff}
   .grp-page-head-body{flex-direction:column;align-items:flex-start}
 }
 
+@media(max-width:760px){
+  .grp-hero,
+  .grp-controls,
+  .grp-tabs,
+  .grp-section-head,
+  .grp-my-strip,
+  .grp-grid,
+  .grp-my-empty,
+  .grp-page-wrap{margin-left:0;margin-right:0}
+  .grp-hero{padding:18px 16px;border-radius:16px}
+  .grp-hero-copy{max-width:100%}
+  .grp-hero-copy h1{font-size:24px}
+  .grp-hero-stats{width:100%;gap:8px}
+  .grp-stat-pill{flex:1;min-width:82px;padding:9px 8px}
+  .grp-create-btn{width:100%;justify-content:center}
+  .grp-controls{width:100%;align-items:stretch}
+  .grp-search{flex-basis:100%;min-width:0;width:100%;box-sizing:border-box}
+  .grp-privacy-select{width:100%;box-sizing:border-box}
+  .grp-tabs{max-width:100%;padding-bottom:8px}
+  .grp-grid{grid-template-columns:minmax(0,1fr);width:100%;gap:12px}
+  .grp-card{min-width:0;width:100%}
+  .grp-card-banner,.grp-card-banner-placeholder{height:150px}
+  .grp-card-actions{flex-wrap:wrap}
+  .grp-card-actions>*{min-width:0}
+  .grp-my-strip{width:100%}
+  .grp-my-card{flex-basis:min(185px,72vw)}
+  .grp-page-wrap{width:100%;max-width:100%;gap:12px;min-width:0}
+  .grp-page-header{width:100%;max-width:100%;border-radius:16px}
+  .grp-page-cover{height:170px}
+  .grp-page-head-body{width:100%;box-sizing:border-box;padding:14px 12px;gap:12px}
+  .grp-page-title-col{width:100%;min-width:0}
+  .grp-page-title-col h1{font-size:22px;overflow-wrap:anywhere}
+  .grp-page-meta{font-size:12px}
+  .grp-page-actions{width:100%}
+  .grp-page-actions .grp-join-btn{width:100%}
+  .grp-page-tabs{width:100%;box-sizing:border-box;overflow-x:auto;white-space:nowrap;padding:0 8px}
+  .grp-page-tab{flex:0 0 auto;padding:12px 10px;font-size:13px}
+  .grp-page-grid{width:100%;min-width:0;gap:12px}
+  .grp-page-main,.grp-page-side{width:100%;min-width:0}
+  .grp-composer{width:100%;box-sizing:border-box}
+  .grp-composer-bar{align-items:stretch;flex-wrap:wrap}
+  .grp-composer-bar input[type="file"]{max-width:100%;min-width:0}
+  .grp-composer-bar .grp-btn-primary{margin-left:auto}
+  .grp-side-card,.grp-members-panel{width:100%;box-sizing:border-box;min-width:0}
+  .grp-members-grid{grid-template-columns:minmax(0,1fr)}
+  .grp-member-card{min-width:0}
+  .grp-member-card div{min-width:0}
+  .grp-member-card strong,.grp-member-card small{overflow-wrap:anywhere}
+  .grp-post-item{min-width:0}
+  .grp-post-text{overflow-wrap:anywhere}
+  .grp-modal-backdrop{padding:8px}
+  .grp-modal{max-height:92dvh;border-radius:16px}
+  .grp-modal-head,.grp-modal-body,.grp-modal-foot{padding-left:14px;padding-right:14px}
+  .grp-field-row{grid-template-columns:minmax(0,1fr)}
+}
+
+@media(max-width:380px){
+  .grp-card-banner,.grp-card-banner-placeholder{height:135px}
+  .grp-card-body{padding:13px}
+  .grp-page-cover{height:150px}
+  .grp-page-title-col h1{font-size:20px}
+  .grp-page-meta{gap:5px}
+  .grp-member-card{padding:8px}
+}
+
 /* Dedicated Facebook-style Group Detail Page */
 .grp-page-wrap{margin:0 14px 28px;display:flex;flex-direction:column;gap:16px}
 .grp-back-link{display:inline-flex;align-items:center;gap:6px;font:800 13.5px 'Nunito Sans',sans-serif;color:#087832;text-decoration:none;width:fit-content}
