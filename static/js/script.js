@@ -55,9 +55,18 @@ function createPostCard(post) {
   const article = makeElement('article', 'feed card');
   article.style.order = '5';  /* keeps JS-injected posts after hero/stories/composer on mobile */
   const header = makeElement('div', 'post-header');
-  const avatar = makeElement('img', 'avatar');
-  avatar.src = post.avatarUrl || `https://i.pravatar.cc/100?img=${post.avatar}`;
-  avatar.alt = `${post.author}'s profile`;
+  const avatar = post.avatarUrl
+    ? makeElement('img', 'avatar')
+    : makeElement('span', 'avatar profile-icon');
+  if (post.avatarUrl) {
+    avatar.src = post.avatarUrl;
+    avatar.alt = `${post.author}'s profile`;
+  } else {
+    avatar.setAttribute('aria-label', `${post.author}'s profile`);
+    const icon = makeElement('i');
+    icon.dataset.lucide = 'user-round';
+    avatar.appendChild(icon);
+  }
 
   const authorBlock = makeElement('div');
   const name = makeElement('h2', '', post.author);
@@ -307,9 +316,11 @@ function initializeOnlinePeople() {
   if (!people) return;
   photoSet.forEach(number => {
     const person = makeElement('div', 'online-person');
-    const avatar = makeElement('img');
-    avatar.src = `https://i.pravatar.cc/80?img=${number}`;
-    avatar.alt = 'Online NACOSite';
+    const avatar = makeElement('span', 'profile-icon');
+    avatar.setAttribute('aria-label', 'Online NACOSite');
+    const icon = makeElement('i');
+    icon.dataset.lucide = 'user-round';
+    avatar.appendChild(icon);
     const status = makeElement('i', 'online-status');
     person.append(avatar, status);
     people.append(person);

@@ -55,7 +55,7 @@
                   {% if f.avatar_url %}
                     <img src="{{ f.avatar_url }}" alt="{{ f.full_name }}">
                   {% else %}
-                    <span>{{ f.full_name|slice:":1"|upper }}</span>
+                    <span class="profile-icon" aria-label="{{ f.full_name }}"><i data-lucide="user-round"></i></span>
                   {% endif %}
                 {% endfor %}
               </span>
@@ -891,7 +891,7 @@
       emptyActionLabel: {% if is_own_profile %}(isPhotos ? 'Share a photo' : 'Create your first post'){% else %}''{% endif %},
       onEmptyAction: {% if is_own_profile %}(() => openPostModal(isPhotos ? 'photo' : 'text')){% else %}null{% endif %},
       onImageClick: (src, caption) => openLightbox(src, caption),
-      onEdit: (postObj) => { if (typeof openEditPostModal === 'function') openEditPostModal(postObj); },
+      onEdit: (postObj) => { window.openEditPostModal?.(postObj); },
       onDelete: (deletedId) => {
         postsData = postsData.filter(x => String(x.id) !== String(deletedId));
         updatePostCountBadge();
@@ -1043,6 +1043,7 @@
     openModal(postModal);
     postText.focus();
   }
+  window.openEditPostModal = openEditPostModal;
 
   $('openPostModalBtn')?.addEventListener('click', () => openPostModal('text'));
   $('compPhotoBtn')?.addEventListener('click', () => openPostModal('photo'));

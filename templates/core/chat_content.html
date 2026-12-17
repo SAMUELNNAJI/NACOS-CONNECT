@@ -57,7 +57,7 @@
         {% if friends_list %}
           {% for friend in friends_list %}
             <div class="chat-item{% if chat_user and friend.id == chat_user.id %} active{% endif %}" onclick="location.href='{% url 'core:chat' friend.id %}'">
-              <img src="https://i.pravatar.cc/96?img={{ forloop.counter }}" alt="{{ friend.get_full_name }}" class="chat-item-avatar">
+              {% if friend.profile.get_avatar_url %}<img src="{{ friend.profile.get_avatar_url }}" alt="{{ friend.get_full_name }}" class="chat-item-avatar">{% else %}<span class="chat-item-avatar profile-icon"><i data-lucide="user-round"></i></span>{% endif %}
               <div class="chat-item-info">
                 <div class="chat-item-name">{{ friend.get_full_name|default:friend.username }}</div>
                 <div class="chat-item-preview">Tap to start chatting</div>
@@ -85,14 +85,14 @@
             {% for msg in messages %}
               <div class="message{% if msg.sender == request.user %} me{% else %} them{% endif %}">
                 {% if msg.sender != request.user %}
-                  <img src="https://i.pravatar.cc/96?img={{ forloop.counter }}" alt="{{ msg.sender.get_full_name }}" class="chat-item-avatar" style="width:36px;height:36px">
+                  {% if msg.sender.profile.get_avatar_url %}<img src="{{ msg.sender.profile.get_avatar_url }}" alt="{{ msg.sender.get_full_name }}" class="chat-item-avatar" style="width:36px;height:36px">{% else %}<span class="chat-item-avatar profile-icon" style="width:36px;height:36px"><i data-lucide="user-round"></i></span>{% endif %}
                 {% endif %}
                 <div>
                   <div class="message-bubble">{{ msg.content }}</div>
                   <div class="message-time">{{ msg.timestamp|time:"g:i A" }}</div>
                 </div>
                 {% if msg.sender == request.user %}
-                  <img src="https://i.pravatar.cc/96?img={{ forloop.counter|add:30 }}" alt="{{ msg.sender.get_full_name }}" class="chat-item-avatar" style="width:36px;height:36px">
+                  {% if msg.sender.profile.get_avatar_url %}<img src="{{ msg.sender.profile.get_avatar_url }}" alt="{{ msg.sender.get_full_name }}" class="chat-item-avatar" style="width:36px;height:36px">{% else %}<span class="chat-item-avatar profile-icon" style="width:36px;height:36px"><i data-lucide="user-round"></i></span>{% endif %}
                 {% endif %}
               </div>
             {% endfor %}
@@ -152,15 +152,16 @@
   function appendMessage(data, isMe){
     const div = document.createElement('div');
     div.className = 'message' + (isMe ? ' me' : ' them');
-    const avatarSrc = isMe ? 'https://i.pravatar.cc/96?img=30' : 'https://i.pravatar.cc/96?img=' + (chatUserId % 50 + 1);
     const avatarAlt = isMe ? 'You' : '{{ chat_user.get_full_name|default:chat_user.username }}';
+    const avatarHtml = '<span class="chat-item-avatar profile-icon" aria-label="' + avatarAlt + '" style="width:36px;height:36px"><i data-lucide="user-round"></i></span>';
 
     if(!isMe){
-      div.innerHTML = '<img src="' + avatarSrc + '" alt="' + avatarAlt + '" class="chat-item-avatar" style="width:36px;height:36px"><div><div class="message-bubble">' + escapeHtml(data.content) + '</div><div class="message-time">' + data.timestamp + '</div></div><img src="' + avatarSrc + '" alt="' + avatarAlt + '" class="chat-item-avatar" style="width:36px;height:36px">';
+      div.innerHTML = avatarHtml + '<div><div class="message-bubble">' + escapeHtml(data.content) + '</div><div class="message-time">' + data.timestamp + '</div></div>';
     } else {
-      div.innerHTML = '<div><div class="message-bubble">' + escapeHtml(data.content) + '</div><div class="message-time">' + data.timestamp + '</div></div><img src="' + avatarSrc + '" alt="' + avatarAlt + '" class="chat-item-avatar" style="width:36px;height:36px">';
+      div.innerHTML = '<div><div class="message-bubble">' + escapeHtml(data.content) + '</div><div class="message-time">' + data.timestamp + '</div></div>' + avatarHtml;
     }
     messagesContainer.appendChild(div);
+    window.lucide?.createIcons({attrs:{'stroke-width':2.5,width:null,height:null}});
   }
 
   function escapeHtml(text){

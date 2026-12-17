@@ -28,7 +28,13 @@
       },
       body: JSON.stringify(body),
     });
-    return res.json();
+    try {
+      const data = await res.json();
+      if (!res.ok && !data.error) data.error = `Request failed (${res.status})`;
+      return data;
+    } catch (_) {
+      return { ok: false, error: `Request failed (${res.status})` };
+    }
   }
 
   function showToast(msg) {
@@ -99,7 +105,7 @@
           peopleEl.innerHTML = data.online_friends.length
             ? data.online_friends.slice(0, 12).map(f => `
                 <a class="online-person-link" href="${esc(f.chat_url || ('/chat/' + f.id + '/'))}" title="Chat with ${esc(f.full_name)}">
-                  ${f.avatar_url ? `<img src="${esc(f.avatar_url)}" alt="${esc(f.full_name)}">` : `<span class="online-person-ph">${esc((f.full_name || 'N')[0].toUpperCase())}</span>`}
+                  ${f.avatar_url ? `<img src="${esc(f.avatar_url)}" alt="${esc(f.full_name)}">` : `<span class="online-person-ph profile-icon" aria-label="${esc(f.full_name)}"><i data-lucide="user-round"></i></span>`}
                   ${f.is_online ? '<i class="online-dot"></i>' : ''}
                 </a>`).join('')
             : '<p style="margin:4px 0;font-size:12.5px;font-weight:700;color:#637168">Add friends to see who\'s online and chat.</p>';
@@ -109,7 +115,7 @@
           modalList.innerHTML = data.online_friends.length
             ? data.online_friends.map(f => `
                 <a class="online-modal-row" href="${esc(f.chat_url || ('/chat/' + f.id + '/'))}">
-                  ${f.avatar_url ? `<img src="${esc(f.avatar_url)}" alt="${esc(f.full_name)}">` : `<span class="online-person-ph">${esc((f.full_name || 'N')[0].toUpperCase())}</span>`}
+                  ${f.avatar_url ? `<img src="${esc(f.avatar_url)}" alt="${esc(f.full_name)}">` : `<span class="online-person-ph profile-icon" aria-label="${esc(f.full_name)}"><i data-lucide="user-round"></i></span>`}
                   <div style="flex:1;min-width:0">
                     <strong>${esc(f.full_name)}</strong>
                     <small>${f.is_online ? '● Online now' : esc(f.department)}</small>
@@ -529,7 +535,18 @@
 
       if (e.target.closest('.js-edit-post')) {
         card.querySelector('.post-more-menu')?.classList.remove('open');
-        if (typeof currentOpts.onEdit === 'function') currentOpts.onEdit(post, card);
+        if (typeof currentOpts.onEdit === 'function') {
+          currentOpts.onEdit(post, card);
+        } else {
+          const content = window.prompt('Edit your post:', post.content || '');
+          if (content === null) return;
+          const res = await apiPost(`/posts/${postId}/edit/`, { content: content.trim(), audience: post.audience || 'public' });
+          if (!res.ok || !res.post) { showToast(res.error || 'Could not update post.'); return; }
+          const updatedCard = createPostCard(res.post);
+          card.replaceWith(updatedCard);
+          refreshIcons();
+          showToast('Post updated.');
+        }
         return;
       }
 
@@ -545,6 +562,8 @@
             refreshIcons();
           }
           showToast('Post deleted.');
+        } else {
+          showToast(res.error || 'Could not delete post.');
         }
         return;
       }

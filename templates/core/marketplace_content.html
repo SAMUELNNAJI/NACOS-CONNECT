@@ -80,7 +80,7 @@
             {% if product.seller.profile.get_avatar_url %}
               <img class="product-seller-av" src="{{ product.seller.profile.get_avatar_url }}" alt="{{ product.seller.get_full_name|default:product.seller.username }}">
             {% else %}
-              <span class="product-seller-av ph">{{ product.seller.get_full_name|default:product.seller.username|slice:":1"|upper }}</span>
+              <span class="product-seller-av ph profile-icon" aria-label="{{ product.seller.get_full_name|default:product.seller.username }}"><i data-lucide="user-round"></i></span>
             {% endif %}
             <span class="product-seller-name">{{ product.seller.get_full_name|default:product.seller.username }}</span>
           </a>

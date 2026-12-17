@@ -312,7 +312,7 @@
             {% if f.avatar_url %}
               <img src="{{ f.avatar_url }}" alt="{{ f.full_name }}">
             {% else %}
-              <span class="online-person-ph">{{ f.full_name|slice:":1"|upper }}</span>
+              <span class="online-person-ph profile-icon" aria-label="{{ f.full_name }}"><i data-lucide="user-round"></i></span>
             {% endif %}
             {% if f.is_online %}<i class="online-dot"></i>{% endif %}
           </a>
@@ -332,7 +332,7 @@
       <div class="fb-modal-body" id="onlineFriendsModalList" style="max-height:60vh;overflow-y:auto">
         {% for f in online_friends %}
           <a class="online-modal-row" href="{% url 'core:chat' f.id %}">
-            {% if f.avatar_url %}<img src="{{ f.avatar_url }}" alt="{{ f.full_name }}">{% else %}<span class="online-person-ph">{{ f.full_name|slice:":1"|upper }}</span>{% endif %}
+            {% if f.avatar_url %}<img src="{{ f.avatar_url }}" alt="{{ f.full_name }}">{% else %}<span class="online-person-ph profile-icon" aria-label="{{ f.full_name }}"><i data-lucide="user-round"></i></span>{% endif %}
             <div style="flex:1;min-width:0">
               <strong>{{ f.full_name }}</strong>
               <small>{% if f.is_online %}● Online now{% else %}{{ f.department }}{% endif %}</small>

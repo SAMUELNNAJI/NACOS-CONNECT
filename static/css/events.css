@@ -66,6 +66,8 @@
 .evt-card-going-avatars{display:flex}
 .evt-card-going-avatars img{width:22px;height:22px;border-radius:50%;object-fit:cover;border:2px solid #fff;margin-left:-6px}
 .evt-card-going-avatars img:first-child{margin-left:0}
+.evt-card-going-avatars .profile-icon{width:22px;height:22px;border-radius:50%;border:2px solid #fff;margin-left:-6px;display:grid;place-items:center;background:#e1f6e5;color:#087832}
+.evt-card-going-avatars .profile-icon:first-child{margin-left:0}.evt-card-going-avatars .profile-icon svg{width:12px;height:12px}
 .evt-rsvp-btn{display:flex;align-items:center;gap:5px;padding:7px 14px;border:0;border-radius:8px;background:linear-gradient(100deg,#05701e,#76dc3c);color:#fff;font:900 12px 'Nunito Sans',sans-serif;cursor:pointer;transition:opacity .15s}
 .evt-rsvp-btn:hover{opacity:.88}
 .evt-rsvp-btn svg{width:13px;height:13px}
