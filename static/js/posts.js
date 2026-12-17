@@ -189,6 +189,11 @@
   function renderSharedEmbed(sp) {
     if (!sp) return '';
     const spUrl = sp.author_url || (sp.author_username ? `/profile/${encodeURIComponent(sp.author_username)}/` : '#');
+    const mediaHtml = sp.image_url
+      ? (sp.post_type === 'video'
+        ? `<video class="shared-post-embed-img post-image" src="${esc(sp.image_url)}" controls playsinline preload="metadata"></video>`
+        : `<img class="shared-post-embed-img" src="${esc(sp.image_url)}" alt="Shared photo" loading="lazy">`)
+      : '';
     return `
       <div class="shared-post-embed">
         <div class="shared-post-embed-head">
@@ -200,7 +205,7 @@
         </div>
         ${sp.content ? `<p class="shared-post-embed-body">${esc(sp.content)}</p>` : ''}
         ${sp.event_text ? `<p class="shared-post-embed-body" style="color:#087832;font-weight:800">${esc(sp.event_text)}</p>` : ''}
-        ${sp.image_url ? `<img class="shared-post-embed-img" src="${esc(sp.image_url)}" alt="Shared photo" loading="lazy">` : ''}
+        ${mediaHtml}
       </div>`;
   }
 
@@ -249,7 +254,11 @@
       </div>
       ${hasMainParagraph ? `<p class="feed-body-text">${esc(post.content)}${feelingHtml}${eventHtml}</p>` : ''}
       ${renderSharedEmbed(post.shared_post)}
-      ${post.image_url ? `<img class="post-image" src="${esc(post.image_url)}" alt="Photo shared by ${esc(post.author)}" loading="lazy">` : ''}
+      ${post.image_url
+        ? (post.post_type === 'video'
+          ? `<video class="post-image" src="${esc(post.image_url)}" controls playsinline preload="metadata" aria-label="Video shared by ${esc(post.author)}"></video>`
+          : `<img class="post-image" src="${esc(post.image_url)}" alt="Photo shared by ${esc(post.author)}" loading="lazy">`)
+        : ''}
       <div class="engagement">
         <span class="js-likes-count"><i data-lucide="smile"></i> ${likes} reaction${likes === 1 ? '' : 's'}</span>
         <span class="js-stats-count">${commentsCount} comment${commentsCount === 1 ? '' : 's'} &nbsp; ${sharesCount} share${sharesCount === 1 ? '' : 's'}</span>

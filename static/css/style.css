@@ -281,6 +281,7 @@ img.avatar[src=""],img.avatar:not([src]),
 .header-icon-wrap b{position:absolute;background:#f51b18;color:#fff;width:20px;height:20px;border-radius:50%;font:800 11px/20px Arial,sans-serif;text-align:center;top:-8px;right:-10px;pointer-events:none}
 .feed{overflow:visible}
 .feed .post-image{width:100%;height:auto!important;max-height:580px;object-fit:contain;background:#f3f6f4;border-radius:12px;margin-top:6px;cursor:pointer;display:block}
+video.post-image{min-height:220px;cursor:default}
 .post-header .post-author-link{display:inline-flex;flex-shrink:0;text-decoration:none}
 .post-header .post-author-meta{min-width:0;flex:1}
 .post-header h2 a{color:inherit;text-decoration:none}

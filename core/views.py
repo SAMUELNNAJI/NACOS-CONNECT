@@ -132,6 +132,7 @@ def _serialize_shared_post(sp):
         "department": sp_profile.get_department_display(),
         "avatar_url": sp_profile.get_avatar_url(),
         "content": sp.content,
+        "post_type": sp.post_type,
         "image_url": sp.image.url if sp.image else sp.image_url,
         "feeling": sp.get_feeling(),
         "event_text": sp.get_event_text(),
