@@ -804,6 +804,13 @@
     })();
 
     feedVideoObserver = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        const video = entry.target;
+        if ((!entry.isIntersecting || entry.intersectionRatio < 0.55) && !video.paused) {
+          video.pause();
+        }
+      });
+
       const visible = entries
         .filter(entry => entry.isIntersecting && entry.intersectionRatio >= 0.55)
         .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
