@@ -1,0 +1,144 @@
+<style>.page-carousel{min-height:236px;height:auto;margin:0 14px;position:relative;overflow:hidden;border-radius:17px;background:#06401f;color:#fff}.page-slide{position:absolute;inset:0;display:none;padding:28px 38px 46px;background:linear-gradient(90deg,#004d1ee8,#00611c9e 55%,transparent),var(--slide-image) center/cover}.page-slide.is-active{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;min-height:236px}.page-slide p{margin:0 0 7px;color:#caff34;font-size:11px;font-weight:900;letter-spacing:.14em}.page-slide h1{margin:0;max-width:calc(100% - 200px);font-size:clamp(24px,2.7vw,38px);line-height:1.02;letter-spacing:-.04em}.page-slide h1 em{color:#f5f64c;font-style:normal}.page-slide .sell-button{margin-top:14px;background:#fff;color:#075522!important;box-shadow:4px 4px 0 #caff34}.page-dots{position:absolute;z-index:2;bottom:14px;left:50%;display:flex;gap:10px;transform:translateX(-50%)}.page-dot{width:13px;height:13px;padding:0;border:2px solid #fff;border-radius:50%;background:transparent;cursor:pointer}.page-dot.is-active{width:28px;border-radius:12px;background:#fff}.page-slogan{position:absolute;right:36px;top:50%;transform:translateY(-50%) rotate(-6deg);color:#fff;font-size:27px;font-weight:900;line-height:1.05;text-align:center;font-style:italic;pointer-events:none}@media(max-width:860px){.page-slide h1{max-width:100%}.page-slogan{display:none}}@media(max-width:1024px){.page-carousel,.page-slide.is-active{min-height:210px}.page-carousel{margin:0 2px}.page-slide{padding:24px 20px 44px}.page-slide h1{font-size:clamp(22px,6vw,29px)}}</style>
+
+<section class="page-carousel">
+  <article class="page-slide is-active" style="--slide-image:url('https://images.unsplash.com/photo-1564981797816-1043664bf78d?auto=format&fit=crop&w=1600&q=90')">
+    <p>STUDENT MARKETPLACE</p>
+    <h1>Buy, sell, and support<br>your fellow <em>NACOSites.</em></h1>
+    <a class="sell-button" href="{% url 'core:create_product' %}">List a product →</a>
+    <b class="page-slogan">One NACOS,<br>One Naija!</b>
+  </article>
+  <article class="page-slide" style="--slide-image:url('https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=1600&q=90')">
+    <p>CAMPUS FINDS</p>
+    <h1>Discover useful things<br>without leaving <em>campus.</em></h1>
+    <a class="sell-button" href="#listings">Browse listings →</a>
+  </article>
+  <article class="page-slide" style="--slide-image:url('https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=1600&q=90')">
+    <p>STUDENT SERVICES</p>
+    <h1>Your skills can become<br>someone’s <em>solution.</em></h1>
+    <a class="sell-button" href="{% url 'core:create_product' %}">Offer a service →</a>
+  </article>
+  <div class="page-dots">
+    <button class="page-dot is-active" aria-label="Slide 1"></button>
+    <button class="page-dot" aria-label="Slide 2"></button>
+    <button class="page-dot" aria-label="Slide 3"></button>
+  </div>
+</section>
+
+<section class="market-wrap" id="listings">
+  {% if messages %}
+    {% for message in messages %}
+      <p class="market-message">{{ message }}</p>
+    {% endfor %}
+  {% endif %}
+
+  <section class="market-heading">
+    <div>
+      <h2>Latest listings</h2>
+      <p>Items and services shared by the NACOS community.</p>
+    </div>
+    <a class="market-sell-cta" href="{% url 'core:create_product' %}">
+      <i data-lucide="plus"></i> Sell something
+    </a>
+  </section>
+
+  {% if products %}
+  <div class="market-toolbar">
+    <label class="market-search">
+      <i data-lucide="search"></i>
+      <input type="search" id="marketSearch" placeholder="Search laptops, books, services…" autocomplete="off">
+    </label>
+    <div class="market-cats" id="marketCats">
+      <button type="button" class="market-cat active" data-cat="all">All</button>
+      <button type="button" class="market-cat" data-cat="electronics">Electronics</button>
+      <button type="button" class="market-cat" data-cat="books">Books</button>
+      <button type="button" class="market-cat" data-cat="services">Services</button>
+      <button type="button" class="market-cat" data-cat="fashion">Fashion</button>
+      <button type="button" class="market-cat" data-cat="other">Other</button>
+    </div>
+  </div>
+
+  <section class="product-grid" id="productGrid">
+    {% for product in products %}
+    <article class="product-card" data-category="{{ product.category }}" data-search="{{ product.title|lower }} {{ product.description|lower }} {{ product.seller.get_full_name|default:product.seller.username|lower }}">
+      <div class="product-media">
+        {% if product.image_url %}
+          <img src="{{ product.image_url }}" alt="{{ product.title }}" loading="lazy">
+        {% else %}
+          <div class="product-placeholder"><i data-lucide="shopping-bag"></i></div>
+        {% endif %}
+        <span class="product-cat-pill">{{ product.get_category_display }}</span>
+        <span class="product-time-pill">{{ product.created_at|timesince }} ago</span>
+      </div>
+      <div class="product-details">
+        <div class="product-price-row">
+          <strong class="product-price">₦{{ product.price|floatformat:2 }}</strong>
+        </div>
+        <h3 class="product-title">{{ product.title }}</h3>
+        <p class="product-desc">{{ product.description|truncatechars:105 }}</p>
+        <div class="product-seller-bar">
+          <a class="product-seller-link" href="{% url 'core:profile_user' product.seller.username %}">
+            {% if product.seller.profile.get_avatar_url %}
+              <img class="product-seller-av" src="{{ product.seller.profile.get_avatar_url }}" alt="{{ product.seller.get_full_name|default:product.seller.username }}">
+            {% else %}
+              <span class="product-seller-av ph">{{ product.seller.get_full_name|default:product.seller.username|slice:":1"|upper }}</span>
+            {% endif %}
+            <span class="product-seller-name">{{ product.seller.get_full_name|default:product.seller.username }}</span>
+          </a>
+          <span class="product-contact-chip" title="{{ product.contact }}">
+            <i data-lucide="phone"></i> {{ product.contact|truncatechars:18 }}
+          </span>
+        </div>
+        {% if product.seller_id != request.user.id %}
+        <a class="product-msg-btn" href="{% url 'core:chat' product.seller.id %}?product={{ product.id }}">
+          <i data-lucide="message-circle"></i> Message Seller
+        </a>
+        {% else %}
+        <div class="product-owner-actions">
+          <a class="product-edit-btn" href="{% url 'core:edit_product' product.id %}">
+            <i data-lucide="pencil"></i> Edit Product
+          </a>
+          <form method="post" action="{% url 'core:delete_product' product.id %}" onsubmit="return confirm('Delete this product listing?');" style="margin:0">
+            {% csrf_token %}
+            <button type="submit" class="product-del-btn" aria-label="Delete product"><i data-lucide="trash-2"></i></button>
+          </form>
+        </div>
+        {% endif %}
+      </div>
+    </article>
+    {% endfor %}
+  </section>
+  {% else %}
+  <section class="empty-market">
+    <div class="empty-icon"><i data-lucide="shopping-bag"></i></div>
+    <h2>No products listed yet.</h2>
+    <p>Be the first NACOSite to put something up for sale.</p>
+    <a class="sell-button" href="{% url 'core:create_product' %}">Create product</a>
+  </section>
+  {% endif %}
+</section>
+
+<script>
+(function(){
+  const searchEl = document.getElementById('marketSearch');
+  const grid = document.getElementById('productGrid');
+  if (!grid) return;
+  let activeCat = 'all';
+  let q = '';
+  function applyFilter(){
+    grid.querySelectorAll('.product-card').forEach(card => {
+      const catOk = activeCat === 'all' || card.dataset.category === activeCat;
+      const qOk = !q || (card.dataset.search || '').includes(q);
+      card.style.display = (catOk && qOk) ? '' : 'none';
+    });
+  }
+  searchEl?.addEventListener('input', e => { q = e.target.value.trim().toLowerCase(); applyFilter(); });
+  document.querySelectorAll('#marketCats .market-cat').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#marketCats .market-cat').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      activeCat = btn.dataset.cat || 'all';
+      applyFilter();
+    });
+  });
+})();
+</script>

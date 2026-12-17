@@ -1,0 +1,1747 @@
+import json
+
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.models import User
+from django.db.models import F, Q
+from django.http import JsonResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.views.decorators.http import require_http_methods
+
+from .forms import ProductForm, PostForm
+from .models import (
+    CommentLike,
+    CommunityGroup,
+    Friend,
+    GroupMembership,
+    GroupPost,
+    Message,
+    Notification,
+    Post,
+    PostComment,
+    PostLike,
+    Product,
+    SavedPost,
+)
+
+
+def _visible_posts_qs(viewer):
+    """Return posts visible to `viewer` (own + public + friends' posts)."""
+    friend_ids = [f.id for f in Friend.get_friends(viewer)]
+    return (
+        Post.objects.filter(group__isnull=True)
+        .filter(
+            Q(author=viewer)
+            | Q(audience="public")
+            | Q(audience="friends", author_id__in=friend_ids)
+        )
+        .select_related("author", "shared_post", "shared_post__author")
+        .prefetch_related("likes", "comments__author", "comments__parent__author", "comments__likes", "saved_by")
+        .distinct()
+    )
+
+
+@login_required
+def home(request):
+    posts = [_serialize_post(p, request.user) for p in _visible_posts_qs(request.user)]
+    return render(
+        request,
+        "core/home.html",
+        {
+            "posts": posts,
+            "posts_json": json.dumps(posts),
+        },
+    )
+
+
+def _get_profile(user):
+    from authentication.models import MemberProfile
+    profile_obj, _ = MemberProfile.objects.get_or_create(
+        user=user, defaults={"department": "computer-science"}
+    )
+    return profile_obj
+
+
+def _serialize_comment(comment, viewer=None):
+    author_profile = _get_profile(comment.author)
+    likes_qs = comment.likes.all()
+    likes_count = len(likes_qs)
+    is_liked = bool(viewer and any(lk.user_id == viewer.id for lk in likes_qs))
+    parent_author = ""
+    if comment.parent_id and comment.parent:
+        parent_author = comment.parent.author.get_full_name() or comment.parent.author.username
+    return {
+        "id": comment.id,
+        "author": comment.author.get_full_name() or comment.author.username,
+        "author_username": comment.author.username,
+        "author_avatar": author_profile.get_avatar_url(),
+        "content": comment.content,
+        "parent_id": comment.parent_id,
+        "parent_author": parent_author,
+        "likes_count": likes_count,
+        "is_liked": is_liked,
+        "created_at": comment.created_at.strftime("%b %d • %I:%M %p"),
+        "can_delete": False,
+    }
+
+
+def _serialize_shared_post(sp):
+    if not sp:
+        return None
+    sp_profile = _get_profile(sp.author)
+    return {
+        "id": sp.id,
+        "author": sp.author.get_full_name() or sp.author.username,
+        "author_username": sp.author.username,
+        "author_url": reverse("core:profile_user", args=[sp.author.username]),
+        "department": sp_profile.get_department_display(),
+        "avatar_url": sp_profile.get_avatar_url(),
+        "content": sp.content,
+        "image_url": sp.image.url if sp.image else sp.image_url,
+        "feeling": sp.get_feeling(),
+        "event_text": sp.get_event_text(),
+        "created_at": sp.created_at.strftime("%b %d, %Y • %I:%M %p"),
+    }
+
+
+def _serialize_post(post, viewer):
+    author_profile = _get_profile(post.author)
+    comments_qs = post.comments.select_related("author", "parent__author").prefetch_related("likes").all()
+    comments_data = []
+    for c in comments_qs:
+        item = _serialize_comment(c, viewer)
+        item["can_delete"] = (c.author_id == viewer.id or post.author_id == viewer.id)
+        comments_data.append(item)
+
+    return {
+        "id": post.id,
+        "author": post.author.get_full_name() or post.author.username,
+        "author_username": post.author.username,
+        "author_url": reverse("core:profile_user", args=[post.author.username]),
+        "author_id": post.author.id,
+        "department": author_profile.get_department_display(),
+        "avatar_url": author_profile.get_avatar_url(),
+        "content": post.content,
+        "post_type": post.post_type,
+        "image_url": post.image.url if post.image else post.image_url,
+        "feeling": post.get_feeling(),
+        "event_text": post.get_event_text(),
+        "audience": post.audience,
+        "created_at": post.created_at.strftime("%b %d, %Y • %I:%M %p"),
+        "likes": post.likes.count(),
+        "comments_count": len(comments_data),
+        "comments": comments_data,
+        "shares": post.shares_count,
+        "is_liked": any(lk.user_id == viewer.id for lk in post.likes.all()),
+        "is_saved": any(sv.user_id == viewer.id for sv in post.saved_by.all()),
+        "can_edit": post.author_id == viewer.id,
+        "shared_post": _serialize_shared_post(post.shared_post),
+    }
+
+
+def _create_notification(recipient, actor, notif_type, message, post=None):
+    if not recipient or recipient.id == actor.id:
+        return
+    Notification.objects.create(
+        recipient=recipient,
+        actor=actor,
+        notif_type=notif_type,
+        post=post,
+        message=message[:255],
+    )
+
+
+@login_required
+@require_http_methods(["POST"])
+def create_post(request):
+    """Create a new post. Accepts JSON or multipart/form-data."""
+    is_multipart = request.content_type and "multipart" in request.content_type
+
+    if is_multipart:
+        content = (request.POST.get("content") or "").strip()
+        post_type = request.POST.get("post_type", "text")
+        image = request.FILES.get("image")
+        image_url = (request.POST.get("image_url") or "").strip()
+        feeling_emoji = (request.POST.get("feeling_emoji") or "").strip()
+        feeling_label = (request.POST.get("feeling_label") or "").strip()
+        event_title = (request.POST.get("event_title") or "").strip()
+        event_date = request.POST.get("event_date") or None
+        event_location = (request.POST.get("event_location") or "").strip()
+        audience = request.POST.get("audience", "public")
+    else:
+        try:
+            data = json.loads(request.body)
+        except (json.JSONDecodeError, ValueError):
+            return JsonResponse({"error": "Invalid JSON"}, status=400)
+        content = (data.get("content") or "").strip()
+        post_type = data.get("post_type", "text")
+        image = None
+        image_url = (data.get("image_url") or "").strip()
+        feeling_emoji = (data.get("feeling_emoji") or "").strip()
+        feeling_label = (data.get("feeling_label") or "").strip()
+        event_title = (data.get("event_title") or "").strip()
+        event_date = data.get("event_date") or None
+        event_location = (data.get("event_location") or "").strip()
+        audience = data.get("audience", "public")
+
+    if not content and not image and not image_url and not event_title:
+        return JsonResponse({"error": "Post cannot be empty"}, status=400)
+
+    if image:
+        post_type = "photo"
+
+    post = Post.objects.create(
+        author=request.user,
+        content=content,
+        post_type=post_type,
+        image=image,
+        image_url=image_url,
+        feeling_emoji=feeling_emoji,
+        feeling_label=feeling_label,
+        event_title=event_title,
+        event_date=event_date or None,
+        event_location=event_location,
+        audience=audience,
+    )
+
+    # Notify all accepted friends when user publishes a post (unless only_me)
+    if post.audience != "only_me":
+        actor_name = request.user.get_full_name() or request.user.username
+        snippet = (post.content or post.event_title or "a photo")[:70]
+        if len(post.content or "") > 70:
+            snippet += "…"
+        notifs = [
+            Notification(
+                recipient=friend,
+                actor=request.user,
+                notif_type="friend_post",
+                post=post,
+                message=f'{actor_name} shared a new post: "{snippet}"',
+            )
+            for friend in Friend.get_friends(request.user)
+            if friend.id != request.user.id
+        ]
+        if notifs:
+            Notification.objects.bulk_create(notifs)
+
+    post.refresh_from_db()
+    return JsonResponse({
+        "ok": True,
+        "post": _serialize_post(post, request.user),
+    })
+
+
+@login_required
+@require_http_methods(["GET"])
+def list_posts(request):
+    """Return JSON list of posts for the feed."""
+    posts = _visible_posts_qs(request.user)
+    return JsonResponse({"posts": [_serialize_post(p, request.user) for p in posts]})
+
+
+@login_required
+@require_http_methods(["POST"])
+def like_post(request, post_id):
+    """Toggle like on a post."""
+    post = get_object_or_404(Post, id=post_id)
+    like, created = PostLike.objects.get_or_create(user=request.user, post=post)
+    if not created:
+        like.delete()
+        return JsonResponse({"ok": True, "liked": False, "likes": post.likes.count()})
+    actor_name = request.user.get_full_name() or request.user.username
+    _create_notification(
+        post.author,
+        request.user,
+        "like",
+        f"{actor_name} liked your post.",
+        post=post,
+    )
+    return JsonResponse({"ok": True, "liked": True, "likes": post.likes.count()})
+
+
+@login_required
+@require_http_methods(["POST"])
+def comment_post(request, post_id):
+    """Add a comment (or reply) to a post."""
+    post = get_object_or_404(Post, id=post_id)
+    try:
+        data = json.loads(request.body)
+    except (json.JSONDecodeError, ValueError):
+        return JsonResponse({"error": "Invalid JSON"}, status=400)
+    content = (data.get("content") or "").strip()[:1000]
+    if not content:
+        return JsonResponse({"error": "Comment cannot be empty"}, status=400)
+
+    parent = None
+    parent_id = data.get("parent_id")
+    if parent_id:
+        parent = PostComment.objects.filter(id=parent_id, post=post).select_related("author").first()
+
+    comment = PostComment.objects.create(post=post, author=request.user, parent=parent, content=content)
+    actor_name = request.user.get_full_name() or request.user.username
+
+    if parent:
+        _create_notification(
+            parent.author,
+            request.user,
+            "comment_reply",
+            f'{actor_name} replied to your comment: "{content[:60]}"',
+            post=post,
+        )
+        if post.author_id != parent.author_id:
+            _create_notification(
+                post.author,
+                request.user,
+                "comment",
+                f'{actor_name} commented on your post: "{content[:60]}"',
+                post=post,
+            )
+    else:
+        _create_notification(
+            post.author,
+            request.user,
+            "comment",
+            f'{actor_name} commented: "{content[:60]}"',
+            post=post,
+        )
+
+    item = _serialize_comment(comment, request.user)
+    item["can_delete"] = True
+    return JsonResponse({"ok": True, "comment": item, "comments_count": post.comments.count()})
+
+
+@login_required
+@require_http_methods(["POST"])
+def like_comment(request, comment_id):
+    """Toggle like on a comment and notify comment author."""
+    comment = get_object_or_404(PostComment.objects.select_related("author", "post"), id=comment_id)
+    like, created = CommentLike.objects.get_or_create(user=request.user, comment=comment)
+    if not created:
+        like.delete()
+        return JsonResponse({"ok": True, "liked": False, "likes_count": comment.likes.count()})
+
+    actor_name = request.user.get_full_name() or request.user.username
+    _create_notification(
+        comment.author,
+        request.user,
+        "comment_like",
+        f'{actor_name} liked your comment: "{comment.content[:50]}"',
+        post=comment.post,
+    )
+    return JsonResponse({"ok": True, "liked": True, "likes_count": comment.likes.count()})
+
+
+@login_required
+@require_http_methods(["POST"])
+def share_post(request, post_id):
+    """Share a post (repost to feed, send to friend in chat, or copy link)."""
+    post = get_object_or_404(Post, id=post_id)
+    target = post.shared_post or post  # always reference root post if reposting a repost
+
+    try:
+        body = json.loads(request.body) if request.body else {}
+    except (json.JSONDecodeError, ValueError):
+        body = {}
+
+    mode = body.get("mode") or "copy"
+    caption = (body.get("caption") or "").strip()[:1000]
+    recipient_id = body.get("recipient_id")
+
+    Post.objects.filter(id=post.id).update(shares_count=F("shares_count") + 1)
+    if target.id != post.id:
+        Post.objects.filter(id=target.id).update(shares_count=F("shares_count") + 1)
+    post.refresh_from_db(fields=["shares_count"])
+
+    actor_name = request.user.get_full_name() or request.user.username
+
+    if mode == "repost":
+        audience = body.get("audience") if body.get("audience") in ("public", "friends", "only_me") else "public"
+        repost = Post.objects.create(
+            author=request.user,
+            content=caption,
+            post_type="text",
+            shared_post=target,
+            audience=audience,
+        )
+        _create_notification(
+            target.author,
+            request.user,
+            "share",
+            f"{actor_name} shared your post.",
+            post=repost,
+        )
+        if audience != "only_me":
+            notifs = [
+                Notification(
+                    recipient=friend,
+                    actor=request.user,
+                    notif_type="friend_post",
+                    post=repost,
+                    message=f"{actor_name} shared a post.",
+                )
+                for friend in Friend.get_friends(request.user)
+                if friend.id not in (request.user.id, target.author_id)
+            ]
+            if notifs:
+                Notification.objects.bulk_create(notifs)
+        repost.refresh_from_db()
+        return JsonResponse({
+            "ok": True,
+            "mode": "repost",
+            "shares": post.shares_count,
+            "repost": _serialize_post(repost, request.user),
+        })
+
+    if mode == "message" and recipient_id:
+        recipient = get_object_or_404(User, id=recipient_id)
+        if not Friend.are_friends(request.user, recipient):
+            return JsonResponse({"error": "You can only share to friends."}, status=403)
+        target_author = target.author.get_full_name() or target.author.username
+        preview = (target.content or target.event_title or "a photo post")[:120]
+        msg_text = f"Shared a post by {target_author}: \"{preview}\""
+        if caption:
+            msg_text = f"{caption}\n\n— {msg_text}"
+        Message.objects.create(sender=request.user, recipient=recipient, content=msg_text)
+        _create_notification(
+            recipient,
+            request.user,
+            "message",
+            f"{actor_name} shared a post with you in chat.",
+            post=target,
+        )
+        _create_notification(
+            target.author,
+            request.user,
+            "share",
+            f"{actor_name} shared your post.",
+            post=target,
+        )
+        return JsonResponse({
+            "ok": True,
+            "mode": "message",
+            "shares": post.shares_count,
+            "recipient_name": recipient.get_full_name() or recipient.username,
+        })
+
+    _create_notification(
+        target.author,
+        request.user,
+        "share",
+        f"{actor_name} shared your post.",
+        post=target,
+    )
+    return JsonResponse({"ok": True, "mode": "copy", "shares": post.shares_count})
+
+
+@login_required
+@require_http_methods(["POST"])
+def save_post(request, post_id):
+    """Toggle saving a post for the current user."""
+    post = get_object_or_404(Post, id=post_id)
+    saved, created = SavedPost.objects.get_or_create(user=request.user, post=post)
+    if not created:
+        saved.delete()
+        return JsonResponse({"ok": True, "saved": False})
+    actor_name = request.user.get_full_name() or request.user.username
+    _create_notification(
+        post.author,
+        request.user,
+        "save",
+        f"{actor_name} saved your post.",
+        post=post,
+    )
+    return JsonResponse({"ok": True, "saved": True})
+
+
+@login_required
+@require_http_methods(["POST"])
+def edit_post(request, post_id):
+    """Update a post's content or audience (author only)."""
+    post = get_object_or_404(Post, id=post_id, author=request.user)
+    try:
+        data = json.loads(request.body)
+    except (json.JSONDecodeError, ValueError):
+        return JsonResponse({"error": "Invalid JSON"}, status=400)
+    content = (data.get("content") or "").strip()
+    if not content and not post.image and not post.image_url:
+        return JsonResponse({"error": "Post cannot be empty"}, status=400)
+    post.content = content
+    if "audience" in data and data["audience"] in ("public", "friends", "only_me"):
+        post.audience = data["audience"]
+    post.save()
+    return JsonResponse({"ok": True, "post": _serialize_post(post, request.user)})
+
+
+@login_required
+@require_http_methods(["POST"])
+def delete_post(request, post_id):
+    """Delete a post (author only)."""
+    post = get_object_or_404(Post, id=post_id, author=request.user)
+    if post.image:
+        post.image.delete(save=False)
+    post.delete()
+    return JsonResponse({"ok": True})
+
+
+@login_required
+def explore(request):
+    friends_list = Friend.get_friends(request.user)
+    friend_ids = {f.id for f in friends_list}
+    pending_pairs = Friend.objects.filter(
+        Q(from_user=request.user) | Q(to_user=request.user),
+        status="pending",
+    ).values_list("from_user_id", "to_user_id")
+    pending_user_ids = {
+        uid for pair in pending_pairs for uid in pair if uid != request.user.id
+    }
+
+    suggested_users = (
+        User.objects.exclude(id=request.user.id)
+        .exclude(id__in=friend_ids)
+        .filter(profile__isnull=False)
+        .select_related("profile")
+        .order_by("-date_joined")[:8]
+    )
+
+    featured_products = Product.objects.select_related("seller")[:4]
+    explore_posts = [
+        _serialize_post(p, request.user)
+        for p in _visible_posts_qs(request.user)[:25]
+    ]
+    initial_topic = (request.GET.get("topic") or "").strip().lstrip("#")
+
+    return render(
+        request,
+        "core/home.html",
+        {
+            "page_template": "core/explore_content.html",
+            "page_styles": "css/explore.css",
+            "active_page": "explore",
+            "suggested_users": suggested_users,
+            "pending_user_ids": pending_user_ids,
+            "featured_products": featured_products,
+            "explore_posts": explore_posts,
+            "explore_posts_json": json.dumps(explore_posts),
+            "initial_topic": initial_topic,
+        },
+    )
+
+
+@login_required
+def marketplace(request):
+    return render(request, "core/home.html", {"products": Product.objects.select_related("seller"), "page_template": "core/marketplace_content.html", "page_styles": "css/marketplace.css", "active_page": "marketplace"})
+
+
+@login_required
+def create_product(request):
+    form = ProductForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        product = form.save(commit=False)
+        product.seller = request.user
+        product.save()
+        messages.success(request, "Your product is now listed in the marketplace.")
+        return redirect("core:marketplace")
+    return render(request, "core/home.html", {"form": form, "page_template": "core/create_product_content.html", "page_styles": "css/marketplace.css", "active_page": "marketplace"})
+
+
+@login_required
+def edit_product(request, product_id):
+    product = get_object_or_404(Product, id=product_id, seller=request.user)
+    form = ProductForm(request.POST or None, instance=product)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "Your product listing has been updated.")
+        return redirect("core:marketplace")
+    return render(request, "core/home.html", {
+        "form": form,
+        "product": product,
+        "is_edit": True,
+        "page_template": "core/create_product_content.html",
+        "page_styles": "css/marketplace.css",
+        "active_page": "marketplace",
+    })
+
+
+@login_required
+@require_http_methods(["POST"])
+def delete_product(request, product_id):
+    product = get_object_or_404(Product, id=product_id, seller=request.user)
+    product.delete()
+    messages.success(request, "Your product listing was removed.")
+    return redirect("core:marketplace")
+
+
+@login_required
+def saved_posts(request):
+    saved_qs = (
+        SavedPost.objects.filter(user=request.user)
+        .select_related("post__author", "post__shared_post", "post__shared_post__author")
+        .prefetch_related("post__likes", "post__comments__author", "post__saved_by")
+    )
+    posts_list = [_serialize_post(s.post, request.user) for s in saved_qs]
+    if request.GET.get("format") == "json":
+        return JsonResponse({"posts": posts_list})
+    return render(
+        request,
+        "core/home.html",
+        {
+            "page_template": "core/saved_posts_content.html",
+            "page_styles": "css/saved-posts.css",
+            "active_page": "saved",
+            "saved_posts": posts_list,
+            "saved_posts_json": json.dumps(posts_list),
+        },
+    )
+
+
+@login_required
+def notifications(request):
+    from django.utils.timesince import timesince
+    notifs_qs = (
+        Notification.objects.filter(recipient=request.user)
+        .select_related("actor", "post")[:50]
+    )
+    pending_reqs = {
+        fr.from_user_id: fr.id
+        for fr in Friend.objects.filter(to_user=request.user, status="pending")
+    }
+    notif_items = []
+    for n in notifs_qs:
+        actor_profile = _get_profile(n.actor)
+        post_img = ""
+        if n.post:
+            post_img = n.post.image.url if n.post.image else n.post.image_url
+        if n.notif_type == "message":
+            target_url = reverse("core:chat", args=[n.actor.id])
+        elif n.post:
+            target_url = reverse("core:home")
+        else:
+            target_url = reverse("core:profile_user", args=[n.actor.username])
+        friend_req_id = pending_reqs.get(n.actor_id) if n.notif_type == "friend_request" else None
+        notif_items.append({
+            "id": n.id,
+            "notif_type": n.notif_type,
+            "message": n.message,
+            "is_read": n.is_read,
+            "time_ago": f"{timesince(n.created_at)} ago",
+            "actor_name": n.actor.get_full_name() or n.actor.username,
+            "actor_avatar": actor_profile.get_avatar_url(),
+            "post_image": post_img,
+            "target_url": target_url,
+            "friend_request_id": friend_req_id,
+        })
+    unread = Notification.objects.filter(recipient=request.user, is_read=False).count()
+    if request.GET.get("format") == "json":
+        return JsonResponse({"notifications": notif_items, "unread_count": unread})
+    return render(
+        request,
+        "core/home.html",
+        {
+            "page_template": "core/notifications_content.html",
+            "page_styles": "css/notifications.css",
+            "active_page": "notifications",
+            "notifications_list": notif_items,
+        },
+    )
+
+
+@login_required
+@require_http_methods(["POST"])
+def mark_notification_read(request, notif_id):
+    notif = get_object_or_404(Notification, id=notif_id, recipient=request.user)
+    if not notif.is_read:
+        notif.is_read = True
+        notif.save(update_fields=["is_read"])
+    unread = Notification.objects.filter(recipient=request.user, is_read=False).count()
+    return JsonResponse({"ok": True, "unread_count": unread})
+
+
+@login_required
+@require_http_methods(["POST"])
+def mark_all_notifications_read(request):
+    Notification.objects.filter(recipient=request.user, is_read=False).update(is_read=True)
+    return JsonResponse({"ok": True, "unread_count": 0})
+
+
+def _get_online_friends_data(user):
+    from datetime import timedelta
+    from django.utils import timezone
+    from authentication.models import MemberProfile
+
+    now = timezone.now()
+    MemberProfile.objects.filter(user=user).update(last_seen=now)
+    cutoff = now - timedelta(minutes=5)
+    friends_list = list(Friend.get_friends(user))
+    items = []
+    online_count = 0
+    for f in friends_list:
+        fp = _get_profile(f)
+        is_online = bool(fp.last_seen and fp.last_seen >= cutoff)
+        if is_online:
+            online_count += 1
+        items.append({
+            "id": f.id,
+            "username": f.username,
+            "full_name": f.get_full_name() or f.username,
+            "department": fp.get_department_display(),
+            "avatar_url": fp.get_avatar_url(),
+            "is_online": is_online,
+            "chat_url": reverse("core:chat", args=[f.id]),
+        })
+    items.sort(key=lambda x: (not x["is_online"], x["full_name"].lower()))
+    return online_count, items
+
+
+@login_required
+@require_http_methods(["GET"])
+def notifications_unread_count(request):
+    unread = Notification.objects.filter(recipient=request.user, is_read=False).count()
+    unread_messages = Message.objects.filter(recipient=request.user, is_read=False).count()
+    pending_friends = Friend.objects.filter(to_user=request.user, status="pending").count()
+    online_count, online_friends = _get_online_friends_data(request.user)
+    return JsonResponse({
+        "unread_count": unread,
+        "unread_messages_count": unread_messages,
+        "pending_friends_count": pending_friends,
+        "online_friends_count": online_count,
+        "online_friends": online_friends,
+    })
+
+
+def _serialize_product_brief(p):
+    if not p:
+        return None
+    return {
+        "id": p.id,
+        "title": p.title,
+        "price": f"₦{p.price:,.2f}",
+        "image_url": p.image_url or "",
+        "category": p.get_category_display(),
+    }
+
+
+def _can_chat(user1, user2, product_id=None):
+    if user1.id == user2.id:
+        return False
+    if Friend.are_friends(user1, user2):
+        return True
+    if Message.objects.filter(
+        Q(sender=user1, recipient=user2) | Q(sender=user2, recipient=user1),
+        product__isnull=False,
+    ).exists():
+        return True
+    if product_id and str(product_id).isdigit():
+        return Product.objects.filter(id=int(product_id)).filter(
+            Q(seller=user2) | Q(seller=user1)
+        ).exists()
+    return False
+
+
+def _serialize_message(m, viewer):
+    return {
+        "id": m.id,
+        "sender_id": m.sender_id,
+        "content": m.content or "",
+        "image_url": m.image.url if m.image else "",
+        "voice_url": m.voice_note.url if m.voice_note else "",
+        "product": _serialize_product_brief(m.product),
+        "timestamp": m.timestamp.strftime("%I:%M %p"),
+        "is_read": m.is_read,
+        "is_me": m.sender_id == viewer.id,
+    }
+
+
+def _build_friends_threads(user, extra_user=None):
+    friends_list = list(Friend.get_friends(user))
+    seen_ids = {f.id for f in friends_list}
+
+    # Also include non-friends who have an active marketplace inquiry thread
+    inquiry_msgs = Message.objects.filter(
+        Q(sender=user) | Q(recipient=user),
+        product__isnull=False,
+    ).select_related("sender", "recipient")
+    for im in inquiry_msgs:
+        other = im.recipient if im.sender_id == user.id else im.sender
+        if other.id not in seen_ids and other.id != user.id:
+            seen_ids.add(other.id)
+            friends_list.append(other)
+
+    if extra_user and extra_user.id not in seen_ids and extra_user.id != user.id:
+        seen_ids.add(extra_user.id)
+        friends_list.append(extra_user)
+
+    threads = []
+    for f in friends_list:
+        fp = _get_profile(f)
+        last_msg = Message.objects.filter(
+            Q(sender=user, recipient=f) | Q(sender=f, recipient=user)
+        ).select_related("product").order_by("-timestamp").first()
+        unread = Message.objects.filter(sender=f, recipient=user, is_read=False).count()
+        preview = "Tap to start chatting"
+        time_label = ""
+        sort_ts = f.date_joined.timestamp()
+        if last_msg:
+            sort_ts = last_msg.timestamp.timestamp()
+            time_label = last_msg.timestamp.strftime("%I:%M %p")
+            prefix = "You: " if last_msg.sender_id == user.id else ""
+            if last_msg.product and not last_msg.content:
+                preview = f"{prefix}🛍️ {last_msg.product.title[:34]}"
+            elif last_msg.image and not last_msg.content:
+                preview = f"{prefix}📷 Photo"
+            elif last_msg.voice_note and not last_msg.content:
+                preview = f"{prefix}🎤 Voice note"
+            else:
+                preview = f"{prefix}{last_msg.content[:42]}"
+        threads.append({
+            "id": f.id,
+            "username": f.username,
+            "full_name": f.get_full_name() or f.username,
+            "department": fp.get_department_display(),
+            "avatar_url": fp.get_avatar_url(),
+            "preview": preview,
+            "time_label": time_label,
+            "unread_count": unread,
+            "_sort_ts": sort_ts,
+        })
+    threads.sort(key=lambda t: t["_sort_ts"], reverse=True)
+    for t in threads:
+        t.pop("_sort_ts", None)
+    return threads
+
+
+@login_required
+def messages_inbox(request):
+    threads = _build_friends_threads(request.user)
+    if request.GET.get("format") == "json":
+        return JsonResponse({"threads": threads})
+
+    chat_user = None
+    messages_data = []
+    friend_param = request.GET.get("friend")
+    if friend_param and friend_param.isdigit():
+        candidate = User.objects.filter(id=int(friend_param)).first()
+        if candidate and Friend.are_friends(request.user, candidate):
+            chat_user = candidate
+    elif threads:
+        chat_user = User.objects.filter(id=threads[0]["id"]).first()
+
+    if chat_user:
+        Message.objects.filter(sender=chat_user, recipient=request.user, is_read=False).update(is_read=True)
+        Notification.objects.filter(recipient=request.user, actor=chat_user, notif_type="message", is_read=False).update(is_read=True)
+        qs = Message.objects.filter(
+            Q(sender=request.user, recipient=chat_user) | Q(sender=chat_user, recipient=request.user)
+        ).order_by("timestamp")
+        messages_data = [_serialize_message(m, request.user) for m in qs]
+        for t in threads:
+            if t["id"] == chat_user.id:
+                t["unread_count"] = 0
+
+    chat_user_info = None
+    if chat_user:
+        cp = _get_profile(chat_user)
+        chat_user_info = {
+            "id": chat_user.id,
+            "username": chat_user.username,
+            "full_name": chat_user.get_full_name() or chat_user.username,
+            "department": cp.get_department_display(),
+            "avatar_url": cp.get_avatar_url(),
+        }
+
+    return render(request, "core/home.html", {
+        "page_template": "core/messages_content.html",
+        "page_styles": "css/messages.css",
+        "active_page": "messages",
+        "threads": threads,
+        "chat_user": chat_user,
+        "chat_user_info": chat_user_info,
+        "messages_json": json.dumps(messages_data),
+    })
+
+
+DEFAULT_GROUPS = [
+    {
+        "name": "Computer Science Department",
+        "description": "Official group for all CS students. Announcements, resources, and community discussions.",
+        "category": "department",
+        "privacy": "public",
+        "cover_url": "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=800&q=80",
+        "cover_gradient": "linear-gradient(135deg,#06351f,#087d38)",
+        "icon": "graduation-cap",
+    },
+    {
+        "name": "NACOS Dev Hub",
+        "description": "Build projects, share code, review each other's work, and grow as developers together.",
+        "category": "tech",
+        "privacy": "public",
+        "cover_url": "",
+        "cover_gradient": "linear-gradient(135deg,#06351f,#0ea84a)",
+        "icon": "code-2",
+    },
+    {
+        "name": "Python Study Group",
+        "description": "Weekly sessions on Python fundamentals, data structures, and practical mini-projects.",
+        "category": "study",
+        "privacy": "public",
+        "cover_url": "https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=800&q=80",
+        "cover_gradient": "linear-gradient(135deg,#0f766e,#14b8a6)",
+        "icon": "terminal",
+    },
+    {
+        "name": "CyberSec Circle",
+        "description": "Ethical hacking, CTF challenges, and cybersecurity discussions. Responsible practice only.",
+        "category": "tech",
+        "privacy": "private",
+        "cover_url": "",
+        "cover_gradient": "linear-gradient(135deg,#1e40af,#3b82f6)",
+        "icon": "shield",
+    },
+    {
+        "name": "Data Science & IT",
+        "description": "Connecting data science and IT students. Share datasets, tools, and project ideas.",
+        "category": "department",
+        "privacy": "public",
+        "cover_url": "",
+        "cover_gradient": "linear-gradient(135deg,#7c3aed,#a855f7)",
+        "icon": "database",
+    },
+    {
+        "name": "NACOS Freshers Hub",
+        "description": "Welcome, new NACOSites! Get settled, ask questions, and find your footing on campus.",
+        "category": "social",
+        "privacy": "public",
+        "cover_url": "https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=800&q=80",
+        "cover_gradient": "linear-gradient(135deg,#047857,#34d399)",
+        "icon": "sparkles",
+    },
+    {
+        "name": "AI & Machine Learning",
+        "description": "Explore ML concepts, share papers, build models, and discuss the future of AI on campus.",
+        "category": "tech",
+        "privacy": "public",
+        "cover_url": "",
+        "cover_gradient": "linear-gradient(135deg,#b45309,#f59e0b)",
+        "icon": "cpu",
+    },
+    {
+        "name": "NACOS Sports & Esports",
+        "description": "Campus football, basketball, FIFA tournaments, and weekend gaming meetups.",
+        "category": "sports",
+        "privacy": "public",
+        "cover_url": "https://images.unsplash.com/photo-1546519638-68e109498ffc?auto=format&fit=crop&w=800&q=80",
+        "cover_gradient": "linear-gradient(135deg,#be123c,#fb7185)",
+        "icon": "trophy",
+    },
+]
+
+
+def _ensure_default_groups():
+    if CommunityGroup.objects.exists():
+        return
+    first_user = User.objects.order_by("id").first()
+    for item in DEFAULT_GROUPS:
+        g = CommunityGroup.objects.create(creator=first_user, **item)
+        if first_user:
+            GroupMembership.objects.get_or_create(group=g, user=first_user, defaults={"role": "admin"})
+
+
+def _serialize_group(g, viewer):
+    memberships = list(g.memberships.select_related("user"))
+    is_joined = any(m.user_id == viewer.id for m in memberships)
+    avatars = []
+    for m in memberships[:3]:
+        avatars.append({
+            "name": m.user.get_full_name() or m.user.username,
+            "avatar": _get_profile(m.user).get_avatar_url(),
+        })
+    return {
+        "id": g.id,
+        "name": g.name,
+        "description": g.description,
+        "category": g.category,
+        "category_label": g.get_category_display(),
+        "privacy": g.privacy,
+        "privacy_label": g.get_privacy_display(),
+        "cover_url": g.get_cover_url(),
+        "cover_gradient": g.cover_gradient,
+        "icon": g.icon,
+        "member_count": len(memberships),
+        "post_count": g.feed_posts.count(),
+        "is_joined": is_joined,
+        "avatars": avatars,
+        "creator_name": (g.creator.get_full_name() or g.creator.username) if g.creator else "NACOS Admin",
+    }
+
+
+def _serialize_group_post(gp):
+    return {
+        "id": gp.id,
+        "author_name": gp.author.get_full_name() or gp.author.username,
+        "author_username": gp.author.username,
+        "author_avatar": _get_profile(gp.author).get_avatar_url(),
+        "content": gp.content,
+        "image_url": gp.image.url if gp.image else "",
+        "created_at": gp.created_at.strftime("%b %d, %Y · %I:%M %p"),
+    }
+
+
+@login_required
+def groups(request):
+    _ensure_default_groups()
+    all_groups = list(
+        CommunityGroup.objects.prefetch_related("memberships__user", "posts").all()
+    )
+    serialized = [_serialize_group(g, request.user) for g in all_groups]
+    my_groups = [g for g in serialized if g["is_joined"]]
+    return render(
+        request,
+        "core/home.html",
+        {
+            "page_template": "core/groups_content.html",
+            "page_styles": "css/groups.css",
+            "active_page": "groups",
+            "groups_json": json.dumps(serialized),
+            "my_groups_count": len(my_groups),
+            "total_groups_count": len(serialized),
+        },
+    )
+
+
+@login_required
+@require_http_methods(["POST"])
+def create_group(request):
+    name = (request.POST.get("name") or "").strip()
+    description = (request.POST.get("description") or "").strip()
+    category = (request.POST.get("category") or "tech").strip()
+    privacy = (request.POST.get("privacy") or "public").strip()
+    cover_gradient = (request.POST.get("cover_gradient") or "linear-gradient(135deg,#06351f,#0ea84a)").strip()
+    cover_image = request.FILES.get("cover_image")
+
+    if not name:
+        return JsonResponse({"error": "Group name is required."}, status=400)
+    valid_cats = {c[0] for c in CommunityGroup.CATEGORIES}
+    if category not in valid_cats:
+        category = "tech"
+    if privacy not in {"public", "private"}:
+        privacy = "public"
+
+    g = CommunityGroup.objects.create(
+        name=name[:100],
+        description=description[:600],
+        category=category,
+        privacy=privacy,
+        cover_image=cover_image,
+        cover_gradient=cover_gradient,
+        creator=request.user,
+    )
+    GroupMembership.objects.create(group=g, user=request.user, role="admin")
+    return JsonResponse({"ok": True, "group": _serialize_group(g, request.user)}, status=201)
+
+
+@login_required
+@require_http_methods(["POST"])
+def toggle_group_join(request, group_id):
+    g = get_object_or_404(CommunityGroup, id=group_id)
+    membership = GroupMembership.objects.filter(group=g, user=request.user).first()
+    if membership:
+        membership.delete()
+        joined = False
+    else:
+        GroupMembership.objects.create(group=g, user=request.user, role="member")
+        joined = True
+    return JsonResponse({
+        "ok": True,
+        "joined": joined,
+        "group": _serialize_group(g, request.user),
+    })
+
+
+@login_required
+@require_http_methods(["GET"])
+def group_detail(request, group_id):
+    g = get_object_or_404(CommunityGroup.objects.prefetch_related("memberships__user"), id=group_id)
+    group_data = _serialize_group(g, request.user)
+    members = [
+        {
+            "id": m.user_id,
+            "name": m.user.get_full_name() or m.user.username,
+            "username": m.user.username,
+            "avatar": _get_profile(m.user).get_avatar_url(),
+            "role": m.role,
+        }
+        for m in g.memberships.select_related("user").all()[:30]
+    ]
+    posts = [
+        _serialize_post(p, request.user)
+        for p in g.feed_posts.select_related("author", "shared_post", "shared_post__author").prefetch_related(
+            "likes", "comments__author", "comments__parent__author", "comments__likes", "saved_by"
+        )[:40]
+    ]
+    if request.GET.get("format") == "json" or request.headers.get("X-Requested-With") == "XMLHttpRequest":
+        return JsonResponse({
+            "group": group_data,
+            "members": members,
+            "posts": posts,
+        })
+    return render(
+        request,
+        "core/home.html",
+        {
+            "page_template": "core/group_detail_content.html",
+            "page_styles": "css/groups.css",
+            "active_page": "groups",
+            "group": group_data,
+            "members": members,
+            "posts_json": json.dumps(posts),
+        },
+    )
+
+
+@login_required
+@require_http_methods(["POST"])
+def create_group_post(request, group_id):
+    g = get_object_or_404(CommunityGroup, id=group_id)
+    if not GroupMembership.objects.filter(group=g, user=request.user).exists():
+        return JsonResponse({"error": "Join this group first to post."}, status=403)
+    content = (request.POST.get("content") or "").strip()
+    image = request.FILES.get("image")
+    if not content and not image:
+        return JsonResponse({"error": "Write something or attach an image."}, status=400)
+    post = Post.objects.create(
+        author=request.user,
+        group=g,
+        content=content[:2000],
+        image=image,
+        post_type="photo" if image else "text",
+        audience="public",
+    )
+    return JsonResponse({"ok": True, "post": _serialize_post(post, request.user)}, status=201)
+
+
+@login_required
+def events(request):
+    return render(request, "core/home.html", {"page_template": "core/events_content.html", "page_styles": "css/events.css", "active_page": "events"})
+
+
+@login_required
+def settings_page(request):
+    from django.contrib.auth import update_session_auth_hash
+    from authentication.models import MemberProfile
+
+    profile_obj = _get_profile(request.user)
+    if request.method == "POST":
+        action = request.POST.get("action")
+        if action == "account":
+            request.user.first_name = (request.POST.get("first_name") or "").strip()[:150]
+            request.user.last_name = (request.POST.get("last_name") or "").strip()[:150]
+            email = (request.POST.get("email") or "").strip()
+            if email:
+                request.user.email = email
+            request.user.save()
+            dept = (request.POST.get("department") or "").strip()
+            valid_depts = {c[0] for c in MemberProfile.DEPARTMENTS}
+            if dept in valid_depts:
+                profile_obj.department = dept
+            profile_obj.bio = (request.POST.get("bio") or "").strip()[:300]
+            profile_obj.save()
+            messages.success(request, "Account settings saved.")
+            return redirect("core:settings")
+        elif action == "password":
+            cur_pw = request.POST.get("current_password") or ""
+            new_pw = request.POST.get("new_password") or ""
+            confirm_pw = request.POST.get("confirm_password") or ""
+            if not request.user.check_password(cur_pw):
+                messages.error(request, "Current password is incorrect.")
+            elif len(new_pw) < 6:
+                messages.error(request, "New password must be at least 6 characters.")
+            elif new_pw != confirm_pw:
+                messages.error(request, "New passwords do not match.")
+            else:
+                request.user.set_password(new_pw)
+                request.user.save()
+                update_session_auth_hash(request, request.user)
+                messages.success(request, "Password updated successfully.")
+            return redirect("core:settings")
+
+    return render(
+        request,
+        "core/home.html",
+        {
+            "page_template": "core/settings_content.html",
+            "page_styles": "css/settings_help.css",
+            "active_page": "settings",
+            "profile_obj": profile_obj,
+            "departments": MemberProfile.DEPARTMENTS,
+        },
+    )
+
+
+@login_required
+def help_support(request):
+    if request.method == "POST":
+        subject = (request.POST.get("subject") or "").strip()
+        details = (request.POST.get("details") or "").strip()
+        if subject and details:
+            messages.success(request, "Your support request has been submitted. Our NACOS support team will respond soon.")
+            return redirect("core:help_support")
+        messages.error(request, "Please fill in both subject and message.")
+    return render(
+        request,
+        "core/home.html",
+        {
+            "page_template": "core/help_content.html",
+            "page_styles": "css/settings_help.css",
+            "active_page": "help",
+        },
+    )
+
+
+@login_required
+def profile(request, username=None):
+    import datetime
+    from django.contrib.auth.models import User as AuthUser
+    from django.utils import timezone
+    from authentication.models import MemberProfile, Story
+
+    if username:
+        profile_user = get_object_or_404(AuthUser, username=username)
+    else:
+        profile_user = request.user
+    profile_obj = _get_profile(profile_user)
+    is_own_profile = (profile_user == request.user)
+
+    # Friendship status when viewing another user's profile
+    friend_status = "self"
+    pending_request_id = None
+    if not is_own_profile:
+        rel = Friend.get_relationship(request.user, profile_user)
+        if rel:
+            if rel.status == "accepted":
+                friend_status = "accepted"
+            elif rel.status == "pending":
+                if rel.from_user_id == request.user.id:
+                    friend_status = "pending_sent"
+                else:
+                    friend_status = "pending_received"
+                    pending_request_id = rel.id
+        else:
+            friend_status = "none"
+
+    friends_list = Friend.get_friends(profile_user)
+    viewer_friend_ids = {f.id for f in Friend.get_friends(request.user)}
+    friends_data = []
+    for f in friends_list:
+        fp = _get_profile(f)
+        friends_data.append({
+            "id": f.id,
+            "username": f.username,
+            "full_name": f.get_full_name() or f.username,
+            "department": fp.get_department_display(),
+            "avatar_url": fp.get_avatar_url(),
+            "is_viewer_friend": f.id in viewer_friend_ids or f.id == request.user.id,
+        })
+
+    # Real posts by profile_user (hide only_me posts from other viewers)
+    posts_qs = Post.objects.filter(author=profile_user).select_related("author").prefetch_related("likes", "comments__author")
+    if not is_own_profile:
+        if friend_status == "accepted":
+            posts_qs = posts_qs.exclude(audience="only_me")
+        else:
+            posts_qs = posts_qs.filter(audience="public")
+    posts_list = [_serialize_post(p, request.user) for p in posts_qs]
+
+    # Active 24h stories for profile_user
+    cutoff = timezone.now() - datetime.timedelta(hours=24)
+    stories_qs = Story.objects.filter(author=profile_user, created_at__gte=cutoff).order_by("-created_at")
+    can_view_stories = is_own_profile or friend_status == "accepted"
+    stories_list = (
+        [
+            {
+                "id": s.id,
+                "image_url": s.image.url,
+                "caption": s.caption,
+                "created_at": s.created_at.strftime("%H:%M"),
+            }
+            for s in stories_qs
+        ]
+        if can_view_stories
+        else []
+    )
+    user_story_group = (
+        {
+            "author_id": profile_user.id,
+            "author_name": profile_user.get_full_name() or profile_user.username,
+            "author_avatar": stories_list[0]["image_url"] if stories_list else profile_obj.get_avatar_url(),
+            "stories": stories_list,
+        }
+        if stories_list
+        else None
+    )
+
+    # Real photos uploaded by profile_user (posts, stories, avatar, cover)
+    user_photos = []
+    seen_urls = set()
+    def _add_photo(url, label):
+        if url and url not in seen_urls:
+            seen_urls.add(url)
+            user_photos.append({"url": url, "label": label})
+
+    for p in posts_list:
+        _add_photo(p["image_url"], p["content"][:80] or "Post photo")
+    for s in stories_list:
+        _add_photo(s["image_url"], s["caption"] or "Story photo")
+    _add_photo(profile_obj.get_avatar_url(), "Profile photo")
+    _add_photo(profile_obj.get_cover_url(), "Cover photo")
+
+    return render(request, "core/home.html", {
+        "page_template": "core/profile_content.html",
+        "page_styles": "css/profile.css",
+        "active_page": "profile",
+        "profile_user": profile_user,
+        "profile": profile_obj,
+        "is_own_profile": is_own_profile,
+        "friend_status": friend_status,
+        "pending_request_id": pending_request_id,
+        "post_count": len(posts_list),
+        "posts_json": json.dumps(posts_list),
+        "friends_count": len(friends_data),
+        "friends_preview": friends_data[:9],
+        "friends_all": friends_data,
+        "user_photos": user_photos,
+        "user_stories_json": json.dumps(user_story_group),
+        "has_active_stories": bool(stories_list),
+        "departments": MemberProfile.DEPARTMENTS,
+    })
+
+
+@login_required
+@require_http_methods(["POST"])
+def update_profile(request):
+    from authentication.models import MemberProfile
+    profile = _get_profile(request.user)
+    user    = request.user
+
+    # Handle multipart file uploads (avatar / cover)
+    if request.content_type and "multipart" in request.content_type:
+        if "avatar" in request.FILES:
+            if profile.avatar:
+                profile.avatar.delete(save=False)
+            profile.avatar = request.FILES["avatar"]
+            profile.avatar_url = ""
+            profile.save()
+            return JsonResponse({
+                "ok": True,
+                "avatar_url": profile.get_avatar_url(),
+            })
+        if "cover" in request.FILES:
+            if profile.cover:
+                profile.cover.delete(save=False)
+            profile.cover = request.FILES["cover"]
+            profile.cover_url = ""
+            profile.save()
+            return JsonResponse({
+                "ok": True,
+                "cover_url": profile.get_cover_url(),
+            })
+        return JsonResponse({"error": "No file found in request"}, status=400)
+
+    # JSON payload (text fields + URL / remove actions)
+    try:
+        data = json.loads(request.body)
+    except Exception:
+        return JsonResponse({"error": "Invalid JSON"}, status=400)
+
+    if data.get("remove_avatar"):
+        if profile.avatar:
+            profile.avatar.delete(save=False)
+        profile.avatar = None
+        profile.avatar_url = ""
+    if data.get("remove_cover"):
+        if profile.cover:
+            profile.cover.delete(save=False)
+        profile.cover = None
+        profile.cover_url = ""
+
+    if "first_name" in data:
+        user.first_name = data["first_name"].strip()[:150]
+    if "last_name" in data:
+        user.last_name = data["last_name"].strip()[:150]
+    if "email" in data:
+        user.email = data["email"].strip()[:254]
+    if "middle_name" in data:
+        profile.middle_name = data["middle_name"].strip()[:150]
+    if "department" in data and data["department"] in dict(MemberProfile.DEPARTMENTS):
+        profile.department = data["department"]
+    if "bio" in data:
+        profile.bio = data["bio"].strip()[:300]
+    if "avatar_url" in data:
+        if profile.avatar:
+            profile.avatar.delete(save=False)
+            profile.avatar = None
+        profile.avatar_url = data["avatar_url"].strip()[:200]
+    if "cover_url" in data:
+        if profile.cover:
+            profile.cover.delete(save=False)
+            profile.cover = None
+        profile.cover_url = data["cover_url"].strip()[:200]
+
+    user.save()
+    profile.save()
+    return JsonResponse({
+        "ok": True,
+        "full_name": user.get_full_name() or user.username,
+        "first_name": user.first_name,
+        "last_name": user.last_name,
+        "middle_name": profile.middle_name,
+        "email": user.email,
+        "department": profile.department,
+        "department_display": profile.get_department_display(),
+        "bio": profile.bio,
+        "avatar_url": profile.get_avatar_url(),
+        "cover_url": profile.get_cover_url(),
+    })
+
+
+@login_required
+def friends(request):
+    from django.utils.timesince import timesince
+
+    friends_list = list(Friend.get_friends(request.user))
+    pending_received = list(Friend.get_pending_received(request.user))
+    pending_sent = list(Friend.get_pending_sent(request.user))
+
+    if request.GET.get("format") == "json":
+        return JsonResponse({
+            "friends": [
+                {
+                    "id": f.id,
+                    "username": f.username,
+                    "full_name": f.get_full_name() or f.username,
+                    "department": _get_profile(f).get_department_display(),
+                    "avatar_url": _get_profile(f).get_avatar_url(),
+                    "chat_url": reverse("core:chat", args=[f.id]),
+                }
+                for f in friends_list
+            ],
+            "pending_received": [
+                {
+                    "id": r.id,
+                    "from_id": r.from_user_id,
+                    "username": r.from_user.username,
+                    "full_name": r.from_user.get_full_name() or r.from_user.username,
+                    "department": _get_profile(r.from_user).get_department_display(),
+                    "avatar_url": _get_profile(r.from_user).get_avatar_url(),
+                    "time_ago": f"{timesince(r.created_at)} ago",
+                }
+                for r in pending_received
+            ],
+            "pending_sent": [
+                {
+                    "id": r.id,
+                    "to_id": r.to_user_id,
+                    "username": r.to_user.username,
+                    "full_name": r.to_user.get_full_name() or r.to_user.username,
+                    "department": _get_profile(r.to_user).get_department_display(),
+                    "avatar_url": _get_profile(r.to_user).get_avatar_url(),
+                }
+                for r in pending_sent
+            ],
+        })
+
+    all_users = User.objects.exclude(id=request.user.id).exclude(
+        id__in=[f.id for f in friends_list]
+    ).select_related("profile")[:20]
+
+    # Build a simple set of user IDs that already have a relationship
+    related_ids = set()
+    for rel in Friend.objects.filter(
+        Q(from_user=request.user) | Q(to_user=request.user)
+    ):
+        other = rel.to_user if rel.from_user == request.user else rel.from_user
+        related_ids.add(other.id)
+
+    return render(request, "core/home.html", {
+        "page_template": "core/friends_content.html",
+        "page_styles": "css/friends.css",
+        "active_page": "friends",
+        "friends_list": friends_list,
+        "pending_received": pending_received,
+        "pending_sent": pending_sent,
+        "all_users": all_users,
+        "related_ids": related_ids,
+        "user_relationships": {},
+    })
+
+
+@login_required
+@require_http_methods(["GET"])
+def friends_json(request):
+    """Return JSON list of accepted friends for share/mention pickers."""
+    friends_list = Friend.get_friends(request.user)
+    data = []
+    for f in friends_list:
+        fp = _get_profile(f)
+        data.append({
+            "id": f.id,
+            "username": f.username,
+            "full_name": f.get_full_name() or f.username,
+            "department": fp.get_department_display(),
+            "avatar_url": fp.get_avatar_url(),
+        })
+    return JsonResponse({"friends": data})
+
+
+@login_required
+@require_http_methods(["POST"])
+def send_friend_request(request, user_id):
+    to_user = get_object_or_404(User, id=user_id)
+    if to_user == request.user:
+        return JsonResponse({"error": "Cannot send request to yourself"}, status=400)
+
+    existing = Friend.get_relationship(request.user, to_user)
+    if existing:
+        if existing.status == "accepted":
+            return JsonResponse({"error": "Already friends"}, status=400)
+        if existing.status == "pending":
+            if existing.from_user == request.user:
+                return JsonResponse({"error": "Request already sent"}, status=400)
+            existing.status = "accepted"
+            existing.save()
+            return JsonResponse({"status": "accepted", "message": "You are now friends!"})
+
+    Friend.objects.create(from_user=request.user, to_user=to_user, status="pending")
+    actor_name = request.user.get_full_name() or request.user.username
+    _create_notification(
+        to_user,
+        request.user,
+        "friend_request",
+        f"{actor_name} sent you a friend request.",
+    )
+    return JsonResponse({"status": "pending", "message": "Friend request sent!"})
+
+
+@login_required
+@require_http_methods(["POST"])
+def accept_friend_request(request, request_id):
+    friend_req = get_object_or_404(Friend, id=request_id, to_user=request.user, status="pending")
+    friend_req.status = "accepted"
+    friend_req.save()
+    actor_name = request.user.get_full_name() or request.user.username
+    _create_notification(
+        friend_req.from_user,
+        request.user,
+        "friend_accept",
+        f"{actor_name} accepted your friend request.",
+    )
+    return JsonResponse({"status": "accepted", "message": "Friend request accepted!"})
+
+
+@login_required
+@require_http_methods(["POST"])
+def reject_friend_request(request, request_id):
+    friend_req = get_object_or_404(Friend, id=request_id, to_user=request.user, status="pending")
+    friend_req.status = "rejected"
+    friend_req.save()
+    return JsonResponse({"status": "rejected", "message": "Friend request rejected."})
+
+
+@login_required
+@require_http_methods(["POST"])
+def remove_friend(request, user_id):
+    to_user = get_object_or_404(User, id=user_id)
+    rel = Friend.get_relationship(request.user, to_user)
+    if rel and rel.status == "accepted":
+        rel.delete()
+        return JsonResponse({"status": "removed", "message": "Friend removed."})
+    return JsonResponse({"error": "Not friends"}, status=400)
+
+
+@login_required
+def chat(request, user_id):
+    other_user = get_object_or_404(User, id=user_id)
+    product_param = request.GET.get("product")
+    if not _can_chat(request.user, other_user, product_id=product_param):
+        messages.error(request, "You can only chat with friends you have added.")
+        return redirect("core:friends")
+
+    inquiry_product = None
+    if product_param and str(product_param).isdigit():
+        p_obj = Product.objects.filter(id=int(product_param), seller=other_user).first()
+        if p_obj:
+            inquiry_product = _serialize_product_brief(p_obj)
+
+    Message.objects.filter(sender=other_user, recipient=request.user, is_read=False).update(is_read=True)
+    Notification.objects.filter(recipient=request.user, actor=other_user, notif_type="message", is_read=False).update(is_read=True)
+
+    threads = _build_friends_threads(request.user, extra_user=other_user)
+    messages_qs = Message.objects.filter(
+        Q(sender=request.user, recipient=other_user) | Q(sender=other_user, recipient=request.user)
+    ).select_related("product").order_by("timestamp")
+    messages_data = [_serialize_message(m, request.user) for m in messages_qs]
+
+    cp = _get_profile(other_user)
+    chat_user_info = {
+        "id": other_user.id,
+        "username": other_user.username,
+        "full_name": other_user.get_full_name() or other_user.username,
+        "department": cp.get_department_display(),
+        "avatar_url": cp.get_avatar_url(),
+    }
+
+    return render(request, "core/home.html", {
+        "page_template": "core/messages_content.html",
+        "page_styles": "css/messages.css",
+        "active_page": "messages",
+        "threads": threads,
+        "chat_user": other_user,
+        "chat_user_info": chat_user_info,
+        "messages_json": json.dumps(messages_data),
+        "inquiry_product_json": json.dumps(inquiry_product),
+    })
+
+
+@login_required
+@require_http_methods(["GET"])
+def get_messages(request, user_id):
+    other_user = get_object_or_404(User, id=user_id)
+    if not _can_chat(request.user, other_user):
+        return JsonResponse({"error": "You can only chat with friends."}, status=403)
+
+    Message.objects.filter(sender=other_user, recipient=request.user, is_read=False).update(is_read=True)
+    Notification.objects.filter(recipient=request.user, actor=other_user, notif_type="message", is_read=False).update(is_read=True)
+
+    messages_qs = Message.objects.filter(
+        Q(sender=request.user, recipient=other_user) | Q(sender=other_user, recipient=request.user)
+    ).select_related("product").order_by("timestamp")
+
+    after_id = request.GET.get("after_id")
+    if after_id and after_id.isdigit():
+        messages_qs = messages_qs.filter(id__gt=int(after_id))
+
+    data = [_serialize_message(m, request.user) for m in messages_qs]
+    return JsonResponse({
+        "messages": data,
+        "unread_count": Notification.objects.filter(recipient=request.user, is_read=False).count(),
+        "unread_messages_count": Message.objects.filter(recipient=request.user, is_read=False).count(),
+    })
+
+
+@login_required
+@require_http_methods(["POST"])
+def send_message(request, user_id):
+    other_user = get_object_or_404(User, id=user_id)
+    is_multipart = request.content_type and "multipart" in request.content_type
+    if is_multipart:
+        content = (request.POST.get("content") or "").strip()
+        image = request.FILES.get("image")
+        voice_note = request.FILES.get("voice_note")
+        product_id = request.POST.get("product_id")
+    else:
+        try:
+            body = json.loads(request.body)
+        except (json.JSONDecodeError, ValueError):
+            return JsonResponse({"error": "Invalid JSON"}, status=400)
+        content = (body.get("content") or "").strip()
+        image = None
+        voice_note = None
+        product_id = body.get("product_id")
+
+    if not _can_chat(request.user, other_user, product_id=product_id):
+        return JsonResponse({"error": "You can only chat with friends."}, status=403)
+
+    if not content and not image and not voice_note:
+        return JsonResponse({"error": "Message cannot be empty"}, status=400)
+
+    product_obj = None
+    if product_id and str(product_id).isdigit():
+        product_obj = Product.objects.filter(id=int(product_id)).filter(
+            Q(seller=other_user) | Q(seller=request.user)
+        ).first()
+
+    msg = Message.objects.create(
+        sender=request.user,
+        recipient=other_user,
+        product=product_obj,
+        content=content,
+        image=image,
+        voice_note=voice_note,
+    )
+    actor_name = request.user.get_full_name() or request.user.username
+    if product_obj:
+        notif_text = f'{actor_name} messaged you about "{product_obj.title}": "{content[:45]}"'
+    elif content:
+        notif_text = f'{actor_name} sent you a message: "{content[:60]}"'
+    elif image:
+        notif_text = f"{actor_name} sent you a photo."
+    else:
+        notif_text = f"{actor_name} sent you a voice note."
+
+    _create_notification(other_user, request.user, "message", notif_text[:255])
+    return JsonResponse(_serialize_message(msg, request.user))
+
+
+@login_required
+@require_http_methods(["POST"])
+def upload_story(request):
+    """Accept a multipart POST with 'image' (required) and 'caption' (optional)."""
+    from authentication.models import MemberProfile, Story
+    if "image" not in request.FILES:
+        return JsonResponse({"error": "No image file provided."}, status=400)
+
+    caption = (request.POST.get("caption") or "").strip()[:200]
+    story = Story.objects.create(
+        author=request.user,
+        image=request.FILES["image"],
+        caption=caption,
+    )
+    profile, _ = MemberProfile.objects.get_or_create(
+        user=request.user, defaults={"department": "computer-science"}
+    )
+    return JsonResponse({
+        "ok": True,
+        "story_id": story.id,
+        "image_url": story.image.url,
+        "caption": story.caption,
+        "author_name": request.user.get_full_name() or request.user.username,
+        "author_avatar": profile.get_avatar_url(),
+        "created_at": story.created_at.strftime("%H:%M"),
+    })
+
+
+@login_required
+@require_http_methods(["GET"])
+def get_stories(request):
+    """Return JSON list of stories for the story viewer."""
+    from authentication.models import Story
+    from django.utils import timezone
+    import datetime
+    cutoff = timezone.now() - datetime.timedelta(hours=24)
+    friends = Friend.get_friends(request.user)
+    friend_ids = [f.id for f in friends]
+    stories = (
+        Story.objects
+        .filter(Q(author=request.user) | Q(author_id__in=friend_ids), created_at__gte=cutoff)
+        .select_related("author", "author__profile")
+        .order_by("author_id", "-created_at")
+    )
+    # Group by author (stories already ordered -created_at per author)
+    groups = {}
+    for s in stories:
+        a = s.author
+        if a.id not in groups:
+            author_profile = _get_profile(a)
+            groups[a.id] = {
+                "author_id": a.id,
+                "author_name": a.get_full_name() or a.username,
+                "author_avatar": author_profile.get_avatar_url(),
+                "latest_image": s.image.url,
+                "is_me": a == request.user,
+                "stories": [],
+            }
+        groups[a.id]["stories"].append({
+            "id": s.id,
+            "image_url": s.image.url,
+            "caption": s.caption,
+            "created_at": s.created_at.strftime("%H:%M"),
+        })
+    return JsonResponse({"groups": list(groups.values())})

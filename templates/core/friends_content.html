@@ -1,0 +1,490 @@
+{% load static %}
+
+<!-- Hero carousel -->
+<section class="page-carousel"><article class="page-slide is-active" style="--slide-image:url('https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=1600&q=90')"><p>NACOS FRIENDS</p><h1>Find your people,<br>grow <em>together.</em></h1><b class="page-slogan">One NACOS,<br>One Naija!</b></article><article class="page-slide" style="--slide-image:url('https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=1600&q=90')"><p>STAY CONNECTED</p><h1>Keep up with your<br>campus <em>crew.</em></h1></article><article class="page-slide" style="--slide-image:url('https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1600&q=90')"><p>GROW YOUR NETWORK</p><h1>Connect with fellow<br><em>NACOSites.</em></h1></article><div class="page-dots"><button class="page-dot is-active" aria-label="Slide 1"></button><button class="page-dot" aria-label="Slide 2"></button><button class="page-dot" aria-label="Slide 3"></button></div></section>
+
+<style>
+/* ── Friends page ──────────────────────────────────────────── */
+.fr-page { padding: 20px 0 48px; }
+
+/* Tabs */
+.fr-tabs { display:flex; gap:4px; overflow-x:auto; padding:16px 0 4px; scrollbar-width:none; border-bottom:1px solid #e2ebe2; margin-bottom:20px; }
+.fr-tabs::-webkit-scrollbar { display:none; }
+.fr-tab { padding:9px 20px; border:0; border-bottom:3px solid transparent; background:transparent; font:800 14px 'Nunito Sans',sans-serif; color:#637168; cursor:pointer; white-space:nowrap; transition:color .18s,border-color .18s; margin-bottom:-1px; }
+.fr-tab.active { color:#087832; border-bottom-color:#087832; }
+.fr-tab:hover:not(.active) { color:#101426; }
+
+/* Section heading */
+.fr-heading { display:flex; align-items:baseline; justify-content:space-between; margin:0 0 14px; }
+.fr-heading h2 { margin:0; font-size:20px; font-weight:900; }
+.fr-heading span { font-size:13px; font-weight:800; color:#8fa898; }
+
+/* Facebook-style card grid */
+.fr-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:16px; }
+
+.fr-card {
+  background:#fff;
+  border:1px solid #e2ebe2;
+  border-radius:16px;
+  overflow:hidden;
+  transition:transform .18s,box-shadow .18s;
+  display:flex;
+  flex-direction:column;
+}
+.fr-card:hover { transform:translateY(-4px); box-shadow:0 14px 36px rgba(10,58,24,.14); }
+
+/* Cover banner */
+.fr-card-cover {
+  width:100%; height:120px; object-fit:cover; display:block;
+}
+.fr-card-cover-placeholder {
+  width:100%; height:120px;
+  display:flex; align-items:center; justify-content:center;
+}
+.fr-card-cover-placeholder svg { width:36px; height:36px; color:rgba(255,255,255,.75); }
+
+/* Avatar overlapping cover */
+.fr-card-avatar-row {
+  display:flex; justify-content:center;
+  margin-top:-38px; margin-bottom:0;
+}
+.fr-card-avatar {
+  width:76px; height:76px; border-radius:50%; object-fit:cover;
+  border:4px solid #fff; box-shadow:0 4px 12px rgba(0,0,0,.18);
+}
+
+/* Card body */
+.fr-card-body { padding:10px 14px 16px; text-align:center; flex:1; display:flex; flex-direction:column; }
+.fr-card-name { font-size:15px; font-weight:900; color:#101426; line-height:1.2; margin-bottom:3px; }
+.fr-card-meta { font-size:12px; font-weight:700; color:#8fa898; margin-bottom:8px; }
+
+/* Mutual friends */
+.fr-card-mutual {
+  display:flex; align-items:center; justify-content:center; gap:6px;
+  font-size:12px; font-weight:800; color:#637168;
+  margin-bottom:14px;
+}
+.fr-card-mutual-avatars { display:flex; }
+.fr-card-mutual-avatars img {
+  width:22px; height:22px; border-radius:50%; object-fit:cover;
+  border:2px solid #fff; margin-left:-7px;
+}
+.fr-card-mutual-avatars img:first-child { margin-left:0; }
+
+/* Actions */
+.fr-card-actions { display:flex; flex-direction:column; gap:8px; margin-top:auto; }
+.fr-btn-add {
+  width:100%; padding:9px; border:0; border-radius:10px;
+  background:linear-gradient(100deg,#05701e,#76dc3c); color:#fff;
+  font:900 13px 'Nunito Sans',sans-serif; cursor:pointer;
+  display:flex; align-items:center; justify-content:center; gap:6px;
+  transition:opacity .18s;
+}
+.fr-btn-add:hover { opacity:.88; }
+.fr-btn-add svg { width:15px; height:15px; }
+.fr-btn-remove {
+  width:100%; padding:8px; border:1.5px solid #d4ded4; border-radius:10px;
+  background:#f5f7f5; color:#637168;
+  font:800 12px 'Nunito Sans',sans-serif; cursor:pointer;
+  transition:background .15s;
+}
+.fr-btn-remove:hover { background:#eaf0ea; }
+.fr-btn-pending {
+  width:100%; padding:8px; border:1.5px solid #b7d9c0; border-radius:10px;
+  background:#e8f7ee; color:#087832;
+  font:800 12px 'Nunito Sans',sans-serif; cursor:default; opacity:.9;
+  display:inline-flex; align-items:center; justify-content:center; gap:6px;
+}
+.fr-btn-pending svg { width:14px; height:14px; flex-shrink:0; }
+
+/* List-style friend row (for My Friends tab) */
+.fr-list { display:flex; flex-direction:column; gap:10px; }
+.fr-row { display:flex; align-items:center; gap:14px; padding:12px 16px; background:#fff; border:1px solid #e2ebe2; border-radius:14px; transition:background .15s; }
+.fr-row:hover { background:#f4fbf5; }
+.fr-row-avatar { width:52px; height:52px; border-radius:50%; object-fit:cover; flex-shrink:0; border:2px solid #e8f0e8; }
+.fr-row-info { flex:1; min-width:0; }
+.fr-row-name { font-size:15px; font-weight:900; color:#101426; }
+.fr-row-meta { font-size:12px; font-weight:700; color:#8fa898; }
+.fr-row-actions { display:flex; gap:8px; }
+
+/* Request card */
+.fr-req { display:flex; align-items:flex-start; gap:14px; padding:14px 16px; background:#fff; border:1px solid #e2ebe2; border-radius:14px; margin-bottom:10px; }
+.fr-req-avatar { width:56px; height:56px; border-radius:50%; object-fit:cover; flex-shrink:0; }
+.fr-req-body { flex:1; min-width:0; }
+.fr-req-name { font-size:15px; font-weight:900; color:#101426; margin-bottom:2px; }
+.fr-req-meta { font-size:12px; font-weight:700; color:#8fa898; margin-bottom:10px; }
+.fr-req-actions { display:flex; gap:8px; }
+.fr-req-time { font-size:11px; font-weight:800; color:#8fa898; margin-left:auto; }
+
+/* Empty state */
+.fr-empty { text-align:center; padding:60px 20px; color:#8fa898; }
+.fr-empty svg { width:52px; height:52px; color:#cdddd4; margin-bottom:14px; }
+.fr-empty h3 { margin:0 0 7px; font-size:19px; color:#101426; }
+.fr-empty p { margin:0; font-size:14px; font-weight:700; }
+
+/* Hidden */
+.fr-panel.hidden { display:none; }
+
+/* Dark mode */
+html[data-theme="dark"] .fr-card,
+html[data-theme="dark"] .fr-row,
+html[data-theme="dark"] .fr-req { background:var(--surface); border-color:var(--line); }
+html[data-theme="dark"] .fr-card-name,
+html[data-theme="dark"] .fr-row-name,
+html[data-theme="dark"] .fr-req-name { color:var(--text); }
+html[data-theme="dark"] .fr-tabs { border-color:var(--line); }
+html[data-theme="dark"] .fr-tab { color:var(--muted-text); }
+html[data-theme="dark"] .fr-tab.active { color:#6ed990; border-color:#6ed990; }
+html[data-theme="dark"] .fr-btn-outline { background:var(--surface-raised); border-color:var(--line); color:var(--text); }
+
+html[data-theme="dark"] .fr-btn-add { background:linear-gradient(100deg,#05701e,#5ecb30); }
+html[data-theme="dark"] .fr-btn-remove { background:var(--surface-raised); border-color:var(--line); color:var(--muted-text); }
+html[data-theme="dark"] .fr-card-name { color:var(--text); }
+
+/* Responsive */
+@media(max-width:600px){
+  .fr-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+  .fr-card-cover,.fr-card-cover-placeholder { height:90px; }
+  .fr-card-avatar { width:62px; height:62px; }
+  .fr-card-avatar-row { margin-top:-30px; }
+}
+</style>
+
+<div class="fr-page">
+
+  <!-- Tabs -->
+  <div class="fr-tabs">
+    <button class="fr-tab active" data-tab="friends">Friends ({{ friends_list|length }})</button>
+    <button class="fr-tab" data-tab="requests">Requests {% if pending_received %}({{ pending_received|length }}){% endif %}</button>
+    <button class="fr-tab" data-tab="sent">Sent {% if pending_sent %}({{ pending_sent|length }}){% endif %}</button>
+    <button class="fr-tab" data-tab="people">People You May Know</button>
+  </div>
+
+  <!-- ── MY FRIENDS ── -->
+  <div class="fr-panel" id="panel-friends">
+    <div class="fr-heading">
+      <h2>My Friends</h2>
+      <span>{{ friends_list|length }} total</span>
+    </div>
+    {% if friends_list %}
+      <div class="fr-list">
+        {% for friend in friends_list %}
+        <div class="fr-row">
+          <img class="fr-row-avatar" src="https://i.pravatar.cc/104?img={{ forloop.counter|add:5 }}" alt="{{ friend.get_full_name|default:friend.username }}">
+          <div class="fr-row-info">
+            <div class="fr-row-name">{{ friend.get_full_name|default:friend.username }}</div>
+            <div class="fr-row-meta">{{ friend.profile.get_department_display }}</div>
+          </div>
+          <div class="fr-row-actions">
+            <a href="{% url 'core:chat' friend.id %}" class="fr-btn-add" style="display:flex;align-items:center;justify-content:center;gap:5px;text-decoration:none;padding:9px"><i data-lucide="message-circle"></i> Message</a>
+            <button class="fr-btn-remove remove-friend" data-id="{{ friend.id }}">Remove</button>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="fr-empty">
+        <i data-lucide="users-round"></i>
+        <h3>No friends yet</h3>
+        <p>Connect with fellow NACOSites from the "People You May Know" tab.</p>
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- ── FRIEND REQUESTS ── -->
+  <div class="fr-panel hidden" id="panel-requests">
+    <div class="fr-heading">
+      <h2>Friend Requests</h2>
+      <span>{{ pending_received|length }} pending</span>
+    </div>
+    {% if pending_received %}
+      {% for req in pending_received %}
+      <div class="fr-req">
+        <img class="fr-req-avatar" src="https://i.pravatar.cc/112?img={{ forloop.counter|add:20 }}" alt="{{ req.from_user.get_full_name|default:req.from_user.username }}">
+        <div class="fr-req-body">
+          <div class="fr-req-name">{{ req.from_user.get_full_name|default:req.from_user.username }}</div>
+          <div class="fr-req-meta">{{ req.from_user.profile.get_department_display }} · sent you a request</div>
+          <div class="fr-req-actions">
+            <button class="fr-btn-add accept-request" data-id="{{ req.id }}">Confirm</button>
+            <button class="fr-btn-remove reject-request" data-id="{{ req.id }}">Delete</button>
+          </div>
+        </div>
+        <span class="fr-req-time">{{ req.created_at|timesince }} ago</span>
+      </div>
+      {% endfor %}
+    {% else %}
+      <div class="fr-empty">
+        <i data-lucide="mail"></i>
+        <h3>No pending requests</h3>
+        <p>When someone sends you a friend request, it will appear here.</p>
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- ── SENT REQUESTS ── -->
+  <div class="fr-panel hidden" id="panel-sent">
+    <div class="fr-heading">
+      <h2>Sent Requests</h2>
+      <span>{{ pending_sent|length }} sent</span>
+    </div>
+    {% if pending_sent %}
+      <div class="fr-list">
+        {% for req in pending_sent %}
+        <div class="fr-row">
+          <img class="fr-row-avatar" src="https://i.pravatar.cc/104?img={{ forloop.counter|add:30 }}" alt="{{ req.to_user.get_full_name|default:req.to_user.username }}">
+          <div class="fr-row-info">
+            <div class="fr-row-name">{{ req.to_user.get_full_name|default:req.to_user.username }}</div>
+            <div class="fr-row-meta">{{ req.to_user.profile.get_department_display }} · Awaiting response</div>
+          </div>
+          <div class="fr-row-actions">
+            <button class="fr-btn fr-btn-outline" disabled style="opacity:.55;cursor:default">Pending</button>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="fr-empty">
+        <i data-lucide="send"></i>
+        <h3>No sent requests</h3>
+        <p>Your sent friend requests will appear here.</p>
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- ── PEOPLE YOU MAY KNOW ── -->
+  <div class="fr-panel hidden" id="panel-people">
+    <div class="fr-heading">
+      <h2>People You May Know</h2>
+      <span>{{ all_users|length }} suggestions</span>
+    </div>
+    {% if all_users %}
+      <div class="fr-grid">
+        {% for user in all_users %}
+        <div class="fr-card">
+          <!-- Cover -->
+          {% if user.profile.cover_url %}
+            <img class="fr-card-cover" src="{{ user.profile.cover_url }}" alt="">
+          {% else %}
+            <div class="fr-card-cover-placeholder" style="background:linear-gradient(135deg,hsl({{ forloop.counter|add:120|add:forloop.counter }}deg,55%,25%),hsl({{ forloop.counter|add:140 }}deg,65%,40%))">
+              <i data-lucide="graduation-cap"></i>
+            </div>
+          {% endif %}
+          <!-- Avatar -->
+          <div class="fr-card-avatar-row">
+            {% if user.profile.avatar_url %}
+              <img class="fr-card-avatar" src="{{ user.profile.avatar_url }}" alt="{{ user.get_full_name|default:user.username }}">
+            {% else %}
+              <img class="fr-card-avatar" src="https://i.pravatar.cc/150?u={{ user.id }}" alt="{{ user.get_full_name|default:user.username }}">
+            {% endif %}
+          </div>
+          <!-- Body -->
+          <div class="fr-card-body">
+            <div class="fr-card-name">{{ user.get_full_name|default:user.username }}</div>
+            <div class="fr-card-meta">{{ user.profile.get_department_display }}</div>
+            <!-- Mutual friends -->
+            <div class="fr-card-mutual">
+              <div class="fr-card-mutual-avatars">
+                <img src="https://i.pravatar.cc/44?img={{ forloop.counter|add:3 }}" alt="">
+                <img src="https://i.pravatar.cc/44?img={{ forloop.counter|add:7 }}" alt="">
+                <img src="https://i.pravatar.cc/44?img={{ forloop.counter|add:11 }}" alt="">
+              </div>
+              <span>2 mutual friends</span>
+            </div>
+            <!-- Actions -->
+            <div class="fr-card-actions">
+              {% if user.id in related_ids %}
+                <button class="fr-btn-pending"><i data-lucide="clock"></i> Request sent</button>
+                <button class="fr-btn-remove dismiss-card">Remove</button>
+              {% else %}
+                <button class="fr-btn-add send-request" data-id="{{ user.id }}"><i data-lucide="user-plus"></i> Add Friend</button>
+                <button class="fr-btn-remove dismiss-card">Remove</button>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="fr-empty">
+        <i data-lucide="user-plus"></i>
+        <h3>No suggestions right now</h3>
+        <p>Check back later — new NACOSites join every day.</p>
+      </div>
+    {% endif %}
+  </div>
+
+</div>
+
+<script>
+(function(){
+  lucide.createIcons({attrs:{'stroke-width':2.5,width:null,height:null}});
+
+  /* ── Tab switching ── */
+  document.querySelectorAll('.fr-tab').forEach(tab => {
+    tab.addEventListener('click', function(){
+      document.querySelectorAll('.fr-tab').forEach(t=>t.classList.remove('active'));
+      document.querySelectorAll('.fr-panel').forEach(p=>p.classList.add('hidden'));
+      this.classList.add('active');
+      document.getElementById('panel-' + this.dataset.tab).classList.remove('hidden');
+    });
+  });
+
+  function getCookie(name){
+    const m = document.cookie.match(new RegExp('(?:^|; )'+name+'=([^;]*)'));
+    return m ? decodeURIComponent(m[1]) : '';
+  }
+  const CSRF = getCookie('csrftoken');
+
+  async function postAction(url){
+    const r = await fetch(url,{method:'POST',headers:{'X-Requested-With':'XMLHttpRequest','X-CSRFToken':CSRF}});
+    return r.json();
+  }
+
+  /* ── Real-time Friends Sync ── */
+  function esc(s){
+    return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  function renderAv(url, name, cls, fallbackId){
+    const src = url || ('https://i.pravatar.cc/104?img=' + ((fallbackId % 60) + 1));
+    return `<img class="${cls}" src="${esc(src)}" alt="${esc(name)}">`;
+  }
+
+  function bindDynamicActions(){
+    document.querySelectorAll('.accept-request').forEach(btn=>{
+      if (btn.dataset.bound) return; btn.dataset.bound = '1';
+      btn.addEventListener('click', async function(){
+        const res = await postAction('/friends/accept/'+this.dataset.id+'/');
+        if(res.status==='accepted') { await refreshFriendsState(); window.NacosPosts?.syncUnreadBadge(); }
+      });
+    });
+    document.querySelectorAll('.reject-request').forEach(btn=>{
+      if (btn.dataset.bound) return; btn.dataset.bound = '1';
+      btn.addEventListener('click', async function(){
+        const res = await postAction('/friends/reject/'+this.dataset.id+'/');
+        if(res.status==='rejected') { await refreshFriendsState(); window.NacosPosts?.syncUnreadBadge(); }
+      });
+    });
+    document.querySelectorAll('.remove-friend').forEach(btn=>{
+      if (btn.dataset.bound) return; btn.dataset.bound = '1';
+      btn.addEventListener('click', async function(){
+        if(!confirm('Remove this friend?')) return;
+        const res = await postAction('/friends/remove/'+this.dataset.id+'/');
+        if(res.status==='removed') { await refreshFriendsState(); window.NacosPosts?.syncUnreadBadge(); }
+      });
+    });
+  }
+
+  async function refreshFriendsState(){
+    try {
+      const r = await fetch('/friends/?format=json', { cache:'no-store', headers:{'X-Requested-With':'XMLHttpRequest'} });
+      if(!r.ok) return;
+      const d = await r.json();
+      const friends = d.friends || [];
+      const reqs = d.pending_received || [];
+      const sent = d.pending_sent || [];
+
+      const tabF = document.querySelector('.fr-tab[data-tab="friends"]');
+      const tabR = document.querySelector('.fr-tab[data-tab="requests"]');
+      const tabS = document.querySelector('.fr-tab[data-tab="sent"]');
+      if (tabF) tabF.textContent = `Friends (${friends.length})`;
+      if (tabR) tabR.textContent = reqs.length ? `Requests (${reqs.length})` : 'Requests';
+      if (tabS) tabS.textContent = sent.length ? `Sent (${sent.length})` : 'Sent';
+
+      const pf = document.getElementById('panel-friends');
+      if (pf) {
+        pf.innerHTML = `<div class="fr-heading"><h2>My Friends</h2><span>${friends.length} total</span></div>` + (
+          friends.length
+            ? `<div class="fr-list">${friends.map(f => `
+                <div class="fr-row">
+                  ${renderAv(f.avatar_url, f.full_name, 'fr-row-avatar', f.id)}
+                  <div class="fr-row-info">
+                    <div class="fr-row-name">${esc(f.full_name)}</div>
+                    <div class="fr-row-meta">${esc(f.department)}</div>
+                  </div>
+                  <div class="fr-row-actions">
+                    <a href="${esc(f.chat_url)}" class="fr-btn-add" style="display:flex;align-items:center;justify-content:center;gap:5px;text-decoration:none;padding:9px"><i data-lucide="message-circle"></i> Message</a>
+                    <button class="fr-btn-remove remove-friend" data-id="${f.id}">Remove</button>
+                  </div>
+                </div>`).join('')}</div>`
+            : `<div class="fr-empty"><i data-lucide="users-round"></i><h3>No friends yet</h3><p>Connect with fellow NACOSites from the "People You May Know" tab.</p></div>`
+        );
+      }
+
+      const pr = document.getElementById('panel-requests');
+      if (pr) {
+        pr.innerHTML = `<div class="fr-heading"><h2>Friend Requests</h2><span>${reqs.length} pending</span></div>` + (
+          reqs.length
+            ? reqs.map(q => `
+                <div class="fr-req">
+                  ${renderAv(q.avatar_url, q.full_name, 'fr-req-avatar', q.from_id)}
+                  <div class="fr-req-body">
+                    <div class="fr-req-name">${esc(q.full_name)}</div>
+                    <div class="fr-req-meta">${esc(q.department)} · sent you a request</div>
+                    <div class="fr-req-actions">
+                      <button class="fr-btn-add accept-request" data-id="${q.id}">Confirm</button>
+                      <button class="fr-btn-remove reject-request" data-id="${q.id}">Delete</button>
+                    </div>
+                  </div>
+                  <span class="fr-req-time">${esc(q.time_ago)}</span>
+                </div>`).join('')
+            : `<div class="fr-empty"><i data-lucide="mail"></i><h3>No pending requests</h3><p>When someone sends you a friend request, it will appear here.</p></div>`
+        );
+      }
+
+      const ps = document.getElementById('panel-sent');
+      if (ps) {
+        ps.innerHTML = `<div class="fr-heading"><h2>Sent Requests</h2><span>${sent.length} sent</span></div>` + (
+          sent.length
+            ? `<div class="fr-list">${sent.map(s => `
+                <div class="fr-row">
+                  ${renderAv(s.avatar_url, s.full_name, 'fr-row-avatar', s.to_id)}
+                  <div class="fr-row-info">
+                    <div class="fr-row-name">${esc(s.full_name)}</div>
+                    <div class="fr-row-meta">${esc(s.department)} · Awaiting response</div>
+                  </div>
+                  <div class="fr-row-actions">
+                    <button class="fr-btn-pending" disabled><i data-lucide="clock"></i> Pending</button>
+                  </div>
+                </div>`).join('')}</div>`
+            : `<div class="fr-empty"><i data-lucide="send"></i><h3>No sent requests</h3><p>Your sent friend requests will appear here.</p></div>`
+        );
+      }
+
+      lucide.createIcons({attrs:{'stroke-width':2.5,width:null,height:null}});
+      bindDynamicActions();
+    } catch (_) {}
+  }
+
+  bindDynamicActions();
+
+  /* Send friend request */
+  document.querySelectorAll('.send-request').forEach(btn=>{
+    btn.addEventListener('click', async function(){
+      const res = await postAction('/friends/send/'+this.dataset.id+'/');
+      if(res.status==='pending'||res.status==='accepted'){
+        this.innerHTML = res.status==='accepted' ? '<i data-lucide="check"></i> Friends' : '<i data-lucide="clock"></i> Request sent';
+        this.disabled = true;
+        this.className = 'fr-btn-pending';
+        lucide.createIcons({attrs:{'stroke-width':2.5,width:null,height:null}});
+        await refreshFriendsState();
+        window.NacosPosts?.syncUnreadBadge();
+      }
+    });
+  });
+
+  if (window._nacosFriendsPoll) clearInterval(window._nacosFriendsPoll);
+  window._nacosFriendsPoll = setInterval(() => {
+    if (document.visibilityState === 'visible' && document.getElementById('panel-sent')) {
+      refreshFriendsState();
+    }
+  }, 4000);
+
+  /* Dismiss suggestion card */
+  document.querySelectorAll('.dismiss-card').forEach(btn=>{
+    btn.addEventListener('click', function(){
+      this.closest('.fr-card').remove();
+    });
+  });
+})();
+</script>

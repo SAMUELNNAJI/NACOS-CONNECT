@@ -1,0 +1,43 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="NACOS Connect — learn, connect and grow together.">
+  <!-- Apply saved theme BEFORE any paint — prevents flash on refresh -->
+  <script>try{var t=localStorage.getItem('nacos-theme');if(t==='dark')document.documentElement.dataset.theme='dark';}catch(e){}</script>
+  <!-- Block first paint until local stylesheets are ready (prevents FOUC) -->
+  <style>html:not(.ready){visibility:hidden}</style>
+  <title>{% block title %}NACOS Connect{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  {% block styles %}{% endblock %}
+  <script>
+    (function(){
+      var els = Array.from(document.querySelectorAll('link[rel="stylesheet"]'));
+      if (!els.length) { document.documentElement.classList.add('ready'); return; }
+      var pending = els.length;
+      var fallback = setTimeout(function(){ document.documentElement.classList.add('ready'); }, 1000);
+      function done() {
+        pending--;
+        if (pending <= 0) {
+          clearTimeout(fallback);
+          document.documentElement.classList.add('ready');
+        }
+      }
+      els.forEach(function(link) {
+        try { if (link.sheet) { done(); return; } } catch(_) { done(); return; }
+        link.addEventListener('load',  done, { once: true });
+        link.addEventListener('error', done, { once: true });
+      });
+    })();
+  </script>
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  {% block content %}{% endblock %}
+  <script src="{% static 'js/ajax-navigation.js' %}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

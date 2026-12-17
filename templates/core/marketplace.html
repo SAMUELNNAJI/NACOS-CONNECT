@@ -1,0 +1,12 @@
+{% extends "core/base.html" %}
+{% load static %}
+{% block title %}Marketplace | NACOS Connect{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{% static 'css/marketplace.css' %}">{% endblock %}
+{% block dashboard_content %}
+<main class="market-wrap">
+  <section class="market-hero"><p>STUDENT MARKETPLACE</p><h1>Buy, sell, and support<br>your fellow <em>NACOSites.</em></h1><a data-ajax class="sell-button" href="{% url 'core:create_product' %}">List a product →</a></section>
+  {% if messages %}{% for message in messages %}<p class="market-message">{{ message }}</p>{% endfor %}{% endif %}
+  <section class="market-heading"><div><h2>Latest listings</h2><p>Items and services shared by the NACOS community.</p></div><a data-ajax href="{% url 'core:create_product' %}">Sell something</a></section>
+  {% if products %}<section class="product-grid">{% for product in products %}<article class="product-card">{% if product.image_url %}<img src="{{ product.image_url }}" alt="{{ product.title }}">{% else %}<div class="product-placeholder"><i data-lucide="image"></i></div>{% endif %}<div class="product-details"><span>{{ product.get_category_display }}</span><h3>{{ product.title }}</h3><strong>₦{{ product.price|floatformat:2 }}</strong><p>{{ product.description|truncatechars:110 }}</p><footer><b>{{ product.seller.get_full_name|default:product.seller.username }}</b><a href="mailto:{{ product.contact }}">Contact seller</a></footer></div></article>{% endfor %}</section>{% else %}<section class="empty-market"><div class="empty-icon"><i data-lucide="shopping-bag"></i></div><h2>No products listed yet.</h2><p>Be the first NACOSite to put something up for sale.</p><a class="sell-button" href="{% url 'core:create_product' %}">Create product</a></section>{% endif %}
+</main>
+{% endblock %}

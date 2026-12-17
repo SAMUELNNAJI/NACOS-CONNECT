@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block styles %}<link rel="stylesheet" href="{% static 'css/auth.css' %}"><link rel="stylesheet" href="{% static 'css/auth-form-controls.css' %}">{% endblock %}
+{% block body_class %}auth-page{% endblock %}
+{% block content %}
+<main class="auth-layout">
+  <section class="auth-intro" aria-label="About NACOS Connect"><div class="orb orb-one"></div><div class="orb orb-two"></div><div class="grid-lines"></div>
+    <a class="auth-brand" href="{% url 'core:home' %}" aria-label="NACOS Connect home">
+      <span class="auth-crest"><img src="{% static 'images/nacos-logo-transparent.png' %}" alt="NACOS logo"></span>
+      <span><strong>NACOS<br>Connect</strong><small>Connect • Share • Grow</small></span>
+    </a>
+    <div class="intro-copy">
+      <p class="eyebrow">// ONE NACOS, ONE NAIJA</p>
+      <h1>Plug into<br><em>your people.</em></h1>
+      <p>Meet fellow NACOSites, share what you are building, and stay close to opportunities on campus.</p>
+    </div>
+    <div class="intro-points"><span>01 / Learn together</span><span>02 / Build connections</span><span>03 / Grow loudly</span></div>
+  </section>
+  <section class="auth-panel">
+    <div class="auth-card">
+      {% if messages %}{% for message in messages %}<div class="auth-message {{ message.tags }}">{{ message }}</div>{% endfor %}{% endif %}
+      {% block auth_content %}{% endblock %}
+    </div>
+  </section>
+</main>
+<script>
+  document.querySelectorAll('.password-toggle').forEach(button => {
+    button.addEventListener('click', () => {
+      const input = button.closest('.password-control').querySelector('input');
+      const isHidden = input.type === 'password';
+      input.type = isHidden ? 'text' : 'password';
+      button.setAttribute('aria-label', isHidden ? 'Hide password' : 'Show password');
+      button.setAttribute('aria-pressed', String(isHidden));
+      button.querySelector('span').textContent = isHidden ? '◉̸' : '◉';
+    });
+  });
+</script>
+{% endblock %}

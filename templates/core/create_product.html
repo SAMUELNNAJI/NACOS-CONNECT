@@ -1,0 +1,7 @@
+{% extends "core/base.html" %}
+{% load static %}
+{% block title %}Sell a product | NACOS Connect{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{% static 'css/marketplace.css' %}">{% endblock %}
+{% block dashboard_content %}
+<main class="market-wrap"><section class="sell-form"><p>CREATE A LISTING</p><h1>Sell to your <em>community.</em></h1><p class="form-intro">Add clear details so other NACOSites can easily find and contact you about your product.</p><form method="post" novalidate>{% csrf_token %}{% for field in form %}<div class="market-field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>{% endfor %}<button class="sell-button" type="submit">Publish product →</button></form></section></main>
+{% endblock %}

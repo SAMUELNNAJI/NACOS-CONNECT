@@ -1,0 +1,310 @@
+<!-- Hero carousel -->
+<section class="page-carousel">
+  <article class="page-slide is-active" style="--slide-image:url('https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=1600&q=90')">
+    <p>ACTIVITY HUB</p>
+    <h1>Stay in the<br>loop, <em>NACOSite.</em></h1>
+    <b class="page-slogan">Never miss<br>a moment.</b>
+  </article>
+  <article class="page-slide" style="--slide-image:url('https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=1600&q=90')">
+    <p>FRIENDS &amp; POSTS</p>
+    <h1>Know right away<br>when friends <em>post.</em></h1>
+  </article>
+  <article class="page-slide" style="--slide-image:url('https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=1600&q=90')">
+    <p>REACTIONS &amp; REPLIES</p>
+    <h1>Likes, comments,<br>and friend <em>updates.</em></h1>
+  </article>
+  <div class="page-dots">
+    <button class="page-dot is-active" aria-label="Slide 1"></button>
+    <button class="page-dot" aria-label="Slide 2"></button>
+    <button class="page-dot" aria-label="Slide 3"></button>
+  </div>
+</section>
+
+<!-- Toolbar -->
+<div class="notif-toolbar">
+  <h2>Notifications</h2>
+  <div class="notif-toolbar-actions">
+    <button type="button" class="notif-mark-all" id="markAllBtn">
+      <i data-lucide="check-check"></i> Mark all as read
+    </button>
+  </div>
+</div>
+
+<!-- Filter tabs -->
+<div class="notif-tabs">
+  <button type="button" class="notif-tab active" data-filter="all">All</button>
+  <button type="button" class="notif-tab" data-filter="friend_post">Friend Posts</button>
+  <button type="button" class="notif-tab" data-filter="like">Likes</button>
+  <button type="button" class="notif-tab" data-filter="comment">Comments</button>
+  <button type="button" class="notif-tab" data-filter="message">Messages</button>
+  <button type="button" class="notif-tab" data-filter="friend">Friends</button>
+</div>
+
+<style>
+.notif-inline-actions{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.notif-act-btn{padding:6px 14px;border:0;border-radius:8px;font:800 12px 'Nunito Sans',Arial,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:5px}
+.notif-act-btn.accept{background:linear-gradient(100deg,#05701e,#76dc3c);color:#fff}
+.notif-act-btn.decline{background:#eef2ef;color:#38425b;border:1px solid #d4ded4}
+.notif-act-btn:disabled{opacity:.65;cursor:default}
+.notif-act-btn svg{width:13px;height:13px}
+html[data-theme="dark"] .notif-act-btn.decline{background:var(--surface-raised);border-color:var(--line);color:var(--text)}
+</style>
+
+<!-- Notification list -->
+<div class="notif-list" id="notifList">
+  {% if notifications_list %}
+    {% for n in notifications_list %}
+    <div class="notif-item {% if not n.is_read %}unread{% endif %}"
+         data-id="{{ n.id }}"
+         data-type="{{ n.notif_type }}"
+         data-url="{{ n.target_url }}">
+      <div class="notif-avatar-wrap">
+        {% if n.actor_avatar %}
+          <img class="notif-avatar" src="{{ n.actor_avatar }}" alt="{{ n.actor_name }}">
+        {% else %}
+          <div class="notif-avatar profile-icon" style="display:grid;place-items:center"><i data-lucide="user-round"></i></div>
+        {% endif %}
+        <span class="notif-avatar-icon {% if n.notif_type == 'like' or n.notif_type == 'comment_like' %}like{% elif n.notif_type == 'comment' or n.notif_type == 'comment_reply' or n.notif_type == 'message' %}comment{% elif n.notif_type == 'save' %}bookmark{% elif n.notif_type == 'friend_post' or n.notif_type == 'share' %}announce{% else %}follow{% endif %}">
+          {% if n.notif_type == 'like' or n.notif_type == 'comment_like' %}
+            <i data-lucide="heart"></i>
+          {% elif n.notif_type == 'comment' or n.notif_type == 'comment_reply' %}
+            <i data-lucide="message-circle"></i>
+          {% elif n.notif_type == 'message' %}
+            <i data-lucide="mail"></i>
+          {% elif n.notif_type == 'save' %}
+            <i data-lucide="bookmark"></i>
+          {% elif n.notif_type == 'share' %}
+            <i data-lucide="forward"></i>
+          {% elif n.notif_type == 'friend_post' %}
+            <i data-lucide="newspaper"></i>
+          {% else %}
+            <i data-lucide="user-plus"></i>
+          {% endif %}
+        </span>
+      </div>
+      <div class="notif-body">
+        <p>{{ n.message }}</p>
+        <time>{{ n.time_ago }}</time>
+        {% if n.friend_request_id %}
+          <div class="notif-inline-actions">
+            <button type="button" class="notif-act-btn accept js-notif-accept" data-req-id="{{ n.friend_request_id }}"><i data-lucide="check"></i> Accept</button>
+            <button type="button" class="notif-act-btn decline js-notif-decline" data-req-id="{{ n.friend_request_id }}"><i data-lucide="x"></i> Decline</button>
+          </div>
+        {% endif %}
+      </div>
+      {% if n.post_image %}
+        <img class="notif-thumb" src="{{ n.post_image }}" alt="Post thumbnail">
+      {% else %}
+        <div class="notif-thumb-placeholder">
+          {% if n.notif_type == 'like' %}
+            <i data-lucide="thumbs-up"></i>
+          {% elif n.notif_type == 'comment' %}
+            <i data-lucide="message-circle"></i>
+          {% elif n.notif_type == 'message' %}
+            <i data-lucide="mail"></i>
+          {% elif n.notif_type == 'save' %}
+            <i data-lucide="bookmark"></i>
+          {% elif n.notif_type == 'share' %}
+            <i data-lucide="forward"></i>
+          {% elif n.notif_type == 'friend_post' %}
+            <i data-lucide="sparkles"></i>
+          {% else %}
+            <i data-lucide="users-round"></i>
+          {% endif %}
+        </div>
+      {% endif %}
+      {% if not n.is_read %}<span class="notif-dot"></span>{% endif %}
+    </div>
+    {% endfor %}
+  {% else %}
+    <section class="empty-feed-card card">
+      <div class="empty-feed-icon"><i data-lucide="bell"></i></div>
+      <h3>You’re all caught up</h3>
+      <p>When someone likes, comments, shares, or saves your post, sends a friend request, or messages you, you’ll see it here.</p>
+      <a class="empty-feed-cta" href="{% url 'core:friends' %}"><i data-lucide="users-round"></i> Find friends</a>
+    </section>
+  {% endif %}
+</div>
+
+<script>
+(() => {
+  window.lucide?.createIcons({ attrs: { 'stroke-width': 2.5, width: null, height: null } });
+
+  function getCSRF() {
+    const m = document.cookie.match(/(?:^|; )csrftoken=([^;]*)/);
+    return m ? decodeURIComponent(m[1]) : (window.CSRF_TOKEN || '');
+  }
+
+  function getFilter() {
+    return document.querySelector('.notif-tab.active')?.dataset.filter || 'all';
+  }
+
+  function applyNotifFilter() {
+    const filter = getFilter();
+    document.querySelectorAll('#notifList .notif-item').forEach(item => {
+      const type = item.dataset.type || '';
+      const matches =
+        filter === 'all' ||
+        type === filter ||
+        (filter === 'like' && type === 'comment_like') ||
+        (filter === 'comment' && type === 'comment_reply') ||
+        (filter === 'friend' && (type === 'friend_request' || type === 'friend_accept'));
+      item.style.display = matches ? '' : 'none';
+    });
+  }
+
+  const tabs = document.querySelectorAll('.notif-tab');
+  tabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+      tabs.forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      applyNotifFilter();
+    });
+  });
+
+  document.getElementById('markAllBtn')?.addEventListener('click', async () => {
+    try {
+      const res = await fetch('{% url "core:mark_all_notifications_read" %}', {
+        method: 'POST',
+        headers: { 'X-CSRFToken': getCSRF(), 'X-Requested-With': 'XMLHttpRequest' }
+      });
+      const data = await res.json();
+      if (data.ok) {
+        document.querySelectorAll('.notif-item.unread').forEach(item => {
+          item.classList.remove('unread');
+          item.querySelector('.notif-dot')?.remove();
+        });
+        window.NacosPosts?.updateNotifBadges(data.unread_count);
+      }
+    } catch (_) {}
+  });
+
+  async function markItemRead(item) {
+    const id = item?.dataset?.id;
+    if (!item || !item.classList.contains('unread') || !id) return;
+    item.classList.remove('unread');
+    item.querySelector('.notif-dot')?.remove();
+    try {
+      const res = await fetch(`/notifications/${id}/read/`, {
+        method: 'POST',
+        headers: { 'X-CSRFToken': getCSRF(), 'X-Requested-With': 'XMLHttpRequest' }
+      });
+      const data = await res.json();
+      if (data.ok) window.NacosPosts?.updateNotifBadges(data.unread_count);
+    } catch (_) {}
+  }
+
+  const notifList = document.getElementById('notifList');
+  notifList?.addEventListener('click', async e => {
+    const item = e.target.closest('.notif-item');
+    if (!item) return;
+
+    /* Accept / Decline friend request directly inside notification */
+    const acceptBtn = e.target.closest('.js-notif-accept');
+    if (acceptBtn) {
+      e.stopPropagation();
+      const reqId = acceptBtn.dataset.reqId;
+      acceptBtn.disabled = true;
+      try {
+        const res = await fetch(`/friends/accept/${reqId}/`, {
+          method: 'POST',
+          headers: { 'X-CSRFToken': getCSRF(), 'X-Requested-With': 'XMLHttpRequest' }
+        });
+        const data = await res.json();
+        if (data.status === 'accepted') {
+          const box = acceptBtn.closest('.notif-inline-actions');
+          if (box) box.innerHTML = '<span style="font-size:12px;font-weight:900;color:#087832">Friend request accepted ✓</span>';
+          await markItemRead(item);
+          window.NacosPosts?.showToast?.('You are now friends!');
+        } else {
+          acceptBtn.disabled = false;
+        }
+      } catch (_) {
+        acceptBtn.disabled = false;
+      }
+      return;
+    }
+
+    const declineBtn = e.target.closest('.js-notif-decline');
+    if (declineBtn) {
+      e.stopPropagation();
+      const reqId = declineBtn.dataset.reqId;
+      declineBtn.disabled = true;
+      try {
+        const res = await fetch(`/friends/reject/${reqId}/`, {
+          method: 'POST',
+          headers: { 'X-CSRFToken': getCSRF(), 'X-Requested-With': 'XMLHttpRequest' }
+        });
+        const data = await res.json();
+        if (data.status === 'rejected') {
+          const box = declineBtn.closest('.notif-inline-actions');
+          if (box) box.innerHTML = '<span style="font-size:12px;font-weight:800;color:#637168">Request declined</span>';
+          await markItemRead(item);
+        } else {
+          declineBtn.disabled = false;
+        }
+      } catch (_) {
+        declineBtn.disabled = false;
+      }
+      return;
+    }
+
+    await markItemRead(item);
+    const targetUrl = item.dataset.url;
+    if (targetUrl) window.location.assign(targetUrl);
+  });
+
+  function esc(s) {
+    return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function notifBadgeMeta(type) {
+    if (type === 'like' || type === 'comment_like') return { cls: 'like', icon: 'heart', thumb: 'thumbs-up' };
+    if (type === 'comment' || type === 'comment_reply') return { cls: 'comment', icon: 'message-circle', thumb: 'message-circle' };
+    if (type === 'message') return { cls: 'comment', icon: 'mail', thumb: 'mail' };
+    if (type === 'message') return { cls: 'comment', icon: 'mail', thumb: 'mail' };
+    if (type === 'save') return { cls: 'bookmark', icon: 'bookmark', thumb: 'bookmark' };
+    if (type === 'share') return { cls: 'announce', icon: 'forward', thumb: 'forward' };
+    if (type === 'friend_post') return { cls: 'announce', icon: 'newspaper', thumb: 'sparkles' };
+    return { cls: 'follow', icon: 'user-plus', thumb: 'users-round' };
+  }
+
+  window._refreshNotifications = async () => {
+    if (!notifList) return;
+    try {
+      const r = await fetch('{% url "core:notifications" %}?format=json', {
+        cache: 'no-store',
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+      });
+      if (!r.ok) return;
+      const data = await r.json();
+      if (typeof data.unread_count === 'number') {
+        window.NacosPosts?.updateNotifBadges(data.unread_count);
+      }
+      const list = data.notifications || [];
+      if (!list.length) return;
+      notifList.innerHTML = list.map(n => {
+        const m = notifBadgeMeta(n.notif_type);
+        const av = n.actor_avatar
+          ? `<img class="notif-avatar" src="${esc(n.actor_avatar)}" alt="${esc(n.actor_name)}">`
+          : `<div class="notif-avatar profile-icon" style="display:grid;place-items:center"><i data-lucide="user-round"></i></div>`;
+        const th = n.post_image
+          ? `<img class="notif-thumb" src="${esc(n.post_image)}" alt="Post thumbnail">`
+          : `<div class="notif-thumb-placeholder"><i data-lucide="${m.thumb}"></i></div>`;
+        const actions = n.friend_request_id
+          ? `<div class="notif-inline-actions"><button type="button" class="notif-act-btn accept js-notif-accept" data-req-id="${n.friend_request_id}"><i data-lucide="check"></i> Accept</button><button type="button" class="notif-act-btn decline js-notif-decline" data-req-id="${n.friend_request_id}"><i data-lucide="x"></i> Decline</button></div>`
+          : '';
+        return `
+          <div class="notif-item ${n.is_read ? '' : 'unread'}" data-id="${n.id}" data-type="${esc(n.notif_type)}" data-url="${esc(n.target_url)}">
+            <div class="notif-avatar-wrap">${av}<span class="notif-avatar-icon ${m.cls}"><i data-lucide="${m.icon}"></i></span></div>
+            <div class="notif-body"><p>${esc(n.message)}</p><time>${esc(n.time_ago)}</time>${actions}</div>
+            ${th}
+            ${n.is_read ? '' : '<span class="notif-dot"></span>'}
+          </div>`;
+      }).join('');
+      applyNotifFilter();
+      window.lucide?.createIcons({ attrs: { 'stroke-width': 2.5, width: null, height: null } });
+    } catch (_) {}
+  };
+})();
+</script>

@@ -1,0 +1,127 @@
+<section class="sh-wrap">
+  <div class="sh-hero">
+    <div>
+      <h1>Settings &amp; Privacy</h1>
+      <p>Manage your NACOS Connect account details, security, and display preferences.</p>
+    </div>
+  </div>
+
+  {% if messages %}
+    {% for m in messages %}
+      <div class="sh-alert {% if m.tags == 'error' %}error{% endif %}">{{ m }}</div>
+    {% endfor %}
+  {% endif %}
+
+  <div class="sh-grid">
+    <nav class="sh-nav" aria-label="Settings sections">
+      <button type="button" class="sh-nav-btn active" data-sh-tab="account"><i data-lucide="user-cog"></i> Personal Details</button>
+      <button type="button" class="sh-nav-btn" data-sh-tab="security"><i data-lucide="shield-lock"></i> Password &amp; Security</button>
+      <button type="button" class="sh-nav-btn" data-sh-tab="appearance"><i data-lucide="palette"></i> Display &amp; Theme</button>
+    </nav>
+
+    <div>
+      <!-- Account -->
+      <section class="sh-panel active" id="shPanelAccount">
+        <h2>Personal Details</h2>
+        <p class="sh-panel-sub">Update your name, email, department, and profile bio.</p>
+        <form method="post" class="sh-form">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="account">
+          <div class="sh-row-2">
+            <div class="sh-field">
+              <label for="stFirst">First Name</label>
+              <input id="stFirst" type="text" name="first_name" value="{{ request.user.first_name }}">
+            </div>
+            <div class="sh-field">
+              <label for="stLast">Last Name</label>
+              <input id="stLast" type="text" name="last_name" value="{{ request.user.last_name }}">
+            </div>
+          </div>
+          <div class="sh-row-2">
+            <div class="sh-field">
+              <label for="stEmail">Email Address</label>
+              <input id="stEmail" type="email" name="email" value="{{ request.user.email }}">
+            </div>
+            <div class="sh-field">
+              <label for="stDept">Department</label>
+              <select id="stDept" name="department">
+                {% for val, label in departments %}
+                  <option value="{{ val }}" {% if profile_obj.department == val %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+          <div class="sh-field">
+            <label for="stBio">Bio</label>
+            <textarea id="stBio" name="bio" rows="3" maxlength="300">{{ profile_obj.bio }}</textarea>
+          </div>
+          <button type="submit" class="sh-btn"><i data-lucide="save"></i> Save Changes</button>
+        </form>
+      </section>
+
+      <!-- Security -->
+      <section class="sh-panel" id="shPanelSecurity">
+        <h2>Password &amp; Security</h2>
+        <p class="sh-panel-sub">Keep your NACOS Connect account secure with a strong password.</p>
+        <form method="post" class="sh-form">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="password">
+          <div class="sh-field">
+            <label for="stCurPw">Current Password</label>
+            <input id="stCurPw" type="password" name="current_password" required>
+          </div>
+          <div class="sh-row-2">
+            <div class="sh-field">
+              <label for="stNewPw">New Password</label>
+              <input id="stNewPw" type="password" name="new_password" minlength="6" required>
+            </div>
+            <div class="sh-field">
+              <label for="stConfPw">Confirm New Password</label>
+              <input id="stConfPw" type="password" name="confirm_password" minlength="6" required>
+            </div>
+          </div>
+          <button type="submit" class="sh-btn"><i data-lucide="key-round"></i> Update Password</button>
+        </form>
+      </section>
+
+      <!-- Appearance -->
+      <section class="sh-panel" id="shPanelAppearance">
+        <h2>Display &amp; Theme</h2>
+        <p class="sh-panel-sub">Customize how NACOS Connect looks on your device.</p>
+        <div class="sh-pref-row">
+          <div>
+            <strong>Dark Mode</strong>
+            <small>Switch between Light and Dark appearance across all pages.</small>
+          </div>
+          <button type="button" class="sh-btn" id="stThemeBtn"><i data-lucide="moon"></i> Toggle Theme</button>
+        </div>
+        <div class="sh-pref-row">
+          <div>
+            <strong>Profile &amp; Media</strong>
+            <small>Edit your avatar, cover photo, and stories directly on your profile.</small>
+          </div>
+          <a class="sh-btn" href="{% url 'core:profile' %}" style="text-decoration:none"><i data-lucide="user-round"></i> Open Profile</a>
+        </div>
+      </section>
+    </div>
+  </div>
+</section>
+
+<script>
+(function(){
+  const map = { account: 'shPanelAccount', security: 'shPanelSecurity', appearance: 'shPanelAppearance' };
+  document.querySelectorAll('[data-sh-tab]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-sh-tab]').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.sh-panel').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById(map[btn.dataset.shTab])?.classList.add('active');
+    });
+  });
+  document.getElementById('stThemeBtn')?.addEventListener('click', () => {
+    const isDark = document.documentElement.dataset.theme === 'dark';
+    document.documentElement.dataset.theme = isDark ? 'light' : 'dark';
+    try { localStorage.setItem('nacos-theme', isDark ? 'light' : 'dark'); } catch (_) {}
+  });
+})();
+</script>

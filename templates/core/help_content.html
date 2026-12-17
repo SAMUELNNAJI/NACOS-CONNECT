@@ -1,0 +1,99 @@
+<section class="sh-wrap">
+  <div class="sh-hero">
+    <div>
+      <h1>Help &amp; Support Center</h1>
+      <p>Find quick answers or reach out to the NACOS Connect support team.</p>
+    </div>
+  </div>
+
+  {% if messages %}
+    {% for m in messages %}
+      <div class="sh-alert {% if m.tags == 'error' %}error{% endif %}">{{ m }}</div>
+    {% endfor %}
+  {% endif %}
+
+  <div class="sh-grid">
+    <nav class="sh-nav" aria-label="Help sections">
+      <button type="button" class="sh-nav-btn active" data-help-tab="faq"><i data-lucide="circle-help"></i> Popular Topics</button>
+      <button type="button" class="sh-nav-btn" data-help-tab="contact"><i data-lucide="mail"></i> Contact Support</button>
+      <button type="button" class="sh-nav-btn" data-help-tab="safety"><i data-lucide="shield-check"></i> Community Rules</button>
+    </nav>
+
+    <div>
+      <section class="sh-panel active" id="helpPanelFaq">
+        <h2>How can we help you?</h2>
+        <p class="sh-panel-sub">Browse common questions about NACOS Connect features.</p>
+        <label class="sh-search">
+          <i data-lucide="search"></i>
+          <input type="search" id="helpSearch" placeholder="Search help topics (messages, groups, marketplace)…">
+        </label>
+        <div id="helpFaqList">
+          <div class="sh-faq-item open">
+            <button type="button" class="sh-faq-q">How do I chat with a fellow NACOSite? <i data-lucide="chevron-down"></i></button>
+            <div class="sh-faq-a">Add them as a friend from the Friends page or their profile. Once accepted, you can chat in real time with text, emojis, images, and voice notes. On the Marketplace, you can also message any seller directly using the Message Seller button.</div>
+          </div>
+          <div class="sh-faq-item">
+            <button type="button" class="sh-faq-q">How do Groups work? <i data-lucide="chevron-down"></i></button>
+            <div class="sh-faq-a">Visit the Groups page to discover department, study, or tech communities, or create your own. Once joined, click Open to visit the group's dedicated page where you can post updates and view members.</div>
+          </div>
+          <div class="sh-faq-item">
+            <button type="button" class="sh-faq-q">How do I list or edit a product on Marketplace? <i data-lucide="chevron-down"></i></button>
+            <div class="sh-faq-a">Click "List a product" or "Sell something" on the Marketplace page. For products you listed, you will see "Edit Product" and delete buttons directly on your product card.</div>
+          </div>
+          <div class="sh-faq-item">
+            <button type="button" class="sh-faq-q">How do I change my password or department? <i data-lucide="chevron-down"></i></button>
+            <div class="sh-faq-a">Open Settings from the sidebar (or More menu on mobile/tablet) to update your personal details, department, bio, password, and Dark Mode theme.</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="sh-panel" id="helpPanelContact">
+        <h2>Contact NACOS Support</h2>
+        <p class="sh-panel-sub">Report a bug, marketplace issue, or account problem.</p>
+        <form method="post" class="sh-form">
+          {% csrf_token %}
+          <div class="sh-field">
+            <label for="hlpSubj">Subject</label>
+            <input id="hlpSubj" type="text" name="subject" placeholder="e.g. Trouble uploading a post photo" required>
+          </div>
+          <div class="sh-field">
+            <label for="hlpMsg">Details</label>
+            <textarea id="hlpMsg" name="details" rows="4" placeholder="Describe what happened…" required></textarea>
+          </div>
+          <button type="submit" class="sh-btn"><i data-lucide="send"></i> Submit Ticket</button>
+        </form>
+      </section>
+
+      <section class="sh-panel" id="helpPanelSafety">
+        <h2>NACOS Community Guidelines</h2>
+        <p class="sh-panel-sub">Keep our campus community respectful, helpful, and safe.</p>
+        <div class="sh-pref-row"><div><strong>1. Respect Fellow Students</strong><small>No harassment, hate speech, or spam across posts, groups, or chats.</small></div></div>
+        <div class="sh-pref-row"><div><strong>2. Honest Marketplace Listings</strong><small>List accurate prices, real descriptions, and genuine campus items or services.</small></div></div>
+        <div class="sh-pref-row"><div><strong>3. Protect Your Privacy</strong><small>Use post audience controls (Public, Friends, Only me) and never share your password.</small></div></div>
+      </section>
+    </div>
+  </div>
+</section>
+
+<script>
+(function(){
+  const map = { faq: 'helpPanelFaq', contact: 'helpPanelContact', safety: 'helpPanelSafety' };
+  document.querySelectorAll('[data-help-tab]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-help-tab]').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.sh-panel').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById(map[btn.dataset.helpTab])?.classList.add('active');
+    });
+  });
+  document.querySelectorAll('.sh-faq-q').forEach(q => {
+    q.addEventListener('click', () => q.closest('.sh-faq-item')?.classList.toggle('open'));
+  });
+  document.getElementById('helpSearch')?.addEventListener('input', e => {
+    const val = e.target.value.trim().toLowerCase();
+    document.querySelectorAll('#helpFaqList .sh-faq-item').forEach(item => {
+      item.style.display = (!val || item.textContent.toLowerCase().includes(val)) ? '' : 'none';
+    });
+  });
+})();
+</script>

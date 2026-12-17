@@ -1,0 +1,64 @@
+/* ── Notifications page ───────────────────────────────────────── */
+
+/* Toolbar */
+.notif-toolbar{display:flex;align-items:center;justify-content:space-between;margin:32px 0 16px;gap:14px;flex-wrap:wrap}
+.notif-toolbar h2{margin:0;font-size:26px}
+.notif-toolbar-actions{display:flex;align-items:center;gap:10px}
+.notif-mark-all{display:flex;align-items:center;gap:7px;padding:9px 15px;border:0;border-radius:9px;background:#e9f7ee;color:#087832;font:900 13px 'Nunito Sans',Arial,sans-serif;cursor:pointer;transition:background .18s}.notif-mark-all svg{width:16px;height:16px}
+.notif-mark-all:hover{background:#d1f0da}
+.notif-filter-btn{display:flex;align-items:center;gap:7px;padding:9px 13px;border:1px solid #d4ded4;border-radius:8px;background:#fff;font:800 13px 'Nunito Sans',Arial,sans-serif;cursor:pointer}.notif-filter-btn svg{width:16px;height:16px}
+
+/* Filter tabs */
+.notif-tabs{display:flex;gap:8px;margin-bottom:20px;overflow-x:auto;padding-bottom:2px}
+.notif-tab{padding:8px 18px;border:1.5px solid #d4ded4;border-radius:30px;background:#fff;font:800 13px 'Nunito Sans',Arial,sans-serif;color:#637168;cursor:pointer;white-space:nowrap;transition:all .18s}
+.notif-tab.active,.notif-tab:hover{background:linear-gradient(100deg,#05701e,#76dc3c);border-color:transparent;color:#fff}
+
+/* Notification list */
+.notif-list{display:flex;flex-direction:column;gap:0}
+
+/* Group header (Today / Earlier etc.) */
+.notif-group-label{margin:22px 0 8px;font-size:11px;font-weight:900;letter-spacing:.12em;color:#637168;text-transform:uppercase}
+
+/* Individual item */
+.notif-item{display:flex;align-items:flex-start;gap:14px;padding:16px 18px;background:#fff;border:1px solid #e8efe8;border-radius:14px;margin-bottom:10px;transition:background .15s;cursor:pointer;text-decoration:none;color:inherit}
+.notif-item:hover{background:#f4fbf5}
+.notif-item.unread{background:#f0faf1;border-left:3px solid #087832}
+.notif-item.unread:hover{background:#e5f7e9}
+
+/* Avatar stack */
+.notif-avatar-wrap{position:relative;flex-shrink:0;width:48px;height:48px}
+.notif-avatar{width:48px;height:48px;border-radius:50%;object-fit:cover;border:2px solid #fff;box-shadow:0 2px 6px #0003}
+.notif-avatar-icon{position:absolute;bottom:-4px;right:-4px;width:22px;height:22px;border-radius:50%;border:2px solid #fff;display:grid;place-items:center;font-size:11px}
+.notif-avatar-icon.like{background:#f43f5e}
+.notif-avatar-icon.comment{background:#2563eb}
+.notif-avatar-icon.follow{background:#087832}
+.notif-avatar-icon.event{background:#f59e0b}
+.notif-avatar-icon.bookmark{background:#7c3aed}
+.notif-avatar-icon.announce{background:#0891b2}
+.notif-avatar-icon svg{width:11px;height:11px;color:#fff;stroke-width:3}
+
+/* Text */
+.notif-body{flex:1;min-width:0}
+.notif-body p{margin:0 0 4px;font-size:15px;font-weight:700;line-height:1.45;color:#101426}
+.notif-body p strong{font-weight:900}
+.notif-body time{font-size:12px;font-weight:800;color:#637168}
+.unread .notif-body time{color:#087832}
+
+/* Thumbnail preview */
+.notif-thumb{flex-shrink:0;width:52px;height:52px;border-radius:10px;object-fit:cover;border:1px solid #e0e8e0}
+.notif-thumb-placeholder{flex-shrink:0;width:52px;height:52px;border-radius:10px;background:#dff5e3;display:grid;place-items:center;border:1px solid #c7e8cc;color:#087832}.notif-thumb-placeholder svg{width:22px;height:22px}
+
+/* Unread dot */
+.notif-dot{flex-shrink:0;width:10px;height:10px;border-radius:50%;background:#087832;margin-top:6px;align-self:center}
+
+/* Empty state */
+.notif-empty{text-align:center;padding:70px 20px}
+.notif-empty-icon{font-size:56px;margin-bottom:16px}
+.notif-empty h3{margin:0 0 8px;font-size:24px}
+.notif-empty p{color:#637168;font-weight:700;max-width:320px;margin:0 auto}
+
+/* Responsive */
+@media(max-width:650px){
+  .notif-item{padding:14px 14px}
+  .notif-toolbar{flex-direction:column;align-items:flex-start;margin:24px 0 12px}
+}

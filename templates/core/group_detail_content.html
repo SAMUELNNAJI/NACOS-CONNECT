@@ -1,0 +1,164 @@
+<!-- Dedicated Facebook-Style Group Page -->
+<section class="grp-page-wrap">
+  <a class="grp-back-link" href="{% url 'core:groups' %}"><i data-lucide="arrow-left"></i> All Groups</a>
+
+  <section class="grp-page-header card">
+    <div class="grp-page-cover">
+      {% if group.cover_url %}
+        <img src="{{ group.cover_url }}" alt="{{ group.name }}">
+      {% else %}
+        <div class="grp-page-cover-ph" style="background:{{ group.cover_gradient }}"><i data-lucide="{{ group.icon|default:'users' }}"></i></div>
+      {% endif %}
+    </div>
+    <div class="grp-page-head-body">
+      <div class="grp-page-title-col">
+        <h1>{{ group.name }}</h1>
+        <p class="grp-page-meta">
+          <span><i data-lucide="{% if group.privacy == 'private' %}lock{% else %}globe{% endif %}"></i> {{ group.privacy_label }} Group</span>
+          <span>·</span>
+          <span>{{ group.category_label }}</span>
+          <span>·</span>
+          <strong id="grpPageMemberCount">{{ group.member_count }}</strong> member{{ group.member_count|pluralize }}
+        </p>
+      </div>
+      <div class="grp-page-actions">
+        <button type="button" class="grp-join-btn {% if group.is_joined %}joined{% endif %}" id="grpPageJoinBtn" data-group-id="{{ group.id }}">
+          <i data-lucide="{% if group.is_joined %}check{% else %}plus{% endif %}"></i>
+          <span>{% if group.is_joined %}Joined{% else %}Join Group{% endif %}</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="grp-page-tabs">
+      <button type="button" class="grp-page-tab active" data-tab="discussion">Discussion</button>
+      <button type="button" class="grp-page-tab" data-tab="members">Members ({{ group.member_count }})</button>
+      <button type="button" class="grp-page-tab" data-tab="about">About</button>
+    </div>
+  </section>
+
+  <!-- Discussion Tab -->
+  <section class="grp-page-grid" id="grpTabDiscussion">
+    <div class="grp-page-main">
+      {% if group.is_joined %}
+      <form class="grp-composer card" id="grpPagePostForm" enctype="multipart/form-data">
+        <textarea id="grpPagePostText" name="content" placeholder="Write something to {{ group.name }}…"></textarea>
+        <div class="grp-composer-bar">
+          <input type="file" id="grpPagePostImg" name="image" accept="image/*" style="font-size:12px">
+          <button type="submit" class="grp-btn-primary">Post</button>
+        </div>
+      </form>
+      {% else %}
+      <div class="grp-my-empty card" style="margin:0 0 14px">
+        <i data-lucide="lock"></i>
+        <span>Join <strong>{{ group.name }}</strong> to create posts and participate in discussions.</span>
+      </div>
+      {% endif %}
+
+      <div class="grp-post-list" id="grpPagePostList"></div>
+    </div>
+
+    <aside class="grp-page-side">
+      <div class="grp-side-card card">
+        <h3>About</h3>
+        <p>{{ group.description|default:"Welcome to this NACOS community group." }}</p>
+        <div class="grp-side-row"><i data-lucide="{% if group.privacy == 'private' %}lock{% else %}globe{% endif %}"></i><div><strong>{{ group.privacy_label }}</strong><small>{% if group.privacy == 'private' %}Only members can see who's in the group and what they post.{% else %}Anyone in NACOS Connect can see the group and its posts.{% endif %}</small></div></div>
+        <div class="grp-side-row"><i data-lucide="tag"></i><div><strong>{{ group.category_label }}</strong><small>Group category</small></div></div>
+        <div class="grp-side-row"><i data-lucide="shield-check"></i><div><strong>Admin</strong><small>{{ group.creator_name }}</small></div></div>
+      </div>
+    </aside>
+  </section>
+
+  <!-- Members Tab -->
+  <section class="grp-members-panel card" id="grpTabMembers" style="display:none">
+    <h3>Members ({{ group.member_count }})</h3>
+    <div class="grp-members-grid">
+      {% for m in members %}
+      <a class="grp-member-card" href="{% url 'core:profile_user' m.username %}">
+        {% if m.avatar %}
+          <img src="{{ m.avatar }}" alt="{{ m.name }}">
+        {% else %}
+          <span class="grp-member-ph">{{ m.name|slice:":1"|upper }}</span>
+        {% endif %}
+        <div>
+          <strong>{{ m.name }}</strong>
+          <small>{% if m.role == 'admin' %}Group Admin{% else %}Member{% endif %}</small>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+
+  <!-- About Tab -->
+  <section class="grp-side-card card" id="grpTabAbout" style="display:none">
+    <h3>About {{ group.name }}</h3>
+    <p>{{ group.description|default:"Connect, collaborate, and grow with fellow NACOSites." }}</p>
+    <p style="margin-top:10px"><strong>Category:</strong> {{ group.category_label }} · <strong>Privacy:</strong> {{ group.privacy_label }} · <strong>Created by:</strong> {{ group.creator_name }}</p>
+  </section>
+</section>
+
+<script id="grpPagePostsData" type="application/json">{{ posts_json|default:"[]"|safe }}</script>
+<script>
+(function(){
+  const CSRF = (document.cookie.match(/csrftoken=([^;]+)/) || [])[1] || window.CSRF_TOKEN || '';
+  const groupId = {{ group.id }};
+  let posts = [];
+  try { posts = JSON.parse(document.getElementById('grpPagePostsData')?.textContent || '[]'); } catch (_) { posts = []; }
+
+  function esc(s) {
+    return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  function renderPosts() {
+    const list = document.getElementById('grpPagePostList');
+    if (!list) return;
+    if (!posts.length) {
+      list.innerHTML = `<div class="grp-empty"><div class="grp-empty-icon"><i data-lucide="message-square"></i></div><h3>No posts yet</h3><p>Be the first member to start a discussion in this group.</p></div>`;
+      window.lucide?.createIcons({ attrs: { 'stroke-width': 2.3, width: null, height: null } });
+      return;
+    }
+    if (window.NacosPosts && typeof window.NacosPosts.mountFeed === 'function') {
+      window.NacosPosts.mountFeed(list, posts);
+    }
+  }
+
+  document.querySelectorAll('.grp-page-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.grp-page-tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      const target = tab.dataset.tab;
+      document.getElementById('grpTabDiscussion').style.display = target === 'discussion' ? '' : 'none';
+      document.getElementById('grpTabMembers').style.display = target === 'members' ? '' : 'none';
+      document.getElementById('grpTabAbout').style.display = target === 'about' ? '' : 'none';
+    });
+  });
+
+  document.getElementById('grpPageJoinBtn')?.addEventListener('click', async () => {
+    const res = await fetch(`/groups/${groupId}/toggle-join/`, {
+      method: 'POST',
+      headers: { 'X-CSRFToken': CSRF, 'X-Requested-With': 'XMLHttpRequest' },
+    });
+    if (res.ok) location.reload();
+  });
+
+  document.getElementById('grpPagePostForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const res = await fetch(`/groups/${groupId}/post/`, {
+      method: 'POST',
+      headers: { 'X-CSRFToken': CSRF, 'X-Requested-With': 'XMLHttpRequest' },
+      body: fd,
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (data.post) {
+        posts.unshift(data.post);
+        renderPosts();
+        e.target.reset();
+      }
+    }
+  });
+
+  renderPosts();
+  window.lucide?.createIcons({ attrs: { 'stroke-width': 2.3, width: null, height: null } });
+})();
+</script>

@@ -1,0 +1,514 @@
+<!-- Hero carousel -->
+<section class="page-carousel">
+  <article class="page-slide is-active" style="--slide-image:url('https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=1600&q=90')">
+    <p>DIRECT MESSAGES</p>
+    <h1>Your campus<br>conversations, <em>all here.</em></h1>
+    <b class="page-slogan">Talk it<br>out!</b>
+  </article>
+  <article class="page-slide" style="--slide-image:url('https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=1600&q=90')">
+    <p>STAY CONNECTED</p>
+    <h1>Keep the convo<br>going with <em>NACOSites.</em></h1>
+  </article>
+  <article class="page-slide" style="--slide-image:url('https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=1600&q=90')">
+    <p>CAMPUS CHAT</p>
+    <h1>Share photos, voice<br>notes, and <em>ideas.</em></h1>
+  </article>
+  <div class="page-dots">
+    <button class="page-dot is-active" aria-label="Slide 1"></button>
+    <button class="page-dot" aria-label="Slide 2"></button>
+    <button class="page-dot" aria-label="Slide 3"></button>
+  </div>
+</section>
+
+<!-- Two-pane real-time friends-only messages layout -->
+<div class="msg-layout {% if chat_user_info %}chat-open{% endif %}" id="msgLayout">
+
+  <!-- ── Inbox list (accepted friends only) ── -->
+  <aside class="msg-inbox">
+    <div class="msg-inbox-head">
+      <h2>Messages</h2>
+      <a class="msg-new-btn" href="{% url 'core:friends' %}" title="Find friends" aria-label="Find friends">
+        <i data-lucide="user-plus"></i>
+      </a>
+    </div>
+
+    <div class="msg-search-wrap">
+      <div class="msg-search">
+        <i data-lucide="search"></i>
+        <input type="search" placeholder="Search friends…" id="msgSearchInput" autocomplete="off">
+      </div>
+    </div>
+
+    <div class="msg-list" id="msgList">
+      {% if threads %}
+        {% for t in threads %}
+          <a class="msg-row {% if chat_user_info and t.id == chat_user_info.id %}active{% endif %} {% if t.unread_count %}unread{% endif %}"
+             data-friend-id="{{ t.id }}"
+             data-friend-name="{{ t.full_name|lower }} {{ t.department|lower }}"
+             href="{% url 'core:chat' t.id %}">
+            <div class="msg-avatar-wrap">
+              {% if t.avatar_url %}
+                <img class="msg-avatar" src="{{ t.avatar_url }}" alt="{{ t.full_name }}">
+              {% else %}
+                <div class="msg-avatar profile-icon" style="display:grid;place-items:center"><i data-lucide="user-round"></i></div>
+              {% endif %}
+              <span class="msg-online-dot"></span>
+            </div>
+            <div class="msg-row-body">
+              <div class="msg-row-top">
+                <span class="msg-row-name">{{ t.full_name }}</span>
+                <span class="msg-row-time">{{ t.time_label }}</span>
+              </div>
+              <div class="msg-row-preview">{{ t.preview }}</div>
+            </div>
+            {% if t.unread_count %}
+              <span class="msg-unread-badge">{{ t.unread_count }}</span>
+            {% endif %}
+          </a>
+        {% endfor %}
+      {% else %}
+        <div class="msg-empty" style="padding:32px 18px">
+          <div class="msg-empty-icon"><i data-lucide="users-round"></i></div>
+          <h3 style="font-size:17px">No friends to chat with</h3>
+          <p style="font-size:13px">You can only message NACOSites who have accepted your friend request.</p>
+          <a class="empty-feed-cta" href="{% url 'core:friends' %}"><i data-lucide="user-plus"></i> Add friends</a>
+        </div>
+      {% endif %}
+    </div>
+  </aside>
+
+  <!-- ── Active Chat Window ── -->
+  <section class="msg-chat" id="msgChat">
+    {% if chat_user_info %}
+      <div class="msg-chat-head">
+        <button type="button" class="back-btn" id="msgBackBtn" aria-label="Back to friends">
+          <i data-lucide="arrow-left"></i>
+        </button>
+        {% if chat_user_info.avatar_url %}
+          <img class="msg-chat-avatar" src="{{ chat_user_info.avatar_url }}" alt="{{ chat_user_info.full_name }}">
+        {% else %}
+          <div class="msg-chat-avatar profile-icon" style="display:grid;place-items:center"><i data-lucide="user-round"></i></div>
+        {% endif %}
+        <div class="msg-chat-info">
+          <div class="msg-chat-name">{{ chat_user_info.full_name }}</div>
+          <div class="msg-chat-status">{{ chat_user_info.department }} · Friend</div>
+        </div>
+        <div class="msg-chat-actions">
+          <a href="{% url 'core:profile_user' chat_user_info.username %}" title="View profile" style="display:grid;place-items:center;width:36px;height:36px;border-radius:10px;border:1px solid #d4ded4;background:#fff;color:#637168;text-decoration:none">
+            <i data-lucide="user-round"></i>
+          </a>
+        </div>
+      </div>
+
+      <div class="msg-messages" id="msgMessages"></div>
+
+      <!-- Marketplace product inquiry banner -->
+      <div class="msg-product-banner" id="msgProductBanner" style="display:none"></div>
+
+      <!-- Attachment preview -->
+      <div class="msg-attach-preview" id="msgAttachPreview">
+        <img id="msgAttachImg" src="" alt="Preview">
+        <span id="msgAttachName">Image selected</span>
+        <button type="button" class="msg-attach-remove" id="msgAttachRemove" aria-label="Remove image"><i data-lucide="x"></i></button>
+      </div>
+
+      <!-- Voice recording bar -->
+      <div class="msg-rec-bar" id="msgRecBar">
+        <span class="msg-rec-dot"></span>
+        <span>Recording voice note… <strong id="msgRecTimer">0:00</strong></span>
+        <button type="button" id="msgRecCancelBtn" style="background:#64748b;margin-left:auto">Cancel</button>
+        <button type="button" id="msgRecStopBtn" style="margin-left:6px">Send Voice</button>
+      </div>
+
+      <!-- Emoji picker -->
+      <div class="msg-emoji-pop" id="msgEmojiPop" role="dialog" aria-label="Pick an emoji"></div>
+
+      <!-- Composer -->
+      <div class="msg-input-bar">
+        <input type="file" id="msgImageInput" accept="image/*" style="display:none">
+        <button type="button" class="msg-tool-btn" id="msgImageBtn" title="Send photo" aria-label="Send photo"><i data-lucide="image"></i></button>
+        <button type="button" class="msg-tool-btn" id="msgVoiceBtn" title="Record voice note" aria-label="Record voice note"><i data-lucide="mic"></i></button>
+        <button type="button" class="msg-tool-btn" id="msgEmojiBtn" title="Insert emoji" aria-label="Insert emoji"><i data-lucide="smile"></i></button>
+        <div class="msg-input-wrap">
+          <textarea class="msg-input" id="msgInput" placeholder="Message {{ chat_user_info.full_name }}…" rows="1"></textarea>
+        </div>
+        <button type="button" class="msg-send-btn" id="msgSendBtn" aria-label="Send message">
+          <i data-lucide="send"></i>
+        </button>
+      </div>
+    {% else %}
+      <div class="msg-empty">
+        <div class="msg-empty-icon"><i data-lucide="message-circle"></i></div>
+        <h3>{% if threads %}Select a friend{% else %}Friends-only Messaging{% endif %}</h3>
+        <p>{% if threads %}Pick a conversation from the left to start chatting in real time.{% else %}Add NACOSites as friends first — once accepted, you can chat, send photos, and share voice notes here.{% endif %}</p>
+        {% if not threads %}
+          <a class="empty-feed-cta" href="{% url 'core:friends' %}"><i data-lucide="users-round"></i> Go to Friends</a>
+        {% endif %}
+      </div>
+    {% endif %}
+  </section>
+</div>
+
+<script id="chatInitialMessages" type="application/json">{{ messages_json|default:"[]"|safe }}</script>
+<script id="chatInquiryProduct" type="application/json">{{ inquiry_product_json|default:"null"|safe }}</script>
+
+<script>
+(() => {
+  window.lucide?.createIcons({ attrs: { 'stroke-width': 2.5, width: null, height: null } });
+
+  const chatUserId = {{ chat_user_info.id|default:0 }};
+  const messagesEl = document.getElementById('msgMessages');
+  const msgInput   = document.getElementById('msgInput');
+  const sendBtn    = document.getElementById('msgSendBtn');
+  const msgLayout  = document.getElementById('msgLayout');
+
+  function getCSRF() {
+    const m = document.cookie.match(/(?:^|; )csrftoken=([^;]*)/);
+    return m ? decodeURIComponent(m[1]) : (window.CSRF_TOKEN || '');
+  }
+
+  function esc(s) {
+    return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  /* Search friends in left pane */
+  document.getElementById('msgSearchInput')?.addEventListener('input', function() {
+    const q = this.value.trim().toLowerCase();
+    document.querySelectorAll('#msgList .msg-row').forEach(row => {
+      const hay = row.dataset.friendName || '';
+      row.style.display = (!q || hay.includes(q)) ? '' : 'none';
+    });
+  });
+
+  document.getElementById('msgBackBtn')?.addEventListener('click', () => {
+    msgLayout?.classList.remove('chat-open');
+  });
+
+  if (!chatUserId || !messagesEl) return;
+
+  let lastMsgId = 0;
+  const renderedIds = new Set();
+
+  function renderBubble(m) {
+    if (renderedIds.has(m.id)) return;
+    renderedIds.add(m.id);
+    if (m.id > lastMsgId) lastMsgId = m.id;
+
+    messagesEl.querySelector('.msg-empty')?.remove();
+
+    const wrap = document.createElement('div');
+    wrap.className = `msg-bubble-wrap ${m.is_me ? 'me' : 'them'}`;
+
+    const productHtml = m.product
+      ? `<div class="msg-product-card">
+           ${m.product.image_url ? `<img src="${esc(m.product.image_url)}" alt="${esc(m.product.title)}">` : ''}
+           <div class="msg-product-card-info">
+             <small>${esc(m.product.category || 'Marketplace')}</small>
+             <strong>${esc(m.product.title)}</strong>
+             <span>${esc(m.product.price)}</span>
+           </div>
+         </div>`
+      : '';
+    const mediaHtml = m.image_url
+      ? `<img class="msg-media-img" src="${esc(m.image_url)}" alt="Shared photo" loading="lazy">`
+      : '';
+    const voiceHtml = m.voice_url
+      ? `<audio class="msg-audio" controls preload="metadata" src="${esc(m.voice_url)}"></audio>`
+      : '';
+    const textHtml = m.content ? `<div>${esc(m.content).replace(/\n/g, '<br>')}</div>` : '';
+
+    wrap.innerHTML = `
+      <div class="msg-bubble">
+        ${productHtml}
+        ${mediaHtml}
+        ${voiceHtml}
+        ${textHtml}
+      </div>
+      <div class="msg-time">${esc(m.timestamp)}</div>`;
+
+    wrap.querySelector('.msg-media-img')?.addEventListener('click', function() {
+      const lb = document.createElement('div');
+      lb.style.cssText = 'position:fixed;inset:0;z-index:700;background:rgba(0,0,0,.9);display:flex;align-items:center;justify-content:center;padding:20px;cursor:pointer';
+      lb.innerHTML = `<img src="${esc(this.src)}" style="max-width:94vw;max-height:88vh;border-radius:12px;object-fit:contain">`;
+      lb.addEventListener('click', () => lb.remove());
+      document.documentElement.appendChild(lb);
+    });
+
+    messagesEl.appendChild(wrap);
+  }
+
+  /* Initial render */
+  let initial = [];
+  try { initial = JSON.parse(document.getElementById('chatInitialMessages')?.textContent || '[]'); } catch (_) { initial = []; }
+  if (initial.length) {
+    initial.forEach(renderBubble);
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+  } else {
+    messagesEl.innerHTML = `
+      <div class="msg-empty" style="padding:30px">
+        <div class="msg-empty-icon"><i data-lucide="message-circle"></i></div>
+        <h3 style="font-size:17px">Say hello!</h3>
+        <p style="font-size:13px">Send a message, photo, emoji, or voice note.</p>
+      </div>`;
+    window.lucide?.createIcons({ attrs: { 'stroke-width': 2.5, width: null, height: null } });
+  }
+
+  /* ── Marketplace Product Inquiry Banner ── */
+  let activeProductId = null;
+  const productBanner = document.getElementById('msgProductBanner');
+  try {
+    const prod = JSON.parse(document.getElementById('chatInquiryProduct')?.textContent || 'null');
+    if (prod && prod.id && productBanner) {
+      activeProductId = prod.id;
+      productBanner.style.display = 'flex';
+      productBanner.innerHTML = `
+        ${prod.image_url ? `<img src="${esc(prod.image_url)}" alt="${esc(prod.title)}">` : ''}
+        <div class="msg-product-banner-info">
+          <small>Inquiring about product</small>
+          <strong>${esc(prod.title)} · ${esc(prod.price)}</strong>
+        </div>
+        <button type="button" class="msg-attach-remove" id="msgClearProductBtn" aria-label="Remove product"><i data-lucide="x"></i></button>`;
+      if (msgInput && !msgInput.value.trim()) {
+        msgInput.value = `Hi, I want to get "${prod.title}" (${prod.price}). Is it still available?`;
+      }
+      document.getElementById('msgClearProductBtn')?.addEventListener('click', () => {
+        activeProductId = null;
+        productBanner.style.display = 'none';
+      });
+      window.lucide?.createIcons({ attrs: { 'stroke-width': 2.5, width: null, height: null } });
+    }
+  } catch (_) {}
+
+  /* ── Image Attachment ── */
+  const imgInput = document.getElementById('msgImageInput');
+  const imgBtn   = document.getElementById('msgImageBtn');
+  const attachPreview = document.getElementById('msgAttachPreview');
+  const attachImg     = document.getElementById('msgAttachImg');
+  const attachName    = document.getElementById('msgAttachName');
+  let selectedImageFile = null;
+
+  function clearImageAttachment() {
+    selectedImageFile = null;
+    if (imgInput) imgInput.value = '';
+    attachPreview?.classList.remove('open');
+  }
+
+  imgBtn?.addEventListener('click', () => imgInput?.click());
+  imgInput?.addEventListener('change', () => {
+    const file = imgInput.files?.[0];
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) { alert('Image max size is 5 MB.'); return; }
+    selectedImageFile = file;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      attachImg.src = ev.target.result;
+      attachName.textContent = file.name;
+      attachPreview?.classList.add('open');
+    };
+    reader.readAsDataURL(file);
+  });
+  document.getElementById('msgAttachRemove')?.addEventListener('click', clearImageAttachment);
+
+  /* ── Emoji Picker ── */
+  const emojiPop = document.getElementById('msgEmojiPop');
+  const emojiBtn = document.getElementById('msgEmojiBtn');
+  const EMOJIS = ['😀','😂','😍','🥳','🤩','😎','🙌','👍','🔥','💯','❤️','🎉','🙏','👏','🤔','😅','😭','😮','🚀','💻','📚','☕','✨','🎓','👋','🤝','💪','⚡'];
+  if (emojiPop) {
+    emojiPop.innerHTML = EMOJIS.map(e => `<button type="button" class="msg-emoji-btn">${e}</button>`).join('');
+    emojiPop.addEventListener('click', e => {
+      const btn = e.target.closest('.msg-emoji-btn');
+      if (!btn || !msgInput) return;
+      const start = msgInput.selectionStart ?? msgInput.value.length;
+      const end = msgInput.selectionEnd ?? msgInput.value.length;
+      msgInput.value = msgInput.value.slice(0, start) + btn.textContent + msgInput.value.slice(end);
+      msgInput.focus();
+      const pos = start + btn.textContent.length;
+      msgInput.setSelectionRange(pos, pos);
+    });
+  }
+  emojiBtn?.addEventListener('click', e => {
+    e.stopPropagation();
+    emojiPop?.classList.toggle('open');
+  });
+  document.addEventListener('click', e => {
+    if (!e.target.closest('#msgEmojiPop') && !e.target.closest('#msgEmojiBtn')) {
+      emojiPop?.classList.remove('open');
+    }
+  });
+
+  /* ── Send Text / Image / Voice ── */
+  async function postMessage(formDataOrJson, isMultipart = false) {
+    const res = await fetch(`/chat/${chatUserId}/send/`, {
+      method: 'POST',
+      headers: isMultipart
+        ? { 'X-CSRFToken': getCSRF(), 'X-Requested-With': 'XMLHttpRequest' }
+        : { 'Content-Type': 'application/json', 'X-CSRFToken': getCSRF(), 'X-Requested-With': 'XMLHttpRequest' },
+      body: isMultipart ? formDataOrJson : JSON.stringify(formDataOrJson),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      alert(data.error || 'Could not send message.');
+      return null;
+    }
+    renderBubble(data);
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+    return data;
+  }
+
+  async function sendTextOrImage() {
+    const text = (msgInput?.value || '').trim();
+    if (!text && !selectedImageFile) return;
+
+    sendBtn.disabled = true;
+    try {
+      if (selectedImageFile) {
+        const fd = new FormData();
+        fd.append('image', selectedImageFile);
+        if (text) fd.append('content', text);
+        if (activeProductId) fd.append('product_id', String(activeProductId));
+        const res = await postMessage(fd, true);
+        if (res) {
+          msgInput.value = '';
+          msgInput.style.height = 'auto';
+          clearImageAttachment();
+          activeProductId = null;
+          if (productBanner) productBanner.style.display = 'none';
+        }
+      } else {
+        const payload = { content: text };
+        if (activeProductId) payload.product_id = activeProductId;
+        const res = await postMessage(payload, false);
+        if (res) {
+          msgInput.value = '';
+          msgInput.style.height = 'auto';
+          activeProductId = null;
+          if (productBanner) productBanner.style.display = 'none';
+        }
+      }
+    } finally {
+      sendBtn.disabled = false;
+    }
+  }
+
+  sendBtn?.addEventListener('click', sendTextOrImage);
+  msgInput?.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      sendTextOrImage();
+    }
+  });
+  msgInput?.addEventListener('input', () => {
+    msgInput.style.height = 'auto';
+    msgInput.style.height = Math.min(msgInput.scrollHeight, 80) + 'px';
+  });
+
+  /* ── Voice Note Recording (MediaRecorder) ── */
+  const voiceBtn   = document.getElementById('msgVoiceBtn');
+  const recBar     = document.getElementById('msgRecBar');
+  const recTimer   = document.getElementById('msgRecTimer');
+  const recStopBtn = document.getElementById('msgRecStopBtn');
+  const recCancel  = document.getElementById('msgRecCancelBtn');
+
+  let mediaRecorder = null;
+  let recChunks = [];
+  let recStream = null;
+  let recInterval = null;
+  let recSeconds = 0;
+  let recCancelled = false;
+
+  function stopRecUI() {
+    clearInterval(recInterval);
+    recBar?.classList.remove('open');
+    voiceBtn?.classList.remove('recording');
+    recStream?.getTracks().forEach(t => t.stop());
+    recStream = null;
+    mediaRecorder = null;
+  }
+
+  voiceBtn?.addEventListener('click', async () => {
+    if (mediaRecorder && mediaRecorder.state === 'recording') {
+      recCancelled = false;
+      mediaRecorder.stop();
+      return;
+    }
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+      alert('Voice recording is not supported in this browser.');
+      return;
+    }
+    try {
+      recStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      recChunks = [];
+      recCancelled = false;
+      recSeconds = 0;
+      recTimer.textContent = '0:00';
+      mediaRecorder = new MediaRecorder(recStream);
+      mediaRecorder.ondataavailable = e => { if (e.data.size > 0) recChunks.push(e.data); };
+      mediaRecorder.onstop = async () => {
+        const chunks = recChunks;
+        const wasCancelled = recCancelled;
+        const mime = mediaRecorder?.mimeType || 'audio/webm';
+        stopRecUI();
+        if (wasCancelled || !chunks.length) return;
+        const ext = mime.includes('ogg') ? 'ogg' : (mime.includes('mp4') ? 'm4a' : 'webm');
+        const blob = new Blob(chunks, { type: mime });
+        const fd = new FormData();
+        fd.append('voice_note', blob, `voice_${Date.now()}.${ext}`);
+        await postMessage(fd, true);
+      };
+      mediaRecorder.start();
+      voiceBtn.classList.add('recording');
+      recBar?.classList.add('open');
+      recInterval = setInterval(() => {
+        recSeconds += 1;
+        const m = Math.floor(recSeconds / 60);
+        const s = String(recSeconds % 60).padStart(2, '0');
+        recTimer.textContent = `${m}:${s}`;
+      }, 1000);
+    } catch (_) {
+      alert('Microphone permission is required to record voice notes.');
+      stopRecUI();
+    }
+  });
+
+  recStopBtn?.addEventListener('click', () => {
+    if (mediaRecorder && mediaRecorder.state === 'recording') {
+      recCancelled = false;
+      mediaRecorder.stop();
+    }
+  });
+  recCancel?.addEventListener('click', () => {
+    recCancelled = true;
+    if (mediaRecorder && mediaRecorder.state === 'recording') mediaRecorder.stop();
+    else stopRecUI();
+  });
+
+  /* ── Real-Time Polling for New Messages ── */
+  async function pollMessages() {
+    if (!document.getElementById('msgMessages') || document.visibilityState === 'hidden') return;
+    try {
+      const r = await fetch(`/chat/${chatUserId}/messages/?after_id=${lastMsgId}`, {
+        cache: 'no-store',
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+      });
+      if (!r.ok) return;
+      const data = await r.json();
+      const incoming = data.messages || [];
+      if (incoming.length) {
+        const atBottom = (messagesEl.scrollHeight - messagesEl.scrollTop - messagesEl.clientHeight) < 80;
+        incoming.forEach(renderBubble);
+        if (atBottom) messagesEl.scrollTop = messagesEl.scrollHeight;
+      }
+      if (typeof data.unread_count === 'number') window.NacosPosts?.updateNotifBadges(data.unread_count);
+      if (typeof data.unread_messages_count === 'number') window.NacosPosts?.updateMsgBadges(data.unread_messages_count);
+    } catch (_) {}
+  }
+
+  const pollTimer = setInterval(() => {
+    if (!document.getElementById('msgMessages')) {
+      clearInterval(pollTimer);
+      return;
+    }
+    pollMessages();
+  }, 2500);
+})();
+</script>

@@ -1,0 +1,402 @@
+<!-- Hero carousel -->
+<section class="page-carousel">
+  <article class="page-slide is-active" style="--slide-image:url('https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=1600&q=90')">
+    <p>EXPLORE NACOS</p>
+    <h1>Discover what’s<br>happening on <em>campus.</em></h1>
+    <b class="page-slogan">Explore<br>&amp; connect!</b>
+  </article>
+  <article class="page-slide" style="--slide-image:url('https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=1600&q=90')">
+    <p>TRENDING TOPICS</p>
+    <h1>Follow projects, tags,<br>and <em>campus buzz.</em></h1>
+  </article>
+  <article class="page-slide" style="--slide-image:url('https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=1600&q=90')">
+    <p>PEOPLE &amp; COMMUNITIES</p>
+    <h1>Meet builders, study<br>crews, and <em>clubs.</em></h1>
+  </article>
+  <div class="page-dots">
+    <button class="page-dot is-active" aria-label="Slide 1"></button>
+    <button class="page-dot" aria-label="Slide 2"></button>
+    <button class="page-dot" aria-label="Slide 3"></button>
+  </div>
+</section>
+
+<!-- Toolbar -->
+<div class="exp-toolbar">
+  <div class="exp-toolbar-title">
+    <h2>Explore</h2>
+    <p>Trending posts, student projects, NACOSites to connect with, and campus finds.</p>
+  </div>
+  <div class="exp-toolbar-actions">
+    <a class="exp-quick-link" href="{% url 'core:groups' %}"><i data-lucide="users"></i> Groups</a>
+    <a class="exp-quick-link" href="{% url 'core:events' %}"><i data-lucide="calendar-days"></i> Events</a>
+    <a class="exp-quick-link primary" href="{% url 'core:friends' %}"><i data-lucide="user-plus"></i> Find Friends</a>
+  </div>
+</div>
+
+<!-- Search -->
+<div class="exp-search">
+  <i data-lucide="search"></i>
+  <input type="search" id="expSearch" placeholder="Search posts, topics, people, or #tags…" autocomplete="off">
+  <button type="button" class="exp-search-clear" id="expSearchClear" aria-label="Clear search"><i data-lucide="x"></i></button>
+</div>
+
+<!-- Category tabs -->
+<div class="exp-tabs" role="tablist" aria-label="Explore categories">
+  <button class="exp-tab active" data-filter="all">For You</button>
+  <button class="exp-tab" data-filter="trending">Popular</button>
+  <button class="exp-tab" data-filter="photos">Photos</button>
+  <button class="exp-tab" data-filter="events">Events</button>
+  <button class="exp-tab" data-filter="people">People</button>
+  <button class="exp-tab" data-filter="marketplace">Marketplace</button>
+</div>
+
+<!-- Trending Topics -->
+<div class="exp-section-head" id="expTopicsHead">
+  <p class="exp-section-label">Trending Hashtags</p>
+  <button type="button" class="exp-section-action" id="expClearTopic" style="display:none"><i data-lucide="x-circle"></i> Clear topic filter</button>
+</div>
+<div class="exp-topics-strip" id="expTopicsStrip">
+  {% for t in trending_topics %}
+  <button type="button" class="exp-topic-chip {% if initial_topic|lower == t.slug|lower %}active{% endif %}" data-topic="{{ t.tag }}">
+    <span class="exp-topic-icon"><i data-lucide="hash"></i></span>
+    <span class="exp-topic-meta"><strong>{{ t.tag }}</strong><small>{{ t.label }}</small></span>
+  </button>
+  {% empty %}
+  <p style="margin:4px 0;font-size:13px;font-weight:700;color:#637168">No trending #hashtags yet — add #tags to your posts!</p>
+  {% endfor %}
+</div>
+
+<!-- Explore Posts Feed (exact same card design as Home) -->
+<div id="expDiscoverSection">
+  <div class="exp-section-head">
+    <p class="exp-section-label">Community Posts</p>
+    <span class="exp-section-action" id="expResultCount" style="cursor:default;text-decoration:none">{{ explore_posts|length }} post{{ explore_posts|length|pluralize }}</span>
+  </div>
+  <div id="expPostsFeed"></div>
+</div>
+
+<!-- People to Connect With -->
+<div id="expPeopleSection">
+  <div class="exp-section-head">
+    <p class="exp-section-label">NACOSites to Connect With</p>
+    <a class="exp-section-action" href="{% url 'core:friends' %}">See all people <i data-lucide="arrow-right"></i></a>
+  </div>
+  {% if suggested_users %}
+  <div class="exp-people-grid">
+    {% for person in suggested_users %}
+    <div class="exp-person-card" data-person-search="{{ person.get_full_name|default:person.username|lower }} {{ person.profile.get_department_display|lower }} {{ person.profile.bio|lower }}">
+      {% with avatar=person.profile.get_avatar_url %}
+        {% if avatar %}
+          <img class="exp-person-avatar" src="{{ avatar }}" alt="{{ person.get_full_name|default:person.username }}">
+        {% else %}
+          <div class="exp-person-avatar-fallback"><i data-lucide="user-round"></i></div>
+        {% endif %}
+      {% endwith %}
+      <a class="exp-person-name" href="{% url 'core:profile_user' person.username %}">{{ person.get_full_name|default:person.username }}</a>
+      <span class="exp-person-dept">{{ person.profile.get_department_display }}</span>
+      <p class="exp-person-bio">{{ person.profile.bio|default:"Fellow NACOSite on Kenule Beeson Saro-Wiwa Polytechnic." }}</p>
+      <div class="exp-person-actions">
+        {% if person.id in pending_user_ids %}
+          <button type="button" class="exp-connect-btn pending" disabled><i data-lucide="clock"></i> Pending</button>
+        {% else %}
+          <button type="button" class="exp-connect-btn exp-add-friend" data-user-id="{{ person.id }}"><i data-lucide="user-plus"></i> Add Friend</button>
+        {% endif %}
+        <a class="exp-profile-btn" href="{% url 'core:profile_user' person.username %}">Profile</a>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="exp-banner-cta">
+    <div>
+      <h3>Grow your campus network</h3>
+      <p>Browse classmates, department peers, and friend requests in one place.</p>
+    </div>
+    <a href="{% url 'core:friends' %}"><i data-lucide="users-round"></i> Open Friends</a>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Popular Communities -->
+<div id="expCommunitiesSection">
+  <div class="exp-section-head">
+    <p class="exp-section-label">Popular Communities</p>
+    <a class="exp-section-action" href="{% url 'core:groups' %}">Explore groups <i data-lucide="arrow-right"></i></a>
+  </div>
+  <div class="exp-comm-grid">
+    <a class="exp-comm-card" href="{% url 'core:groups' %}" data-comm-search="computer science department official announcements">
+      <div class="exp-comm-icon" style="background:linear-gradient(135deg,#06351f,#0ea84a)"><i data-lucide="graduation-cap"></i></div>
+      <div class="exp-comm-info">
+        <strong>CS Department</strong>
+        <span>1.2K members · Department</span>
+      </div>
+      <span class="exp-comm-arrow"><i data-lucide="chevron-right"></i></span>
+    </a>
+    <a class="exp-comm-card" href="{% url 'core:groups' %}" data-comm-search="nacos dev hub software code projects">
+      <div class="exp-comm-icon" style="background:linear-gradient(135deg,#05701e,#76dc3c)"><i data-lucide="code-2"></i></div>
+      <div class="exp-comm-info">
+        <strong>NACOS Dev Hub</strong>
+        <span>438 members · Tech</span>
+      </div>
+      <span class="exp-comm-arrow"><i data-lucide="chevron-right"></i></span>
+    </a>
+    <a class="exp-comm-card" href="{% url 'core:groups' %}" data-comm-search="cybersec circle security ethical hacking">
+      <div class="exp-comm-icon" style="background:linear-gradient(135deg,#1e40af,#3b82f6)"><i data-lucide="shield"></i></div>
+      <div class="exp-comm-info">
+        <strong>CyberSec Circle</strong>
+        <span>97 members · Tech</span>
+      </div>
+      <span class="exp-comm-arrow"><i data-lucide="chevron-right"></i></span>
+    </a>
+    <a class="exp-comm-card" href="{% url 'core:groups' %}" data-comm-search="ai machine learning data science">
+      <div class="exp-comm-icon" style="background:linear-gradient(135deg,#b45309,#f59e0b)"><i data-lucide="cpu"></i></div>
+      <div class="exp-comm-info">
+        <strong>AI &amp; Machine Learning</strong>
+        <span>183 members · Tech</span>
+      </div>
+      <span class="exp-comm-arrow"><i data-lucide="chevron-right"></i></span>
+    </a>
+  </div>
+</div>
+
+<!-- Campus Marketplace Picks -->
+<div id="expMarketplaceSection">
+  <div class="exp-section-head">
+    <p class="exp-section-label">Campus Marketplace Picks</p>
+    <a class="exp-section-action" href="{% url 'core:marketplace' %}">Visit marketplace <i data-lucide="arrow-right"></i></a>
+  </div>
+  {% if featured_products %}
+  <div class="exp-market-grid">
+    {% for product in featured_products %}
+    <a class="exp-market-card" href="{% url 'core:marketplace' %}" data-market-search="{{ product.title|lower }} {{ product.get_category_display|lower }} {{ product.description|lower }}">
+      {% if product.image_url %}
+        <img src="{{ product.image_url }}" alt="{{ product.title }}" loading="lazy">
+      {% else %}
+        <div class="exp-market-placeholder"><i data-lucide="shopping-bag"></i></div>
+      {% endif %}
+      <div class="exp-market-body">
+        <span class="exp-market-cat">{{ product.get_category_display }}</span>
+        <h4 class="exp-market-title">{{ product.title }}</h4>
+        <strong class="exp-market-price">₦{{ product.price|floatformat:2 }}</strong>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="exp-banner-cta">
+    <div>
+      <h3>Campus Marketplace</h3>
+      <p>Buy gadgets, textbooks, or offer your tech skills to fellow NACOSites.</p>
+    </div>
+    <a href="{% url 'core:marketplace' %}"><i data-lucide="store"></i> Browse Marketplace</a>
+  </div>
+  {% endif %}
+</div>
+
+<script id="explorePostsData" type="application/json">{{ explore_posts_json|default:"[]"|safe }}</script>
+
+<script>
+(() => {
+  window.lucide?.createIcons({ attrs: { 'stroke-width': 2.5, width: null, height: null } });
+
+  let allPosts = [];
+  try { allPosts = JSON.parse(document.getElementById('explorePostsData')?.textContent || '[]'); } catch (_) { allPosts = []; }
+
+  const tabs = [...document.querySelectorAll('.exp-tab')];
+  const topicChips = [...document.querySelectorAll('.exp-topic-chip')];
+  const personCards = [...document.querySelectorAll('.exp-person-card')];
+  const commCards = [...document.querySelectorAll('.exp-comm-card')];
+  const marketCards = [...document.querySelectorAll('.exp-market-card')];
+
+  const feedContainer = document.getElementById('expPostsFeed');
+  const searchInput = document.getElementById('expSearch');
+  const clearSearchBtn = document.getElementById('expSearchClear');
+  const clearTopicBtn = document.getElementById('expClearTopic');
+  const resultCountEl = document.getElementById('expResultCount');
+
+  const discoverSec = document.getElementById('expDiscoverSection');
+  const peopleSec = document.getElementById('expPeopleSection');
+  const commSec = document.getElementById('expCommunitiesSection');
+  const marketSec = document.getElementById('expMarketplaceSection');
+
+  let activeFilter = 'all';
+  let activeTopic = "{{ initial_topic|default:''|escapejs }}" ? "#{{ initial_topic|default:''|escapejs }}" : '';
+
+  function getCsrfToken() {
+    const m = document.cookie.match(/(?:^|; )csrftoken=([^;]*)/);
+    return m ? decodeURIComponent(m[1]) : '';
+  }
+
+  function resetAllFilters() {
+    activeFilter = 'all';
+    activeTopic = '';
+    if (searchInput) searchInput.value = '';
+    tabs.forEach(t => t.classList.toggle('active', t.dataset.filter === 'all'));
+    topicChips.forEach(c => c.classList.remove('active'));
+    applyFilters();
+  }
+
+  function applyFilters() {
+    const query = (searchInput?.value || '').trim().toLowerCase();
+    if (clearSearchBtn) clearSearchBtn.style.display = query ? 'flex' : 'none';
+    if (clearTopicBtn) clearTopicBtn.style.display = activeTopic ? 'inline-flex' : 'none';
+
+    const isPeopleTab = activeFilter === 'people';
+    const isMarketTab = activeFilter === 'marketplace';
+    const showPosts = !isPeopleTab && !isMarketTab;
+
+    let filteredPosts = allPosts.filter(p => {
+      const hay = `${p.author} ${p.department} ${p.content} ${p.event_text || ''}`.toLowerCase();
+      if (activeFilter === 'photos' && !p.image_url) return false;
+      if (activeFilter === 'events' && !p.event_text) return false;
+      if (activeTopic && !hay.includes(activeTopic.toLowerCase())) return false;
+      if (query && !hay.includes(query)) return false;
+      return true;
+    });
+
+    if (activeFilter === 'trending') {
+      filteredPosts = [...filteredPosts].sort((a, b) => (b.likes + b.comments_count + b.shares) - (a.likes + a.comments_count + a.shares));
+    }
+
+    if (discoverSec) discoverSec.style.display = showPosts ? '' : 'none';
+    if (resultCountEl) {
+      resultCountEl.textContent = `${filteredPosts.length} post${filteredPosts.length === 1 ? '' : 's'}`;
+    }
+
+    if (showPosts && feedContainer && window.NacosPosts) {
+      window.NacosPosts.mountFeed(feedContainer, filteredPosts, {
+        emptyIcon: 'compass',
+        emptyTitle: query || activeTopic ? 'No matching posts found' : 'No posts yet',
+        emptyDesc: query || activeTopic
+          ? 'Try another keyword, clear your hashtag filter, or return to For You.'
+          : 'Posts shared by NACOSites across campus will appear right here.',
+        emptyActionLabel: query || activeTopic ? 'Reset filters' : 'Share a post on Home',
+        emptyActionHref: query || activeTopic ? '' : '{% url "core:home" %}',
+        onEmptyAction: query || activeTopic ? resetAllFilters : null,
+        onRepost: repost => {
+          allPosts.unshift(repost);
+          if (resultCountEl) {
+            resultCountEl.textContent = `${allPosts.length} post${allPosts.length === 1 ? '' : 's'}`;
+          }
+        },
+        onDelete: deletedId => {
+          allPosts = allPosts.filter(x => String(x.id) !== String(deletedId));
+          if (resultCountEl) {
+            resultCountEl.textContent = `${allPosts.length} post${allPosts.length === 1 ? '' : 's'}`;
+          }
+        }
+      });
+    }
+
+    /* People section */
+    let visiblePeople = 0;
+    const showPeopleSection = (activeFilter === 'all' || isPeopleTab) && !activeTopic;
+    personCards.forEach(p => {
+      const hay = p.dataset.personSearch || '';
+      const ok = showPeopleSection && (!query || hay.includes(query));
+      p.style.display = ok ? '' : 'none';
+      if (ok) visiblePeople += 1;
+    });
+    if (peopleSec) {
+      const hasFallbackBanner = !personCards.length && showPeopleSection && !query;
+      peopleSec.style.display = (visiblePeople > 0 || hasFallbackBanner) ? '' : 'none';
+    }
+
+    /* Communities section */
+    let visibleComms = 0;
+    const showCommSection = activeFilter === 'all' && !activeTopic;
+    commCards.forEach(c => {
+      const hay = (c.dataset.commSearch || '') + ' ' + (c.textContent || '').toLowerCase();
+      const ok = showCommSection && (!query || hay.includes(query));
+      c.style.display = ok ? '' : 'none';
+      if (ok) visibleComms += 1;
+    });
+    if (commSec) commSec.style.display = visibleComms > 0 ? '' : 'none';
+
+    /* Marketplace section */
+    let visibleMarket = 0;
+    const showMarketSection = (activeFilter === 'all' || isMarketTab) && !activeTopic;
+    marketCards.forEach(m => {
+      const hay = m.dataset.marketSearch || '';
+      const ok = showMarketSection && (!query || hay.includes(query));
+      m.style.display = ok ? '' : 'none';
+      if (ok) visibleMarket += 1;
+    });
+    if (marketSec) {
+      const hasFallbackBanner = !marketCards.length && showMarketSection && !query;
+      marketSec.style.display = (visibleMarket > 0 || hasFallbackBanner) ? '' : 'none';
+    }
+  }
+
+  /* Tabs */
+  tabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+      tabs.forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      activeFilter = tab.dataset.filter || 'all';
+      applyFilters();
+    });
+  });
+
+  /* Trending topic chips */
+  topicChips.forEach(chip => {
+    chip.addEventListener('click', () => {
+      const topic = chip.dataset.topic || '';
+      if (activeTopic === topic) {
+        activeTopic = '';
+        chip.classList.remove('active');
+      } else {
+        topicChips.forEach(c => c.classList.remove('active'));
+        chip.classList.add('active');
+        activeTopic = topic;
+      }
+      applyFilters();
+    });
+  });
+
+  clearTopicBtn?.addEventListener('click', () => {
+    activeTopic = '';
+    topicChips.forEach(c => c.classList.remove('active'));
+    applyFilters();
+  });
+
+  searchInput?.addEventListener('input', applyFilters);
+  clearSearchBtn?.addEventListener('click', () => {
+    if (searchInput) searchInput.value = '';
+    applyFilters();
+    searchInput?.focus();
+  });
+
+  /* Friend request buttons */
+  document.querySelectorAll('.exp-add-friend').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const userId = btn.dataset.userId;
+      if (!userId || btn.disabled) return;
+      btn.disabled = true;
+      try {
+        const res = await fetch(`/friends/send/${userId}/`, {
+          method: 'POST',
+          headers: {
+            'X-Requested-With': 'XMLHttpRequest',
+            'X-CSRFToken': getCsrfToken()
+          }
+        });
+        const data = await res.json();
+        if (res.ok && (data.status === 'pending' || data.status === 'accepted')) {
+          btn.classList.add('pending');
+          btn.innerHTML = data.status === 'accepted'
+            ? '<i data-lucide="check"></i> Friends'
+            : '<i data-lucide="clock"></i> Pending';
+          window.lucide?.createIcons({ attrs: { 'stroke-width': 2.5, width: null, height: null } });
+        } else {
+          btn.disabled = false;
+        }
+      } catch (_) {
+        btn.disabled = false;
+      }
+    });
+  });
+
+  applyFilters();
+})();
+</script>

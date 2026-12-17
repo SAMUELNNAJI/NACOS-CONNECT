@@ -1,0 +1,11 @@
+.feed-actions{gap:4px;padding:6px 0}
+.feed-actions button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:0;border-radius:10px;transition:background .18s ease,color .18s ease,transform .15s ease}
+.feed-actions button svg{width:19px;height:19px;stroke-width:2.35;flex-shrink:0}
+.feed-actions button.js-more-action{width:36px;height:36px;min-width:36px;padding:0;border-radius:50%}
+.feed-actions button:first-child svg{color:#087f34}
+@media(max-width:1024px){
+  .feed-actions{gap:2px}
+  .feed-actions button{min-width:0;gap:4px}
+  .feed-actions button svg{width:17px;height:17px}
+  .feed-actions button.js-more-action{width:32px;height:32px;min-width:32px}
+}

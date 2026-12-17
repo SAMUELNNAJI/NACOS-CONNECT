@@ -1,0 +1,170 @@
+<section class="market-wrap">
+  <section class="sell-form">
+    <p>{% if is_edit %}EDIT LISTING{% else %}CREATE A LISTING{% endif %}</p>
+    <h1>{% if is_edit %}Update your <em>product.</em>{% else %}Sell to your <em>community.</em>{% endif %}</h1>
+    <p class="form-intro">{% if is_edit %}Update your listing details, price, or product photo below.{% else %}Add clear details so other NACOSites can easily find and contact you about your product.{% endif %}</p>
+
+    <form method="post" id="productForm" novalidate>
+      {% csrf_token %}
+
+      {% for field in form %}
+        {% if field.html_name == 'image_url' %}
+          <!-- ── Custom image section ── -->
+          <div class="market-field" id="imageSection">
+            <label>Product image</label>
+
+            <!-- Tab switcher -->
+            <div style="display:flex;gap:0;margin-bottom:10px;border:1.5px solid #bdc9bd;border-radius:8px;overflow:hidden">
+              <button type="button" id="tabUpload" onclick="switchImgTab('upload')"
+                style="flex:1;padding:8px;border:0;background:#063c21;color:#caff34;font:800 13px 'Nunito Sans',sans-serif;cursor:pointer">
+                Upload file
+              </button>
+              <button type="button" id="tabUrl" onclick="switchImgTab('url')"
+                style="flex:1;padding:8px;border:0;background:#f5f6f0;color:#637168;font:800 13px 'Nunito Sans',sans-serif;cursor:pointer">
+                Paste URL
+              </button>
+            </div>
+
+            <!-- File upload panel -->
+            <div id="panelUpload">
+              <label id="dropZone" for="imgFileInput"
+                style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:140px;border:2px dashed #bdc9bd;border-radius:8px;background:#fbfcf8;cursor:pointer;transition:border-color .18s,background .18s;padding:16px;text-align:center">
+                <svg xmlns="http://www.w3.org/2000/svg" width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#087832" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/>
+                </svg>
+                <span style="font:700 14px 'Nunito Sans',sans-serif;color:#637168">Click to upload or drag &amp; drop<br><small style="font-size:12px">JPG, PNG, WebP — max 4 MB</small></span>
+              </label>
+              <input type="file" id="imgFileInput" accept="image/jpeg,image/png,image/webp,image/gif" style="display:none">
+            </div>
+
+            <!-- URL panel -->
+            <div id="panelUrl" style="display:none">
+              <input type="url" id="imgUrlInput" class="market-input" placeholder="https://example.com/product.jpg"
+                     value="{{ form.image_url.value|default:'' }}">
+            </div>
+
+            <!-- Preview -->
+            <div id="imgPreviewWrap" style="display:none;margin-top:12px;position:relative">
+              <img id="imgPreview" src="" alt="Preview"
+                   style="width:100%;max-height:260px;object-fit:cover;border-radius:8px;border:1px solid #bdc9bd;display:block">
+              <button type="button" onclick="clearImage()"
+                style="position:absolute;top:8px;right:8px;width:28px;height:28px;border:0;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;display:grid;place-items:center;cursor:pointer;font-size:14px">✕</button>
+            </div>
+
+            <!-- Hidden field that actually submits -->
+            <input type="hidden" name="image_url" id="imageUrlHidden" value="{{ form.image_url.value|default:'' }}">
+
+            {% for error in field.errors %}
+              <small class="field-error">{{ error }}</small>
+            {% endfor %}
+          </div>
+
+        {% else %}
+          <!-- All other fields rendered normally -->
+          <div class="market-field">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+            {% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
+          </div>
+        {% endif %}
+      {% endfor %}
+
+      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+        <button class="sell-button" type="submit">{% if is_edit %}Save changes →{% else %}Publish product →{% endif %}</button>
+        {% if is_edit %}<a href="{% url 'core:marketplace' %}" style="font:800 14px 'Nunito Sans',sans-serif;color:#637168;text-decoration:none">Cancel</a>{% endif %}
+      </div>
+    </form>
+  </section>
+</section>
+
+<script>
+(function(){
+  /* ── Tab switching ── */
+  window.switchImgTab = function(tab) {
+    const isUpload = tab === 'upload';
+    document.getElementById('panelUpload').style.display = isUpload ? '' : 'none';
+    document.getElementById('panelUrl').style.display    = isUpload ? 'none' : '';
+    document.getElementById('tabUpload').style.background = isUpload ? '#063c21' : '#f5f6f0';
+    document.getElementById('tabUpload').style.color      = isUpload ? '#caff34' : '#637168';
+    document.getElementById('tabUrl').style.background    = isUpload ? '#f5f6f0' : '#063c21';
+    document.getElementById('tabUrl').style.color         = isUpload ? '#637168' : '#caff34';
+    if (!isUpload) document.getElementById('imgUrlInput').focus();
+  };
+
+  /* ── Show preview ── */
+  function showPreview(src) {
+    document.getElementById('imgPreview').src = src;
+    document.getElementById('imgPreviewWrap').style.display = '';
+    document.getElementById('imageUrlHidden').value = src;
+    document.getElementById('dropZone').style.display = 'none';
+  }
+
+  /* ── Clear image ── */
+  window.clearImage = function() {
+    document.getElementById('imgPreview').src = '';
+    document.getElementById('imgPreviewWrap').style.display = 'none';
+    document.getElementById('imageUrlHidden').value = '';
+    document.getElementById('imgFileInput').value = '';
+    document.getElementById('imgUrlInput').value = '';
+    document.getElementById('dropZone').style.display = '';
+  };
+
+  /* ── File input → FileReader ── */
+  const fileInput = document.getElementById('imgFileInput');
+  fileInput.addEventListener('change', function() {
+    const file = this.files[0];
+    if (!file) return;
+    if (file.size > 4 * 1024 * 1024) {
+      alert('Image is too large. Please choose a file under 4 MB.');
+      this.value = '';
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = function(e) { showPreview(e.target.result); };
+    reader.readAsDataURL(file);
+  });
+
+  /* ── Drag & drop ── */
+  const dropZone = document.getElementById('dropZone');
+  dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.style.borderColor='#087832'; dropZone.style.background='#f0faf3'; });
+  dropZone.addEventListener('dragleave', () => { dropZone.style.borderColor='#bdc9bd'; dropZone.style.background='#fbfcf8'; });
+  dropZone.addEventListener('drop', e => {
+    e.preventDefault();
+    dropZone.style.borderColor='#bdc9bd'; dropZone.style.background='#fbfcf8';
+    const file = e.dataTransfer.files[0];
+    if (!file || !file.type.startsWith('image/')) return;
+    const dt = new DataTransfer(); dt.items.add(file); fileInput.files = dt.files;
+    fileInput.dispatchEvent(new Event('change'));
+  });
+
+  /* ── URL input live preview ── */
+  const urlInput = document.getElementById('imgUrlInput');
+  let urlTimer;
+  urlInput.addEventListener('input', function() {
+    clearTimeout(urlTimer);
+    const url = this.value.trim();
+    if (!url) { clearImage(); return; }
+    urlTimer = setTimeout(() => {
+      const testImg = new Image();
+      testImg.onload  = () => showPreview(url);
+      testImg.onerror = () => { /* invalid URL — just store it anyway on submit */ document.getElementById('imageUrlHidden').value = url; };
+      testImg.src = url;
+    }, 600);
+  });
+
+  /* ── On submit: sync hidden field from active tab ── */
+  document.getElementById('productForm').addEventListener('submit', function() {
+    const urlPanel = document.getElementById('panelUrl');
+    if (urlPanel.style.display !== 'none') {
+      const url = document.getElementById('imgUrlInput').value.trim();
+      document.getElementById('imageUrlHidden').value = url;
+    }
+    /* If file was selected, hidden field already has the data URL from FileReader */
+  });
+
+  /* ── If pre-existing URL (edit mode), show it ── */
+  const existing = document.getElementById('imageUrlHidden').value;
+  if (existing) showPreview(existing);
+})();
+</script>

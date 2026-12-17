@@ -1,0 +1,1408 @@
+{% load static %}
+
+<!-- Unified Facebook-style Top Card -->
+<section class="fb-profile-card">
+  <!-- Cover Photo -->
+  <div class="prof-cover-wrap">
+    {% with cover=profile.get_cover_url %}
+    {% if cover %}
+      <img class="prof-cover" id="profCoverImg" src="{{ cover }}" alt="Cover photo">
+      <div class="prof-cover-scrim"></div>
+    {% else %}
+      <div class="prof-cover-placeholder" id="profCoverPlaceholder">
+        <i data-lucide="image-plus"></i>
+        <span>{% if is_own_profile %}Add cover photo{% else %}No cover photo{% endif %}</span>
+      </div>
+    {% endif %}
+    {% endwith %}
+    {% if is_own_profile %}
+      <button type="button" class="prof-cover-edit" id="editCoverBtn"><i data-lucide="camera"></i> Edit cover photo</button>
+    {% endif %}
+  </div>
+
+  <!-- Avatar + Identity + Actions -->
+  <div class="prof-header-bar">
+    <div class="prof-avatar-wrap">
+      <div class="prof-avatar-ring {% if has_active_stories %}has-story{% endif %}" id="profAvatarRing" {% if has_active_stories %}title="View story"{% endif %}>
+        {% with avatar=profile.get_avatar_url %}
+        {% if avatar %}
+          <img class="prof-avatar" id="profAvatarEl" src="{{ avatar }}" alt="{{ profile_user.get_full_name|default:profile_user.username }}">
+        {% else %}
+          <div class="prof-avatar" id="profAvatarEl"><i data-lucide="user-round"></i></div>
+        {% endif %}
+        {% endwith %}
+      </div>
+      {% if is_own_profile %}
+        <button type="button" class="prof-avatar-edit" id="editAvatarBtn" title="Change profile photo" aria-label="Change profile photo">
+          <i data-lucide="camera"></i>
+        </button>
+      {% endif %}
+    </div>
+
+    <div class="prof-header-main">
+      <div class="prof-identity-col">
+        <div class="prof-name-row">
+          <h1 class="prof-name" id="profName">{{ profile_user.get_full_name|default:profile_user.username }}</h1>
+          <span class="prof-verified" title="Verified NACOSite"><i data-lucide="badge-check"></i></span>
+        </div>
+        <p class="prof-username">@{{ profile_user.username }}</p>
+        <div class="prof-sub-meta">
+          <button type="button" class="prof-friends-link" data-switch-tab="friends">
+            <span id="profFriendsCountText">{{ friends_count }} friend{{ friends_count|pluralize }}</span>
+            {% if friends_preview %}
+              <span class="prof-mini-friends">
+                {% for f in friends_preview|slice:":5" %}
+                  {% if f.avatar_url %}
+                    <img src="{{ f.avatar_url }}" alt="{{ f.full_name }}">
+                  {% else %}
+                    <span>{{ f.full_name|slice:":1"|upper }}</span>
+                  {% endif %}
+                {% endfor %}
+              </span>
+            {% endif %}
+          </button>
+          <span class="prof-dept-badge" id="profDeptBadge"><i data-lucide="graduation-cap"></i> {{ profile.get_department_display }}</span>
+        </div>
+      </div>
+
+      <div class="prof-actions">
+        {% if is_own_profile %}
+          <button type="button" class="prof-btn-primary" id="profAddStoryBtn"><i data-lucide="plus"></i> Add to story</button>
+          <button type="button" class="prof-btn-secondary" id="openEditProfileBtn"><i data-lucide="pencil"></i> Edit profile</button>
+          {% if has_active_stories %}
+            <button type="button" class="prof-btn-secondary" id="viewOwnStoryBtn"><i data-lucide="circle-play"></i> View story</button>
+          {% endif %}
+        {% else %}
+          {% if friend_status == "accepted" %}
+            <a class="prof-btn-primary" href="{% url 'core:chat' profile_user.id %}"><i data-lucide="message-circle"></i> Chat</a>
+            <button type="button" class="prof-btn-secondary" id="unfriendUserBtn" data-user-id="{{ profile_user.id }}"><i data-lucide="user-check"></i> Friends</button>
+          {% elif friend_status == "pending_sent" %}
+            <button type="button" class="prof-btn-secondary" disabled><i data-lucide="clock"></i> Request sent</button>
+          {% elif friend_status == "pending_received" %}
+            <button type="button" class="prof-btn-primary" id="acceptFriendBtn" data-req-id="{{ pending_request_id }}"><i data-lucide="user-check"></i> Accept</button>
+            <button type="button" class="prof-btn-secondary" id="rejectFriendBtn" data-req-id="{{ pending_request_id }}"><i data-lucide="x"></i> Decline</button>
+          {% else %}
+            <button type="button" class="prof-btn-primary" id="addFriendUserBtn" data-user-id="{{ profile_user.id }}"><i data-lucide="user-plus"></i> Add friend</button>
+          {% endif %}
+          {% if has_active_stories %}
+            <button type="button" class="prof-btn-secondary" id="viewOwnStoryBtn"><i data-lucide="circle-play"></i> Story</button>
+          {% endif %}
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="prof-divider"></div>
+
+  <!-- Navigation Tabs -->
+  <div class="prof-tabs" role="tablist">
+    <button type="button" class="prof-tab active" data-tab="posts">Posts <b id="profPostCountBadge">{{ post_count }}</b></button>
+    <button type="button" class="prof-tab" data-tab="about">About</button>
+    <button type="button" class="prof-tab" data-tab="friends">Friends <b>{{ friends_count }}</b></button>
+    <button type="button" class="prof-tab" data-tab="photos">Photos <b>{{ user_photos|length }}</b></button>
+  </div>
+</section>
+
+<!-- ═══════════════ TAB: POSTS ═══════════════ -->
+<div class="prof-panel active" id="panel-posts">
+  <div class="prof-body">
+    <!-- Left Intro / Photos / Friends Column -->
+    <aside class="prof-info-col">
+      <!-- Intro -->
+      <div class="prof-card">
+        <div class="prof-card-head">
+          <h3>Intro</h3>
+        </div>
+        <p class="prof-intro-bio {% if not profile.bio %}empty{% endif %}" id="profBio">
+          {% if profile.bio %}{{ profile.bio }}{% elif is_own_profile %}Add a short bio to tell people about yourself…{% else %}No bio added yet.{% endif %}
+        </p>
+
+        {% if is_own_profile %}
+          <div class="prof-bio-editor" id="inlineBioEditor">
+            <textarea id="inlineBioInput" maxlength="300" placeholder="Describe who you are…">{{ profile.bio }}</textarea>
+            <div class="prof-bio-editor-actions">
+              <button type="button" class="prof-modal-cancel" id="cancelInlineBioBtn">Cancel</button>
+              <button type="button" class="prof-modal-save" id="saveInlineBioBtn">Save</button>
+            </div>
+          </div>
+          <button type="button" class="prof-inline-btn" id="openInlineBioBtn">{% if profile.bio %}Edit bio{% else %}Add bio{% endif %}</button>
+        {% endif %}
+
+        <div class="prof-info-row"><i data-lucide="graduation-cap"></i> <span id="introDeptText">Studies <strong>{{ profile.get_department_display }}</strong></span></div>
+        <div class="prof-info-row"><i data-lucide="building-2"></i> <span>Kenule Beeson Saro-Wiwa Polytechnic</span></div>
+        <div class="prof-info-row"><i data-lucide="calendar-days"></i> <span>Joined {{ profile_user.date_joined|date:"F Y" }}</span></div>
+        {% if profile_user.email %}
+          <div class="prof-info-row"><i data-lucide="mail"></i> <span id="introEmailText">{{ profile_user.email }}</span></div>
+        {% endif %}
+
+        {% if is_own_profile %}
+          <button type="button" class="prof-inline-btn" id="openEditDetailsBtn" style="margin-top:10px;margin-bottom:0">Edit details</button>
+        {% endif %}
+      </div>
+
+      <!-- Photos Preview -->
+      <div class="prof-card">
+        <div class="prof-card-head">
+          <h3>Photos</h3>
+          <button type="button" class="prof-card-link" data-switch-tab="photos">See all photos</button>
+        </div>
+        {% if user_photos %}
+          <div class="prof-photos-strip">
+            {% for ph in user_photos|slice:":9" %}
+              <div class="prof-photo exp-lightbox-item" data-src="{{ ph.url }}" data-caption="{{ ph.label }}">
+                <img src="{{ ph.url }}" alt="{{ ph.label }}" loading="lazy">
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="prof-mini-empty">No uploaded photos yet.</div>
+        {% endif %}
+      </div>
+
+      <!-- Friends Preview -->
+      <div class="prof-card">
+        <div class="prof-card-head">
+          <h3>Friends</h3>
+          <button type="button" class="prof-card-link" data-switch-tab="friends">See all friends</button>
+        </div>
+        {% if friends_preview %}
+          <div class="prof-friend-grid">
+            {% for f in friends_preview %}
+              <a class="prof-friend-thumb" href="{% url 'core:profile_user' f.username %}">
+                {% if f.avatar_url %}
+                  <img src="{{ f.avatar_url }}" alt="{{ f.full_name }}" loading="lazy">
+                {% else %}
+                  <div class="prof-friend-thumb-fallback"><i data-lucide="user-round"></i></div>
+                {% endif %}
+                <span>{{ f.full_name }}</span>
+              </a>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="prof-mini-empty">
+            No friends yet. {% if is_own_profile %}<a href="{% url 'core:friends' %}">Find NACOSites →</a>{% endif %}
+          </div>
+        {% endif %}
+      </div>
+    </aside>
+
+    <!-- Right Feed Column -->
+    <div class="prof-feed-col">
+      {% if is_own_profile %}
+      <div class="prof-composer">
+        <div class="prof-composer-row">
+          {% with avatar=profile.get_avatar_url %}
+          {% if avatar %}
+            <img class="prof-composer-avatar" id="composerAvatar" src="{{ avatar }}" alt="You">
+          {% else %}
+            <div class="prof-composer-avatar" id="composerAvatar"><i data-lucide="user-round"></i></div>
+          {% endif %}
+          {% endwith %}
+          <button type="button" class="prof-composer-input" id="openPostModalBtn">
+            What's on your mind, {{ profile_user.first_name|default:profile_user.username }}?
+          </button>
+        </div>
+        <div class="prof-composer-actions">
+          <button type="button" class="prof-composer-action" id="compPhotoBtn"><i data-lucide="image" style="color:#087832"></i> Photo</button>
+          <button type="button" class="prof-composer-action" id="compFeelingBtn"><i data-lucide="smile" style="color:#eab308"></i> Feeling</button>
+          <button type="button" class="prof-composer-action" id="compEventBtn"><i data-lucide="calendar-days" style="color:#2563eb"></i> Event</button>
+        </div>
+      </div>
+      {% endif %}
+
+      <div class="prof-feed-bar">
+        <h3>Posts</h3>
+        <div class="prof-feed-filters">
+          <button type="button" class="prof-feed-filter active" data-post-filter="all">All</button>
+          <button type="button" class="prof-feed-filter" data-post-filter="photos">Photos</button>
+        </div>
+      </div>
+
+      <div id="profPostsFeed"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ TAB: ABOUT ═══════════════ -->
+<div class="prof-panel" id="panel-about">
+  <div class="prof-about-grid">
+    <div class="prof-about-nav">
+      <h3>About</h3>
+      <button type="button" class="prof-about-nav-btn active" data-about-sec="overview">Overview</button>
+      <button type="button" class="prof-about-nav-btn" data-about-sec="education">Department &amp; School</button>
+      <button type="button" class="prof-about-nav-btn" data-about-sec="contact">Contact &amp; Basic Info</button>
+    </div>
+    <div class="prof-about-content">
+      <div class="prof-about-section active" id="about-sec-overview">
+        <div class="prof-about-item">
+          <div class="prof-about-icon"><i data-lucide="graduation-cap"></i></div>
+          <div class="prof-about-text">
+            <strong>{{ profile.get_department_display }}</strong>
+            <small>Department at Kenule Beeson Saro-Wiwa Polytechnic</small>
+          </div>
+        </div>
+        <div class="prof-about-item">
+          <div class="prof-about-icon"><i data-lucide="user-round"></i></div>
+          <div class="prof-about-text">
+            <strong id="aboutBioText">{{ profile.bio|default:"No bio added yet" }}</strong>
+            <small>Bio</small>
+          </div>
+        </div>
+        <div class="prof-about-item">
+          <div class="prof-about-icon"><i data-lucide="calendar-days"></i></div>
+          <div class="prof-about-text">
+            <strong>Joined {{ profile_user.date_joined|date:"F j, Y" }}</strong>
+            <small>NACOS Connect member</small>
+          </div>
+        </div>
+      </div>
+
+      <div class="prof-about-section" id="about-sec-education">
+        <div class="prof-about-item">
+          <div class="prof-about-icon"><i data-lucide="building-2"></i></div>
+          <div class="prof-about-text">
+            <strong>Kenule Beeson Saro-Wiwa Polytechnic</strong>
+            <small>Institution</small>
+          </div>
+        </div>
+        <div class="prof-about-item">
+          <div class="prof-about-icon"><i data-lucide="book-open"></i></div>
+          <div class="prof-about-text">
+            <strong id="aboutDeptText">{{ profile.get_department_display }}</strong>
+            <small>Academic Department</small>
+          </div>
+        </div>
+      </div>
+
+      <div class="prof-about-section" id="about-sec-contact">
+        <div class="prof-about-item">
+          <div class="prof-about-icon"><i data-lucide="at-sign"></i></div>
+          <div class="prof-about-text">
+            <strong>@{{ profile_user.username }}</strong>
+            <small>Username</small>
+          </div>
+        </div>
+        <div class="prof-about-item">
+          <div class="prof-about-icon"><i data-lucide="mail"></i></div>
+          <div class="prof-about-text">
+            <strong id="aboutEmailText">{{ profile_user.email|default:"Not provided" }}</strong>
+            <small>Email address</small>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ TAB: FRIENDS ═══════════════ -->
+<div class="prof-panel" id="panel-friends">
+  <div class="prof-friends-full-card">
+    <div class="prof-friends-toolbar">
+      <h3>Friends <span style="color:#637168;font-size:15px;font-weight:700">({{ friends_count }})</span></h3>
+      <div class="prof-friends-search">
+        <i data-lucide="search"></i>
+        <input type="search" id="profFriendsSearch" placeholder="Search friends…" autocomplete="off">
+      </div>
+    </div>
+    {% if friends_all %}
+      <div class="prof-friends-list-grid" id="profFriendsList">
+        {% for f in friends_all %}
+          <div class="prof-friend-card" data-friend-name="{{ f.full_name|lower }} {{ f.department|lower }}">
+            {% if f.avatar_url %}
+              <img class="prof-friend-card-avatar" src="{{ f.avatar_url }}" alt="{{ f.full_name }}" loading="lazy">
+            {% else %}
+              <div class="prof-friend-card-avatar"><i data-lucide="user-round"></i></div>
+            {% endif %}
+            <div class="prof-friend-card-info">
+              <a href="{% url 'core:profile_user' f.username %}">{{ f.full_name }}</a>
+              <span>{{ f.department }}</span>
+            </div>
+            {% if is_own_profile %}
+              <a class="prof-friend-card-btn" href="{% url 'core:chat' f.id %}">Message</a>
+            {% else %}
+              <a class="prof-friend-card-btn" href="{% url 'core:profile_user' f.username %}">View</a>
+            {% endif %}
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="prof-no-posts" style="border:0">
+        <i data-lucide="users-round"></i>
+        <h3>No friends yet</h3>
+        <p>{% if is_own_profile %}Connect with fellow NACOSites to see them here.{% else %}This user hasn't added any friends yet.{% endif %}</p>
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- ═══════════════ TAB: PHOTOS ═══════════════ -->
+<div class="prof-panel" id="panel-photos">
+  <div class="prof-photos-full-card">
+    <div class="prof-card-head">
+      <h3>Photos <span style="color:#637168;font-size:15px;font-weight:700">({{ user_photos|length }})</span></h3>
+    </div>
+    {% if user_photos %}
+      <div class="prof-photos-full-grid">
+        {% for ph in user_photos %}
+          <div class="prof-photo-tile exp-lightbox-item" data-src="{{ ph.url }}" data-caption="{{ ph.label }}">
+            <img src="{{ ph.url }}" alt="{{ ph.label }}" loading="lazy">
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="prof-no-posts" style="border:0">
+        <i data-lucide="images"></i>
+        <h3>No photos yet</h3>
+        <p>Uploaded profile, cover, post, and story photos will appear here.</p>
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+{% if is_own_profile %}
+<!-- ── CREATE / EDIT POST MODAL ── -->
+<div class="prof-modal-backdrop" id="postModal" style="display:none" role="dialog" aria-modal="true">
+  <div class="prof-modal" style="max-width:540px">
+    <div class="prof-modal-head">
+      <h2 id="postModalTitle">Create post</h2>
+      <button type="button" class="prof-modal-close" id="closePostModal"><i data-lucide="x"></i></button>
+    </div>
+    <div class="prof-modal-body">
+      <div class="post-modal-author">
+        {% with avatar=profile.get_avatar_url %}
+        {% if avatar %}
+          <img class="post-modal-avatar" id="pmAvatar" src="{{ avatar }}" alt="You">
+        {% else %}
+          <div class="post-modal-avatar" id="pmAvatar"><i data-lucide="user-round"></i></div>
+        {% endif %}
+        {% endwith %}
+        <div>
+          <div class="post-modal-name">{{ profile_user.get_full_name|default:profile_user.username }}</div>
+          <select class="post-modal-audience" id="postAudienceSelect" aria-label="Post audience">
+            <option value="public">🌐 Public</option>
+            <option value="friends">👥 Friends</option>
+            <option value="only_me">🔒 Only me</option>
+          </select>
+        </div>
+      </div>
+
+      <textarea class="post-modal-textarea" id="postText" placeholder="What's on your mind, {{ profile_user.first_name|default:profile_user.username }}?"></textarea>
+
+      <div id="feelingChip" style="display:none;margin-bottom:8px">
+        <span style="display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:20px;background:#e8f7ee;color:#087832;font:800 13px 'Nunito Sans',sans-serif">
+          <span id="feelingEmoji"></span><span id="feelingLabel"></span>
+          <button type="button" id="clearFeelingBtn" style="border:0;background:transparent;cursor:pointer;padding:0;color:#087832;line-height:1"><i data-lucide="x"></i></button>
+        </span>
+      </div>
+
+      <!-- Photo Upload / URL Panel -->
+      <div id="postPhotoPanel" style="display:none;margin-top:8px">
+        <div class="prof-upload-zone" id="postDropZone">
+          <input type="file" id="postFileInput" accept="image/*" style="display:none">
+          <div class="prof-upload-inner" id="postUploadInner" style="padding:20px">
+            <i data-lucide="image-plus"></i>
+            <p>Click to choose a photo or drag &amp; drop</p>
+            <small>JPG, PNG, WEBP — max 5 MB</small>
+          </div>
+          <img id="postFilePreview" alt="Preview" style="display:none;width:100%;max-height:220px;object-fit:cover">
+        </div>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <input type="url" id="imageUrlInput" placeholder="Or paste an image URL…" style="flex:1;padding:9px 12px;border:1.5px solid #d4ded4;border-radius:10px;font:700 13px 'Nunito Sans',sans-serif;outline:none">
+          <button type="button" id="previewImgBtn" style="padding:9px 14px;border:0;border-radius:10px;background:#087832;color:#fff;font:800 13px 'Nunito Sans',sans-serif;cursor:pointer">Preview</button>
+        </div>
+      </div>
+
+      <!-- Event Panel -->
+      <div id="postEventPanel" style="display:none;padding:12px;border:1px solid #e2ebe2;border-radius:12px;margin-top:8px">
+        <div class="prof-field" style="margin-bottom:10px">
+          <label>Event name</label>
+          <input type="text" id="postEventTitle" placeholder="e.g. NACOS Study Session">
+        </div>
+        <div class="prof-field-grid">
+          <div class="prof-field" style="margin-bottom:0">
+            <label>Date &amp; time</label>
+            <input type="datetime-local" id="postEventDate">
+          </div>
+          <div class="prof-field" style="margin-bottom:0">
+            <label>Location</label>
+            <input type="text" id="postEventLocation" placeholder="e.g. ICT Centre">
+          </div>
+        </div>
+      </div>
+
+      <!-- Feeling Picker -->
+      <div id="feelingPicker" style="display:none;padding:12px;border:1px solid #e2ebe2;border-radius:12px;margin-top:8px">
+        <p style="margin:0 0 10px;font-size:12px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:#637168">How are you feeling?</p>
+        <div style="display:flex;flex-wrap:wrap;gap:8px">
+          <button type="button" class="feeling-opt" data-emoji="😊" data-label="Happy">😊 Happy</button>
+          <button type="button" class="feeling-opt" data-emoji="🤩" data-label="Excited">🤩 Excited</button>
+          <button type="button" class="feeling-opt" data-emoji="🥳" data-label="Celebrating">🥳 Celebrating</button>
+          <button type="button" class="feeling-opt" data-emoji="😤" data-label="Motivated">😤 Motivated</button>
+          <button type="button" class="feeling-opt" data-emoji="🤔" data-label="Thoughtful">🤔 Thoughtful</button>
+          <button type="button" class="feeling-opt" data-emoji="😎" data-label="Cool">😎 Cool</button>
+          <button type="button" class="feeling-opt" data-emoji="💪" data-label="Productive">💪 Productive</button>
+          <button type="button" class="feeling-opt" data-emoji="🙏" data-label="Grateful">🙏 Grateful</button>
+        </div>
+      </div>
+
+      <div class="post-modal-attach-row" id="postAttachRow">
+        <button type="button" class="post-modal-attach-btn" id="pmPhotoBtn"><i data-lucide="image"></i> Photo</button>
+        <button type="button" class="post-modal-attach-btn" id="pmFeelingBtn"><i data-lucide="smile"></i> Feeling</button>
+        <button type="button" class="post-modal-attach-btn" id="pmEventBtn"><i data-lucide="calendar-days"></i> Event</button>
+      </div>
+    </div>
+    <div class="prof-modal-foot" style="flex-direction:column;padding:14px 20px">
+      <button type="button" class="post-modal-submit" id="submitPostBtn" disabled>Post</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── EDIT PROFILE MODAL ── -->
+<div class="prof-modal-backdrop" id="editProfileModal" style="display:none" role="dialog" aria-modal="true">
+  <div class="prof-modal">
+    <div class="prof-modal-head">
+      <h2>Edit profile</h2>
+      <button type="button" class="prof-modal-close" id="closeEditModal"><i data-lucide="x"></i></button>
+    </div>
+    <div class="prof-modal-body">
+      <div class="prof-field-grid">
+        <div class="prof-field"><label>First name</label><input type="text" id="epFirstName" value="{{ profile_user.first_name }}" placeholder="First name"></div>
+        <div class="prof-field"><label>Last name</label><input type="text" id="epLastName" value="{{ profile_user.last_name }}" placeholder="Last name"></div>
+      </div>
+      <div class="prof-field-grid">
+        <div class="prof-field"><label>Middle name</label><input type="text" id="epMiddleName" value="{{ profile.middle_name }}" placeholder="Middle name (optional)"></div>
+        <div class="prof-field">
+          <label>Department</label>
+          <select id="epDepartment">
+            {% for val, label in departments %}
+              <option value="{{ val }}" {% if profile.department == val %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="prof-field"><label>Email</label><input type="email" id="epEmail" value="{{ profile_user.email }}" placeholder="you@example.com"></div>
+      <div class="prof-field" style="margin-bottom:0">
+        <label>Bio</label>
+        <textarea id="epBio" maxlength="300" placeholder="Tell people about yourself…">{{ profile.bio }}</textarea>
+        <span class="prof-field-hint">Max 300 characters</span>
+      </div>
+    </div>
+    <div class="prof-modal-foot">
+      <button type="button" class="prof-modal-cancel" id="cancelEditBtn">Cancel</button>
+      <button type="button" class="prof-modal-save" id="saveProfileBtn">Save changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── AVATAR MODAL ── -->
+<div class="prof-modal-backdrop" id="avatarModal" style="display:none" role="dialog" aria-modal="true">
+  <div class="prof-modal" style="max-width:440px">
+    <div class="prof-modal-head">
+      <h2>Update profile picture</h2>
+      <button type="button" class="prof-modal-close" id="closeAvatarModal"><i data-lucide="x"></i></button>
+    </div>
+    <div class="prof-modal-body">
+      <div class="prof-upload-zone" id="avatarDropZone">
+        <input type="file" id="avatarFileInput" accept="image/*" style="display:none">
+        <div class="prof-upload-inner" id="avatarUploadInner">
+          <i data-lucide="upload-cloud"></i>
+          <p>Click to choose a photo or drag &amp; drop</p>
+          <small>JPG, PNG, WEBP — max 5 MB</small>
+        </div>
+        <img id="avatarFilePreview" alt="Preview" style="display:none;width:100%;height:190px;object-fit:cover">
+      </div>
+      <details style="margin-top:14px">
+        <summary style="font-size:12px;font-weight:800;color:#637168;cursor:pointer;user-select:none">Or paste an image URL instead</summary>
+        <div class="prof-field" style="margin-top:10px;margin-bottom:0">
+          <input type="url" id="avatarUrlInput" placeholder="https://example.com/photo.jpg">
+          <img id="avatarUrlPreview" class="prof-url-preview" alt="Preview" style="display:none">
+        </div>
+      </details>
+    </div>
+    <div class="prof-modal-foot">
+      <button type="button" class="prof-btn-danger" id="removeAvatarBtn" style="margin-right:auto;{% if not profile.get_avatar_url %}display:none{% endif %}"><i data-lucide="trash-2"></i> Remove</button>
+      <button type="button" class="prof-modal-cancel" id="cancelAvatarBtn">Cancel</button>
+      <button type="button" class="prof-modal-save" id="saveAvatarBtn">Save photo</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── COVER MODAL ── -->
+<div class="prof-modal-backdrop" id="coverModal" style="display:none" role="dialog" aria-modal="true">
+  <div class="prof-modal" style="max-width:460px">
+    <div class="prof-modal-head">
+      <h2>Update cover photo</h2>
+      <button type="button" class="prof-modal-close" id="closeCoverModal"><i data-lucide="x"></i></button>
+    </div>
+    <div class="prof-modal-body">
+      <div class="prof-upload-zone" id="coverDropZone">
+        <input type="file" id="coverFileInput" accept="image/*" style="display:none">
+        <div class="prof-upload-inner" id="coverUploadInner">
+          <i data-lucide="upload-cloud"></i>
+          <p>Click to choose a photo or drag &amp; drop</p>
+          <small>Recommended: 1200 × 450 px or wider — max 5 MB</small>
+        </div>
+        <img id="coverFilePreview" alt="Preview" style="display:none;width:100%;height:150px;object-fit:cover">
+      </div>
+      <details style="margin-top:14px">
+        <summary style="font-size:12px;font-weight:800;color:#637168;cursor:pointer;user-select:none">Or paste an image URL instead</summary>
+        <div class="prof-field" style="margin-top:10px;margin-bottom:0">
+          <input type="url" id="coverUrlInput" placeholder="https://example.com/cover.jpg">
+          <img id="coverUrlPreview" class="prof-url-preview" alt="Preview" style="display:none">
+        </div>
+      </details>
+    </div>
+    <div class="prof-modal-foot">
+      <button type="button" class="prof-btn-danger" id="removeCoverBtn" style="margin-right:auto;{% if not profile.get_cover_url %}display:none{% endif %}"><i data-lucide="trash-2"></i> Remove</button>
+      <button type="button" class="prof-modal-cancel" id="cancelCoverBtn">Cancel</button>
+      <button type="button" class="prof-modal-save" id="saveCoverBtn">Save cover</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── ADD TO STORY MODAL ── -->
+<div class="prof-modal-backdrop" id="storyModal" style="display:none" role="dialog" aria-modal="true">
+  <div class="prof-modal" style="max-width:440px">
+    <div class="prof-modal-head">
+      <h2>Add to your story</h2>
+      <button type="button" class="prof-modal-close" id="closeStoryModal"><i data-lucide="x"></i></button>
+    </div>
+    <div class="prof-modal-body">
+      <div class="prof-upload-zone" id="storyDropZone">
+        <input type="file" id="storyFileInput" accept="image/*" style="display:none">
+        <div class="prof-upload-inner" id="storyUploadInner">
+          <i data-lucide="image-plus"></i>
+          <p>Click to choose a photo for your story</p>
+          <small>JPG, PNG, WEBP — max 5 MB · visible for 24 hours</small>
+        </div>
+        <img id="storyFilePreview" alt="Preview" style="display:none;width:100%;height:220px;object-fit:cover">
+      </div>
+      <div class="prof-field" style="margin-top:14px;margin-bottom:0">
+        <label>Caption <span style="font-weight:600;color:#8fa898">(optional)</span></label>
+        <input type="text" id="storyCaptionInput" placeholder="Say something about this…" maxlength="200">
+      </div>
+      <div id="storyUploadProgress" style="display:none;margin-top:10px">
+        <div style="height:4px;border-radius:4px;background:#e2ebe2;overflow:hidden">
+          <div id="storyProgressBar" style="height:100%;width:0%;background:linear-gradient(90deg,#05701e,#76dc3c);transition:width .3s ease"></div>
+        </div>
+        <p style="margin:6px 0 0;font-size:12px;font-weight:800;color:#637168" id="storyProgressText">Uploading…</p>
+      </div>
+    </div>
+    <div class="prof-modal-foot">
+      <button type="button" class="prof-modal-cancel" id="cancelStoryBtn">Cancel</button>
+      <button type="button" class="prof-modal-save" id="saveStoryBtn" disabled>Share to story</button>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- ── PHOTO LIGHTBOX MODAL ── -->
+<div class="prof-lightbox" id="photoLightbox" role="dialog" aria-modal="true">
+  <button type="button" class="prof-lightbox-close" id="lightboxClose" aria-label="Close"><i data-lucide="x"></i></button>
+  <img id="lightboxImg" src="" alt="">
+  <div class="prof-lightbox-caption" id="lightboxCaption" style="display:none"></div>
+</div>
+
+<!-- ── PROFILE STORY VIEWER MODAL ── -->
+<div id="profStoryViewer" style="display:none;position:fixed;inset:0;z-index:600;background:rgba(0,0,0,.92);align-items:center;justify-content:center" role="dialog" aria-modal="true">
+  <div id="psvProgressRow" style="position:absolute;top:16px;left:50%;transform:translateX(-50%);display:flex;gap:4px;width:min(400px,90vw);z-index:2"></div>
+  <div style="position:absolute;top:40px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;width:min(400px,90vw);z-index:2">
+    <img id="psvAvatar" src="" alt="" style="width:38px;height:38px;border-radius:50%;object-fit:cover;border:2px solid #fff;background:#1a3d2a">
+    <div>
+      <div id="psvName" style="color:#fff;font-size:14px;font-weight:900;line-height:1.1"></div>
+      <div id="psvTime" style="color:rgba(255,255,255,.7);font-size:12px;font-weight:700"></div>
+    </div>
+    <button type="button" id="psvClose" style="margin-left:auto;display:grid;place-items:center;width:34px;height:34px;border:0;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;cursor:pointer"><i data-lucide="x"></i></button>
+  </div>
+  <img id="psvImage" src="" alt="" style="max-width:min(420px,92vw);max-height:80vh;border-radius:16px;object-fit:contain;position:relative;z-index:1">
+  <div id="psvCaption" style="position:absolute;bottom:42px;left:50%;transform:translateX(-50%);width:min(400px,90vw);z-index:2;text-align:center;padding:10px 16px;border-radius:12px;background:rgba(0,0,0,.55);color:#fff;font-size:15px;font-weight:700;display:none"></div>
+  <button type="button" id="psvPrev" style="position:absolute;left:max(8px,calc(50% - 230px));top:50%;transform:translateY(-50%);z-index:2;display:grid;place-items:center;width:40px;height:40px;border:0;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;cursor:pointer"><i data-lucide="chevron-left"></i></button>
+  <button type="button" id="psvNext" style="position:absolute;right:max(8px,calc(50% - 230px));top:50%;transform:translateY(-50%);z-index:2;display:grid;place-items:center;width:40px;height:40px;border:0;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;cursor:pointer"><i data-lucide="chevron-right"></i></button>
+</div>
+
+<script id="profPostsData" type="application/json">{{ posts_json|safe }}</script>
+<script id="profStoriesData" type="application/json">{{ user_stories_json|safe }}</script>
+
+<script>
+(()=>{
+  const refreshIcons = () => window.lucide?.createIcons({attrs:{'stroke-width':2.5,width:null,height:null}});
+  refreshIcons();
+
+  const $    = id => document.getElementById(id);
+  const show = el => { if(el) el.style.display=''; };
+  const hide = el => { if(el) el.style.display='none'; };
+  const CS   = el => el ? getComputedStyle(el).display !== 'none' : false;
+
+  const esc = s => String(s ?? '')
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
+  const getCSRF = () => {
+    const m = document.cookie.match(/(?:^|; )csrftoken=([^;]*)/);
+    if (m) return decodeURIComponent(m[1]);
+    return document.querySelector('input[name="csrfmiddlewaretoken"]')?.value || '';
+  };
+
+  const UPDATE_URL      = "{% url 'core:update_profile' %}";
+  const CREATE_POST_URL = "{% url 'core:create_post' %}";
+  const STORY_URL       = "{% url 'core:upload_story' %}";
+
+  let avatarUrl   = "{{ profile.get_avatar_url|escapejs }}";
+  let profileName = "{{ profile_user.get_full_name|default:profile_user.username|escapejs }}";
+  let postsData   = [];
+  try { postsData = JSON.parse($('profPostsData')?.textContent || '[]'); } catch(_) { postsData = []; }
+  let storyGroup  = null;
+  try { storyGroup = JSON.parse($('profStoriesData')?.textContent || 'null'); } catch(_) { storyGroup = null; }
+
+  let activePostFilter = 'all';
+
+  function openModal(el)  { if(el){ el.style.display=''; document.body.style.overflow='hidden'; refreshIcons(); } }
+  function closeModal(el) { if(el){ el.style.display='none'; document.body.style.overflow=''; } }
+
+  document.querySelectorAll('.prof-modal-backdrop').forEach(bd => {
+    bd.addEventListener('click', e => { if(e.target===bd) closeModal(bd); });
+  });
+  document.addEventListener('keydown', e => {
+    if(e.key==='Escape') {
+      document.querySelectorAll('.prof-modal-backdrop').forEach(closeModal);
+      closeLightbox();
+      closeStoryViewer();
+    }
+  });
+
+  async function parseJsonSafe(r) {
+    try {
+      const data = await r.json();
+      if (!r.ok && !data.error) data.error = `Request failed (${r.status})`;
+      return data;
+    } catch (_) {
+      return { ok: false, error: `Server error (${r.status})` };
+    }
+  }
+
+  async function apiPost(url, data) {
+    try {
+      const r = await fetch(url, {
+        method:'POST',
+        headers:{'Content-Type':'application/json','X-CSRFToken':getCSRF(),'X-Requested-With':'XMLHttpRequest'},
+        body: JSON.stringify(data)
+      });
+      return await parseJsonSafe(r);
+    } catch (_) {
+      return { ok: false, error: 'Network error. Please try again.' };
+    }
+  }
+
+  async function uploadForm(url, formData) {
+    try {
+      const r = await fetch(url, {
+        method:'POST',
+        headers:{'X-CSRFToken':getCSRF(),'X-Requested-With':'XMLHttpRequest'},
+        body: formData
+      });
+      return await parseJsonSafe(r);
+    } catch (_) {
+      return { ok: false, error: 'Network error while uploading. Please try again.' };
+    }
+  }
+
+  /* ── Drop zone helper ─────────────────────────────── */
+  function initDropZone(zoneId, inputId, previewId, innerHideId, onFile) {
+    const zone    = $(zoneId);
+    const input   = $(inputId);
+    const preview = $(previewId);
+    const inner   = $(innerHideId);
+    let selectedFile = null;
+    if(!zone||!input) return { getFile: () => null, reset: () => {} };
+
+    zone.addEventListener('click', e => { if (e.target !== input) input.click(); });
+    input.addEventListener('click', e => e.stopPropagation());
+    input.addEventListener('change', () => {
+      if(input.files && input.files[0]) handleFile(input.files[0]);
+    });
+
+    zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag-over'); });
+    zone.addEventListener('dragleave', ()=> zone.classList.remove('drag-over'));
+    zone.addEventListener('drop', e => {
+      e.preventDefault(); zone.classList.remove('drag-over');
+      const f = e.dataTransfer?.files?.[0];
+      if(f && f.type.startsWith('image/')) {
+        try { input.files = e.dataTransfer.files; } catch(_) {}
+        handleFile(f);
+      }
+    });
+
+    function handleFile(f) {
+      if(f.size > 5*1024*1024){ alert('File is too large. Max 5 MB.'); return; }
+      selectedFile = f;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        if (preview) { preview.src = ev.target.result; show(preview); }
+        hide(inner);
+        zone.style.cursor = 'default';
+      };
+      reader.readAsDataURL(f);
+      if(onFile) onFile(f);
+    }
+
+    return {
+      getFile: () => (input.files && input.files[0]) || selectedFile,
+      reset: () => {
+        selectedFile = null;
+        input.value = '';
+        if (preview) { preview.src = ''; hide(preview); }
+        show(inner);
+        zone.style.cursor = 'pointer';
+      }
+    };
+  }
+
+  /* ── Top Tabs (Desktop + Mobile) ── */
+  function switchTab(tabName) {
+    document.querySelectorAll('.prof-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tabName));
+    document.querySelectorAll('.prof-panel').forEach(p => p.classList.toggle('active', p.id === `panel-${tabName}`));
+    refreshIcons();
+  }
+  document.querySelectorAll('.prof-tab').forEach(tab => {
+    tab.addEventListener('click', () => switchTab(tab.dataset.tab));
+  });
+  document.querySelectorAll('[data-switch-tab]').forEach(btn => {
+    btn.addEventListener('click', () => switchTab(btn.dataset.switchTab));
+  });
+
+  /* About sub-tabs */
+  document.querySelectorAll('.prof-about-nav-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.prof-about-nav-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.prof-about-section').forEach(s => s.classList.remove('active'));
+      btn.classList.add('active');
+      $(`about-sec-${btn.dataset.aboutSec}`)?.classList.add('active');
+    });
+  });
+
+  /* Friends tab search */
+  $('profFriendsSearch')?.addEventListener('input', function() {
+    const q = this.value.trim().toLowerCase();
+    document.querySelectorAll('#profFriendsList .prof-friend-card').forEach(card => {
+      const hay = card.dataset.friendName || '';
+      card.style.display = (!q || hay.includes(q)) ? '' : 'none';
+    });
+  });
+
+  /* ── Lightbox ── */
+  const lightbox = $('photoLightbox');
+  const lbImg = $('lightboxImg');
+  const lbCap = $('lightboxCaption');
+  function openLightbox(src, caption='') {
+    if (!lightbox || !src) return;
+    lbImg.src = src;
+    if (caption) { lbCap.textContent = caption; lbCap.style.display = ''; }
+    else { lbCap.style.display = 'none'; }
+    lightbox.style.display = 'flex';
+    document.body.style.overflow = 'hidden';
+    refreshIcons();
+  }
+  function closeLightbox() {
+    if (!lightbox) return;
+    lightbox.style.display = 'none';
+    document.body.style.overflow = '';
+  }
+  $('lightboxClose')?.addEventListener('click', closeLightbox);
+  lightbox?.addEventListener('click', e => { if (e.target === lightbox) closeLightbox(); });
+  document.querySelectorAll('.exp-lightbox-item').forEach(el => {
+    el.addEventListener('click', () => openLightbox(el.dataset.src, el.dataset.caption));
+  });
+  $('profCoverImg')?.addEventListener('click', () => openLightbox($('profCoverImg').src, `${profileName}'s cover photo`));
+
+  /* ── Profile Story Viewer ── */
+  const psv = $('profStoryViewer');
+  let psvIdx = 0, psvTimer = null;
+  function openStoryViewer() {
+    if (!storyGroup || !storyGroup.stories || !storyGroup.stories.length || !psv) return;
+    psvIdx = 0;
+    renderProfileStory();
+    psv.style.display = 'flex';
+    document.body.style.overflow = 'hidden';
+    refreshIcons();
+  }
+  function closeStoryViewer() {
+    if (!psv) return;
+    psv.style.display = 'none';
+    document.body.style.overflow = '';
+    clearTimeout(psvTimer);
+  }
+  function renderProfileStory() {
+    clearTimeout(psvTimer);
+    if (!storyGroup || psvIdx < 0 || psvIdx >= storyGroup.stories.length) return closeStoryViewer();
+    const s = storyGroup.stories[psvIdx];
+    $('psvImage').src = s.image_url;
+    $('psvName').textContent = storyGroup.author_name;
+    $('psvTime').textContent = s.created_at;
+    $('psvAvatar').src = avatarUrl || s.image_url;
+    if (s.caption) { $('psvCaption').textContent = s.caption; $('psvCaption').style.display = 'block'; }
+    else { $('psvCaption').style.display = 'none'; }
+
+    const row = $('psvProgressRow');
+    row.innerHTML = '';
+    storyGroup.stories.forEach((_, i) => {
+      const b = document.createElement('div');
+      b.style.cssText = `flex:1;height:3px;border-radius:3px;background:${i < psvIdx ? '#fff' : 'rgba(255,255,255,.35)'};overflow:hidden`;
+      if (i === psvIdx) {
+        const fill = document.createElement('div');
+        fill.style.cssText = 'height:100%;width:0%;background:#fff;transition:width 5s linear';
+        b.appendChild(fill);
+        requestAnimationFrame(()=>requestAnimationFrame(()=>{ fill.style.width='100%'; }));
+      }
+      row.appendChild(b);
+    });
+    psvTimer = setTimeout(() => { psvIdx += 1; renderProfileStory(); }, 5000);
+  }
+  $('psvClose')?.addEventListener('click', closeStoryViewer);
+  $('psvPrev')?.addEventListener('click', () => { psvIdx = Math.max(0, psvIdx - 1); renderProfileStory(); });
+  $('psvNext')?.addEventListener('click', () => { psvIdx += 1; renderProfileStory(); });
+  psv?.addEventListener('click', e => { if (e.target === psv) closeStoryViewer(); });
+  $('viewOwnStoryBtn')?.addEventListener('click', openStoryViewer);
+  $('profAvatarRing')?.addEventListener('click', () => {
+    if (storyGroup && storyGroup.stories && storyGroup.stories.length) openStoryViewer();
+    else if (avatarUrl) openLightbox(avatarUrl, `${profileName}'s profile picture`);
+  });
+
+  /* ── Render Real Posts Feed (shared Home card design) ── */
+  const feed = $('profPostsFeed');
+
+  function updatePostCountBadge() {
+    const badge = $('profPostCountBadge');
+    if (badge) badge.textContent = String(postsData.length);
+  }
+
+  function renderFeed() {
+    if (!feed || !window.NacosPosts) return;
+    const filtered = activePostFilter === 'photos'
+      ? postsData.filter(p => !!p.image_url)
+      : postsData;
+
+    const isPhotos = activePostFilter === 'photos';
+    window.NacosPosts.mountFeed(feed, filtered, {
+      emptyIcon: isPhotos ? 'image' : 'sparkles',
+      emptyTitle: isPhotos ? 'No photo posts yet' : 'No posts yet',
+      emptyDesc: isPhotos
+        ? 'Photo posts shared on this profile will appear here.'
+        : ({% if is_own_profile %}'Share your first update, photo, or campus announcement with fellow NACOSites.'{% else %}'This NACOSite hasn’t shared any posts yet.'{% endif %}),
+      emptyActionLabel: {% if is_own_profile %}(isPhotos ? 'Share a photo' : 'Create your first post'){% else %}''{% endif %},
+      onEmptyAction: {% if is_own_profile %}(() => openPostModal(isPhotos ? 'photo' : 'text')){% else %}null{% endif %},
+      onImageClick: (src, caption) => openLightbox(src, caption),
+      onEdit: (postObj) => { if (typeof openEditPostModal === 'function') openEditPostModal(postObj); },
+      onDelete: (deletedId) => {
+        postsData = postsData.filter(x => String(x.id) !== String(deletedId));
+        updatePostCountBadge();
+      },
+    });
+    updatePostCountBadge();
+  }
+
+  renderFeed();
+
+  /* Feed filter pills */
+  document.querySelectorAll('.prof-feed-filter').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.prof-feed-filter').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      activePostFilter = btn.dataset.postFilter;
+      renderFeed();
+    });
+  });
+
+  /* ── Visiting another user's profile: friend actions ── */
+  $('addFriendUserBtn')?.addEventListener('click', async function() {
+    this.disabled = true;
+    const res = await apiPost(`/friends/send/${this.dataset.userId}/`, {});
+    if (res.status === 'pending' || res.status === 'accepted') {
+      location.reload();
+    } else {
+      alert(res.error || 'Could not send request.');
+      this.disabled = false;
+    }
+  });
+  $('acceptFriendBtn')?.addEventListener('click', async function() {
+    this.disabled = true;
+    const res = await apiPost(`/friends/accept/${this.dataset.reqId}/`, {});
+    if (res.status === 'accepted') location.reload();
+    else this.disabled = false;
+  });
+  $('rejectFriendBtn')?.addEventListener('click', async function() {
+    this.disabled = true;
+    const res = await apiPost(`/friends/reject/${this.dataset.reqId}/`, {});
+    if (res.status === 'rejected') location.reload();
+    else this.disabled = false;
+  });
+  $('unfriendUserBtn')?.addEventListener('click', async function() {
+    if (!confirm('Remove this friend?')) return;
+    this.disabled = true;
+    const res = await apiPost(`/friends/remove/${this.dataset.userId}/`, {});
+    if (res.status === 'removed') location.reload();
+    else this.disabled = false;
+  });
+
+  {% if is_own_profile %}
+  /* ── Inline Bio Editor (Intro card) ── */
+  const inlineBioEditor = $('inlineBioEditor');
+  const openInlineBioBtn = $('openInlineBioBtn');
+  openInlineBioBtn?.addEventListener('click', () => {
+    show(inlineBioEditor);
+    hide(openInlineBioBtn);
+    $('inlineBioInput')?.focus();
+  });
+  $('cancelInlineBioBtn')?.addEventListener('click', () => {
+    hide(inlineBioEditor);
+    show(openInlineBioBtn);
+  });
+  $('saveInlineBioBtn')?.addEventListener('click', async () => {
+    const btn = $('saveInlineBioBtn');
+    const bioVal = ($('inlineBioInput')?.value || '').trim();
+    btn.disabled = true; btn.textContent = 'Saving…';
+    const res = await apiPost(UPDATE_URL, { bio: bioVal });
+    btn.disabled = false; btn.textContent = 'Save';
+    if (res.ok) {
+      const bioEl = $('profBio');
+      if (bioEl) {
+        bioEl.textContent = res.bio || 'Add a short bio to tell people about yourself…';
+        bioEl.classList.toggle('empty', !res.bio);
+      }
+      if ($('epBio')) $('epBio').value = res.bio || '';
+      if ($('aboutBioText')) $('aboutBioText').textContent = res.bio || 'No bio added yet';
+      openInlineBioBtn.textContent = res.bio ? 'Edit bio' : 'Add bio';
+      hide(inlineBioEditor);
+      show(openInlineBioBtn);
+    } else {
+      alert(res.error || 'Could not update bio.');
+    }
+  });
+
+  /* ── Post Modal (Create + Edit) ── */
+  const postModal       = $('postModal');
+  const postText        = $('postText');
+  const submitBtn       = $('submitPostBtn');
+  const postPhotoPanel  = $('postPhotoPanel');
+  const postEventPanel  = $('postEventPanel');
+  const feelingPicker   = $('feelingPicker');
+  const feelingChip     = $('feelingChip');
+  const postDropZone    = initDropZone('postDropZone','postFileInput','postFilePreview','postUploadInner', () => updateSubmitState());
+
+  let chosenFeeling = null;
+  let editingPostId = null;
+
+  function updateSubmitState() {
+    const hasText  = !!postText.value.trim();
+    const hasFile  = !!postDropZone.getFile();
+    const hasUrl   = !!$('imageUrlInput').value.trim();
+    const hasEvent = !!$('postEventTitle').value.trim();
+    submitBtn.disabled = !(hasText || hasFile || hasUrl || hasEvent);
+  }
+
+  function resetPostModal() {
+    editingPostId = null;
+    $('postModalTitle').textContent = 'Create post';
+    submitBtn.textContent = 'Post';
+    postText.value = '';
+    $('imageUrlInput').value = '';
+    $('postEventTitle').value = '';
+    $('postEventDate').value = '';
+    $('postEventLocation').value = '';
+    $('postAudienceSelect').value = 'public';
+    chosenFeeling = null;
+    postDropZone.reset();
+    [postPhotoPanel, postEventPanel, feelingPicker, feelingChip].forEach(hide);
+    show($('postAttachRow'));
+    document.querySelectorAll('.post-modal-attach-btn').forEach(b => b.classList.remove('active'));
+    updateSubmitState();
+  }
+
+  function openPostModal(mode='text') {
+    resetPostModal();
+    openModal(postModal);
+    if (mode === 'photo') {
+      show(postPhotoPanel); $('pmPhotoBtn').classList.add('active');
+    } else if (mode === 'feeling') {
+      show(feelingPicker); $('pmFeelingBtn').classList.add('active');
+    } else if (mode === 'event') {
+      show(postEventPanel); $('pmEventBtn').classList.add('active');
+    } else {
+      postText.focus();
+    }
+  }
+
+  function openEditPostModal(postObj) {
+    resetPostModal();
+    editingPostId = postObj.id;
+    $('postModalTitle').textContent = 'Edit post';
+    submitBtn.textContent = 'Save changes';
+    postText.value = postObj.content || '';
+    $('postAudienceSelect').value = postObj.audience || 'public';
+    hide($('postAttachRow'));
+    updateSubmitState();
+    openModal(postModal);
+    postText.focus();
+  }
+
+  $('openPostModalBtn')?.addEventListener('click', () => openPostModal('text'));
+  $('compPhotoBtn')?.addEventListener('click', () => openPostModal('photo'));
+  $('compFeelingBtn')?.addEventListener('click', () => openPostModal('feeling'));
+  $('compEventBtn')?.addEventListener('click', () => openPostModal('event'));
+  $('closePostModal')?.addEventListener('click', () => closeModal(postModal));
+
+  postText?.addEventListener('input', updateSubmitState);
+  $('imageUrlInput')?.addEventListener('input', updateSubmitState);
+  $('postEventTitle')?.addEventListener('input', updateSubmitState);
+
+  $('pmPhotoBtn')?.addEventListener('click', () => {
+    CS(postPhotoPanel) ? hide(postPhotoPanel) : show(postPhotoPanel);
+    $('pmPhotoBtn').classList.toggle('active', CS(postPhotoPanel));
+  });
+  $('pmFeelingBtn')?.addEventListener('click', () => {
+    CS(feelingPicker) ? hide(feelingPicker) : show(feelingPicker);
+    $('pmFeelingBtn').classList.toggle('active', CS(feelingPicker));
+  });
+  $('pmEventBtn')?.addEventListener('click', () => {
+    CS(postEventPanel) ? hide(postEventPanel) : show(postEventPanel);
+    $('pmEventBtn').classList.toggle('active', CS(postEventPanel));
+  });
+
+  $('previewImgBtn')?.addEventListener('click', () => {
+    const url = $('imageUrlInput').value.trim();
+    if (url) {
+      $('postFilePreview').src = url;
+      show($('postFilePreview'));
+      hide($('postUploadInner'));
+      updateSubmitState();
+    }
+  });
+
+  $('clearFeelingBtn')?.addEventListener('click', () => {
+    chosenFeeling = null;
+    hide(feelingChip);
+  });
+
+  document.querySelectorAll('.feeling-opt').forEach(btn => {
+    btn.style.cssText = 'padding:7px 13px;border:1.5px solid #d4ded4;border-radius:20px;background:#fff;font:800 13px "Nunito Sans",sans-serif;cursor:pointer;transition:all .15s';
+    btn.addEventListener('click', () => {
+      chosenFeeling = btn;
+      $('feelingEmoji').textContent = btn.dataset.emoji + ' ';
+      $('feelingLabel').textContent = btn.dataset.label;
+      show(feelingChip);
+      hide(feelingPicker);
+      $('pmFeelingBtn').classList.remove('active');
+      refreshIcons();
+    });
+  });
+
+  submitBtn?.addEventListener('click', async () => {
+    submitBtn.disabled = true;
+    const origLabel = submitBtn.textContent;
+    submitBtn.textContent = editingPostId ? 'Saving…' : 'Posting…';
+
+    if (editingPostId) {
+      const res = await apiPost(`/posts/${editingPostId}/edit/`, {
+        content: postText.value.trim(),
+        audience: $('postAudienceSelect').value,
+      });
+      submitBtn.textContent = origLabel;
+      if (res.ok && res.post) {
+        const idx = postsData.findIndex(x => x.id === editingPostId);
+        if (idx >= 0) postsData[idx] = res.post;
+        renderFeed();
+        closeModal(postModal);
+      } else {
+        alert(res.error || 'Could not update post.');
+        updateSubmitState();
+      }
+      return;
+    }
+
+    const fd = new FormData();
+    fd.append('content', postText.value.trim());
+    fd.append('audience', $('postAudienceSelect').value);
+    const file = postDropZone.getFile();
+    if (file) {
+      fd.append('image', file);
+      fd.append('post_type', 'photo');
+    } else if ($('imageUrlInput').value.trim()) {
+      fd.append('image_url', $('imageUrlInput').value.trim());
+      fd.append('post_type', 'photo');
+    }
+    if (chosenFeeling) {
+      fd.append('feeling_emoji', chosenFeeling.dataset.emoji);
+      fd.append('feeling_label', chosenFeeling.dataset.label);
+      if (!file && !$('imageUrlInput').value.trim()) fd.append('post_type', 'feeling');
+    }
+    const evTitle = $('postEventTitle').value.trim();
+    if (evTitle) {
+      fd.append('event_title', evTitle);
+      if ($('postEventDate').value) fd.append('event_date', $('postEventDate').value);
+      if ($('postEventLocation').value.trim()) fd.append('event_location', $('postEventLocation').value.trim());
+      fd.append('post_type', 'event');
+    }
+
+    const res = await uploadForm(CREATE_POST_URL, fd);
+    submitBtn.textContent = origLabel;
+    if (res.ok && res.post) {
+      postsData.unshift(res.post);
+      renderFeed();
+      closeModal(postModal);
+      resetPostModal();
+    } else {
+      alert(res.error || 'Could not create post.');
+      updateSubmitState();
+    }
+  });
+
+  /* ── Edit Profile Modal ── */
+  const openEditProfile = () => openModal($('editProfileModal'));
+  $('openEditProfileBtn')?.addEventListener('click', openEditProfile);
+  $('openEditDetailsBtn')?.addEventListener('click', openEditProfile);
+  $('closeEditModal')?.addEventListener('click', () => closeModal($('editProfileModal')));
+  $('cancelEditBtn')?.addEventListener('click', () => closeModal($('editProfileModal')));
+
+  $('saveProfileBtn')?.addEventListener('click', async () => {
+    const btn = $('saveProfileBtn');
+    btn.disabled = true; btn.textContent = 'Saving…';
+    const res = await apiPost(UPDATE_URL, {
+      first_name:  $('epFirstName').value.trim(),
+      last_name:   $('epLastName').value.trim(),
+      middle_name: $('epMiddleName').value.trim(),
+      department:  $('epDepartment').value,
+      email:       $('epEmail').value.trim(),
+      bio:         $('epBio').value.trim(),
+    });
+    btn.disabled = false; btn.textContent = 'Save changes';
+    if (res.ok) {
+      profileName = res.full_name;
+      $('profName').textContent = res.full_name;
+      if ($('profDeptBadge')) {
+        $('profDeptBadge').innerHTML = `<i data-lucide="graduation-cap"></i> ${esc(res.department_display)}`;
+      }
+      if ($('introDeptText')) $('introDeptText').innerHTML = `Studies <strong>${esc(res.department_display)}</strong>`;
+      if ($('aboutDeptText')) $('aboutDeptText').textContent = res.department_display;
+      if ($('introEmailText') && res.email) $('introEmailText').textContent = res.email;
+      if ($('aboutEmailText')) $('aboutEmailText').textContent = res.email || 'Not provided';
+      const bioEl = $('profBio');
+      if (bioEl) {
+        bioEl.textContent = res.bio || 'Add a short bio to tell people about yourself…';
+        bioEl.classList.toggle('empty', !res.bio);
+      }
+      if ($('inlineBioInput')) $('inlineBioInput').value = res.bio || '';
+      if ($('aboutBioText')) $('aboutBioText').textContent = res.bio || 'No bio added yet';
+      if (openInlineBioBtn) openInlineBioBtn.textContent = res.bio ? 'Edit bio' : 'Add bio';
+      refreshIcons();
+      closeModal($('editProfileModal'));
+    } else {
+      alert(res.error || 'Save failed. Please try again.');
+    }
+  });
+
+  /* ── Avatar Modal ── */
+  $('editAvatarBtn')?.addEventListener('click', () => openModal($('avatarModal')));
+  $('closeAvatarModal')?.addEventListener('click', () => closeModal($('avatarModal')));
+  $('cancelAvatarBtn')?.addEventListener('click', () => closeModal($('avatarModal')));
+  const avatarZone = initDropZone('avatarDropZone','avatarFileInput','avatarFilePreview','avatarUploadInner', null);
+
+  $('avatarUrlInput')?.addEventListener('input', () => {
+    const v = $('avatarUrlInput').value.trim();
+    const p = $('avatarUrlPreview'); p.src = v; p.style.display = v ? '' : 'none';
+  });
+
+  function applyAvatarUrl(newUrl) {
+    avatarUrl = newUrl;
+    ['profAvatarEl','composerAvatar','pmAvatar'].forEach(id => {
+      const el = $(id); if (!el) return;
+      if (newUrl) {
+        if (el.tagName === 'IMG') { el.src = newUrl; }
+        else {
+          const img = document.createElement('img');
+          img.id = id; img.alt = profileName; img.src = newUrl;
+          img.className = id === 'profAvatarEl' ? 'prof-avatar' : (id === 'composerAvatar' ? 'prof-composer-avatar' : 'post-modal-avatar');
+          el.replaceWith(img);
+        }
+      } else {
+        const div = document.createElement('div');
+        div.id = id;
+        div.className = id === 'profAvatarEl' ? 'prof-avatar' : (id === 'composerAvatar' ? 'prof-composer-avatar' : 'post-modal-avatar');
+        div.innerHTML = '<i data-lucide="user-round"></i>';
+        el.replaceWith(div);
+      }
+    });
+    if ($('removeAvatarBtn')) $('removeAvatarBtn').style.display = newUrl ? '' : 'none';
+    if (typeof window.updateHeaderAvatar === 'function') window.updateHeaderAvatar(newUrl);
+    renderFeed();
+    refreshIcons();
+  }
+
+  $('saveAvatarBtn')?.addEventListener('click', async () => {
+    const btn = $('saveAvatarBtn');
+    btn.disabled = true; btn.textContent = 'Saving…';
+    let res;
+    const file = avatarZone.getFile();
+    if (file) {
+      const fd = new FormData();
+      fd.append('avatar', file);
+      res = await uploadForm(UPDATE_URL, fd);
+    } else {
+      const url = $('avatarUrlInput').value.trim();
+      if (!url) { alert('Choose a photo or paste a URL first.'); btn.disabled = false; btn.textContent = 'Save photo'; return; }
+      res = await apiPost(UPDATE_URL, { avatar_url: url });
+    }
+    btn.disabled = false; btn.textContent = 'Save photo';
+    if (res.ok) {
+      applyAvatarUrl(res.avatar_url);
+      avatarZone.reset();
+      $('avatarUrlInput').value = '';
+      hide($('avatarUrlPreview'));
+      closeModal($('avatarModal'));
+    } else {
+      alert(res.error || 'Could not save photo.');
+    }
+  });
+
+  $('removeAvatarBtn')?.addEventListener('click', async () => {
+    if (!confirm('Remove your profile picture?')) return;
+    const res = await apiPost(UPDATE_URL, { remove_avatar: true });
+    if (res.ok) {
+      applyAvatarUrl('');
+      closeModal($('avatarModal'));
+    }
+  });
+
+  /* ── Cover Modal ── */
+  const openCoverModal = () => openModal($('coverModal'));
+  $('editCoverBtn')?.addEventListener('click', openCoverModal);
+  $('profCoverPlaceholder')?.addEventListener('click', openCoverModal);
+  $('closeCoverModal')?.addEventListener('click', () => closeModal($('coverModal')));
+  $('cancelCoverBtn')?.addEventListener('click', () => closeModal($('coverModal')));
+  const coverZone = initDropZone('coverDropZone','coverFileInput','coverFilePreview','coverUploadInner', null);
+
+  $('coverUrlInput')?.addEventListener('input', () => {
+    const v = $('coverUrlInput').value.trim();
+    const p = $('coverUrlPreview'); p.src = v; p.style.display = v ? '' : 'none';
+  });
+
+  function applyCoverUrl(newUrl) {
+    const wrap = document.querySelector('.prof-cover-wrap');
+    if (!wrap) return;
+    if (newUrl) {
+      wrap.querySelector('.prof-cover-placeholder')?.remove();
+      let img = wrap.querySelector('img.prof-cover');
+      if (!img) {
+        img = document.createElement('img');
+        img.id = 'profCoverImg';
+        img.className = 'prof-cover';
+        img.alt = 'Cover photo';
+        img.addEventListener('click', () => openLightbox(img.src, `${profileName}'s cover photo`));
+        wrap.prepend(img);
+      }
+      img.src = newUrl;
+      if (!wrap.querySelector('.prof-cover-scrim')) {
+        const scrim = document.createElement('div');
+        scrim.className = 'prof-cover-scrim';
+        img.after(scrim);
+      }
+    } else {
+      wrap.querySelector('img.prof-cover')?.remove();
+      wrap.querySelector('.prof-cover-scrim')?.remove();
+      if (!wrap.querySelector('.prof-cover-placeholder')) {
+        const ph = document.createElement('div');
+        ph.className = 'prof-cover-placeholder';
+        ph.id = 'profCoverPlaceholder';
+        ph.innerHTML = '<i data-lucide="image-plus"></i><span>Add cover photo</span>';
+        ph.addEventListener('click', openCoverModal);
+        wrap.prepend(ph);
+      }
+    }
+    if ($('removeCoverBtn')) $('removeCoverBtn').style.display = newUrl ? '' : 'none';
+    refreshIcons();
+  }
+
+  $('saveCoverBtn')?.addEventListener('click', async () => {
+    const btn = $('saveCoverBtn');
+    btn.disabled = true; btn.textContent = 'Saving…';
+    let res;
+    const file = coverZone.getFile();
+    if (file) {
+      const fd = new FormData();
+      fd.append('cover', file);
+      res = await uploadForm(UPDATE_URL, fd);
+    } else {
+      const url = $('coverUrlInput').value.trim();
+      if (!url) { alert('Choose a photo or paste a URL first.'); btn.disabled = false; btn.textContent = 'Save cover'; return; }
+      res = await apiPost(UPDATE_URL, { cover_url: url });
+    }
+    btn.disabled = false; btn.textContent = 'Save cover';
+    if (res.ok) {
+      applyCoverUrl(res.cover_url);
+      coverZone.reset();
+      $('coverUrlInput').value = '';
+      hide($('coverUrlPreview'));
+      closeModal($('coverModal'));
+    } else {
+      alert(res.error || 'Could not save cover.');
+    }
+  });
+
+  $('removeCoverBtn')?.addEventListener('click', async () => {
+    if (!confirm('Remove your cover photo?')) return;
+    const res = await apiPost(UPDATE_URL, { remove_cover: true });
+    if (res.ok) {
+      applyCoverUrl('');
+      closeModal($('coverModal'));
+    }
+  });
+
+  /* ── Add to Story Modal ── */
+  const storyModal   = $('storyModal');
+  const saveStoryBtn = $('saveStoryBtn');
+  $('profAddStoryBtn')?.addEventListener('click', () => openModal(storyModal));
+  $('closeStoryModal')?.addEventListener('click', () => closeModal(storyModal));
+  $('cancelStoryBtn')?.addEventListener('click', () => closeModal(storyModal));
+
+  const storyZone = initDropZone('storyDropZone','storyFileInput','storyFilePreview','storyUploadInner', () => {
+    saveStoryBtn.disabled = false;
+  });
+
+  saveStoryBtn?.addEventListener('click', async () => {
+    const file = storyZone.getFile();
+    if (!file) { alert('Please choose a photo first.'); return; }
+    saveStoryBtn.disabled = true; saveStoryBtn.textContent = 'Sharing…';
+    show($('storyUploadProgress'));
+    $('storyProgressBar').style.width = '45%';
+
+    const caption = ($('storyCaptionInput').value || '').trim();
+    const fd = new FormData();
+    fd.append('image', file);
+    if (caption) fd.append('caption', caption);
+    const res = await uploadForm(STORY_URL, fd);
+    $('storyProgressBar').style.width = '100%';
+
+    if (res.ok) {
+      $('storyProgressText').textContent = 'Story shared! ✓';
+      if (!storyGroup) {
+        storyGroup = { author_id: {{ profile_user.id }}, author_name: profileName, author_avatar: res.image_url, stories: [] };
+      }
+      storyGroup.stories.unshift({ id: res.story_id, image_url: res.image_url, caption: res.caption || '', created_at: res.created_at });
+      $('profAvatarRing')?.classList.add('has-story');
+      setTimeout(() => {
+        closeModal(storyModal);
+        storyZone.reset();
+        $('storyCaptionInput').value = '';
+        hide($('storyUploadProgress'));
+        $('storyProgressBar').style.width = '0%';
+        $('storyProgressText').textContent = 'Uploading…';
+        saveStoryBtn.disabled = true; saveStoryBtn.textContent = 'Share to story';
+        if (typeof window.refreshStoryBar === 'function') window.refreshStoryBar();
+      }, 800);
+    } else {
+      alert(res.error || 'Could not share story. Please try again.');
+      hide($('storyUploadProgress'));
+      saveStoryBtn.disabled = false; saveStoryBtn.textContent = 'Share to story';
+    }
+  });
+  {% endif %}
+})();
+</script>

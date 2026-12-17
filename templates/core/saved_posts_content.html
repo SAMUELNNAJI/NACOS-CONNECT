@@ -1,0 +1,131 @@
+<!-- Hero carousel -->
+<section class="page-carousel">
+  <article class="page-slide is-active" style="--slide-image:url('https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=1600&q=90')">
+    <p>YOUR COLLECTION</p>
+    <h1>Saved sparks,<br><em>ready when you are.</em></h1>
+    <b class="page-slogan">Keep learning,<br>keep growing.</b>
+  </article>
+  <article class="page-slide" style="--slide-image:url('https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=1600&q=90')">
+    <p>OPPORTUNITIES</p>
+    <h1>Never lose the post<br>that could <em>open doors.</em></h1>
+  </article>
+  <article class="page-slide" style="--slide-image:url('https://images.unsplash.com/photo-1564981797816-1043664bf78d?auto=format&fit=crop&w=1600&q=90')">
+    <p>YOUR NACOS SPACE</p>
+    <h1>Ideas worth returning<br>to, all in <em>one place.</em></h1>
+  </article>
+  <div class="page-dots">
+    <button class="page-dot is-active" aria-label="Slide 1"></button>
+    <button class="page-dot" aria-label="Slide 2"></button>
+    <button class="page-dot" aria-label="Slide 3"></button>
+  </div>
+</section>
+
+<section class="saved-toolbar" style="flex-wrap:wrap;gap:12px">
+  <div>
+    <h2 style="margin:0">Saved Posts</h2>
+    <small id="savedCountLabel" style="font-size:13px;font-weight:700;color:#637168">{{ saved_posts|length }} saved post{{ saved_posts|length|pluralize }}</small>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <button type="button" class="saved-filter-btn active" data-saved-filter="all" style="border-radius:22px;cursor:pointer">All</button>
+    <button type="button" class="saved-filter-btn" data-saved-filter="photos" style="border-radius:22px;cursor:pointer">With Photos</button>
+    <button type="button" class="saved-filter-btn" data-saved-filter="events" style="border-radius:22px;cursor:pointer">Events</button>
+  </div>
+</section>
+
+<div id="savedPostsContainer">
+  {% if not saved_posts %}
+  <section class="empty-feed-card card">
+    <div class="empty-feed-icon"><i data-lucide="bookmark"></i></div>
+    <h3>No saved posts yet</h3>
+    <p>Tap Save on any post in Home, Explore, or a friend’s profile to bookmark it here.</p>
+    <a class="empty-feed-cta" href="{% url 'core:explore' %}"><i data-lucide="arrow-right"></i> Explore posts</a>
+  </section>
+  {% endif %}
+</div>
+
+<script id="savedPostsData" type="application/json">{{ saved_posts_json|default:"[]"|safe }}</script>
+
+<style>
+.saved-filter-btn.active{background:linear-gradient(100deg,#05701e,#76dc3c)!important;border-color:transparent!important;color:#fff!important}
+</style>
+
+<script>
+(() => {
+  window.lucide?.createIcons({ attrs: { 'stroke-width': 2.5, width: null, height: null } });
+
+  let savedPosts = [];
+  try { savedPosts = JSON.parse(document.getElementById('savedPostsData')?.textContent || '[]'); } catch (_) { savedPosts = []; }
+
+  const container = document.getElementById('savedPostsContainer');
+  const countEl = document.getElementById('savedCountLabel');
+  let activeFilter = 'all';
+
+  function updateCount() {
+    if (countEl) countEl.textContent = `${savedPosts.length} saved post${savedPosts.length === 1 ? '' : 's'}`;
+  }
+
+  function renderSaved() {
+    if (!container || !window.NacosPosts) return;
+    const filtered = savedPosts.filter(p => {
+      if (activeFilter === 'photos') return !!p.image_url;
+      if (activeFilter === 'events') return !!p.event_text;
+      return true;
+    });
+
+    window.NacosPosts.mountFeed(container, filtered, {
+      emptyIcon: 'bookmark',
+      emptyTitle: savedPosts.length ? 'No matching saved posts' : 'No saved posts yet',
+      emptyDesc: savedPosts.length
+        ? 'Try switching back to All to see your other bookmarked posts.'
+        : 'Tap Save on any post in Home, Explore, or a friend’s profile to bookmark it here.',
+      emptyActionLabel: savedPosts.length ? 'Show all saved' : 'Explore posts',
+      emptyActionHref: savedPosts.length ? '' : '{% url "core:explore" %}',
+      onEmptyAction: savedPosts.length ? () => {
+        activeFilter = 'all';
+        document.querySelectorAll('.saved-filter-btn').forEach(b => b.classList.toggle('active', b.dataset.savedFilter === 'all'));
+        renderSaved();
+      } : null,
+      onUnsave: (postId) => {
+        savedPosts = savedPosts.filter(x => String(x.id) !== String(postId));
+        updateCount();
+        renderSaved();
+      },
+      onDelete: (postId) => {
+        savedPosts = savedPosts.filter(x => String(x.id) !== String(postId));
+        updateCount();
+        renderSaved();
+      },
+    });
+    updateCount();
+  }
+
+  async function refreshSavedFromServer() {
+    try {
+      const r = await fetch('{% url "core:saved_posts" %}?format=json', {
+        cache: 'no-store',
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+      });
+      if (!r.ok) return;
+      const data = await r.json();
+      if (Array.isArray(data.posts)) {
+        savedPosts = data.posts;
+        renderSaved();
+      }
+    } catch (_) {}
+  }
+
+  window._refreshSavedPosts = refreshSavedFromServer;
+
+  document.querySelectorAll('.saved-filter-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.saved-filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      activeFilter = btn.dataset.savedFilter || 'all';
+      renderSaved();
+    });
+  });
+
+  renderSaved();
+  refreshSavedFromServer();
+})();
+</script>

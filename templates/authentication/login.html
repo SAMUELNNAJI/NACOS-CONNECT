@@ -1,0 +1,13 @@
+{% extends "authentication/auth_base.html" %}
+{% block title %}Sign in | NACOS Connect{% endblock %}
+{% block auth_content %}
+  <div class="auth-heading"><p class="eyebrow">// MEMBER ACCESS</p><h2>Welcome back,<br><em>NACOSite.</em></h2><p>Your people, your ideas, your next big move — all waiting for you.</p></div>
+  <form method="post" class="auth-form" novalidate>{% csrf_token %}
+    {% if form.non_field_errors %}{% for error in form.non_field_errors %}<p class="field-error">{{ error }}</p>{% endfor %}{% endif %}
+    <div class="form-field"><label for="{{ form.username.id_for_label }}">Username</label>{{ form.username }}{% for error in form.username.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>
+    <div class="form-field"><label for="{{ form.password.id_for_label }}">Password</label><div class="password-control">{{ form.password }}<button class="password-toggle" type="button" aria-label="Show password" aria-pressed="false"><span aria-hidden="true">◉</span></button></div>{% for error in form.password.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>
+    <p class="auth-switch" style="margin:-5px 0 0;text-align:right"><a href="{% url 'authentication:password_reset' %}">Forgot password?</a></p>
+    <button class="auth-button" type="submit">Enter Connect <span>↗</span></button>
+  </form>
+  <p class="auth-switch">Not in the circle yet? <a href="{% url 'authentication:register' %}">Create an account →</a></p>
+{% endblock %}

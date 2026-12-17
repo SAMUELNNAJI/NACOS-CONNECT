@@ -1,0 +1,621 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- Apply saved theme BEFORE any paint — prevents flash on refresh -->
+  <script>try{var t=localStorage.getItem('nacos-theme');if(t==='dark')document.documentElement.dataset.theme='dark';}catch(e){}</script>
+  <!-- Block first paint until local stylesheets are ready (prevents FOUC) -->
+  <style>html:not(.ready){visibility:hidden}</style>
+  <title>NACOS Connect</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/style.css' %}" />
+  <link rel="stylesheet" href="{% static 'css/mobile.css' %}" />
+  <link rel="stylesheet" href="{% static 'css/composer-stories.css' %}" />
+  <link rel="stylesheet" href="{% static 'css/profile-menu.css' %}" />
+  <style>.sidebar nav a{text-decoration:none;color:inherit}.header-icons a{text-decoration:none;color:inherit;display:flex;align-items:center}.profile-icon{display:grid;place-items:center;background:#e1f6e5;color:#087832;border:2px solid #087832}.profile-icon svg{width:58%;height:58%}.sidebar-logout{display:flex;align-items:center;gap:20px;width:100%;min-height:43px;padding:0 18px;border:0;border-radius:14px;background:transparent;color:#101426;font:800 18px 'Nunito Sans',Arial,sans-serif;cursor:pointer;text-align:left}.sidebar-logout:hover{background:#edf8ef;color:#087832}@media(max-width:1024px){.header-icons .profile-menu .profile-icon{display:grid!important;place-items:center}.header-icons .profile-menu .profile-icon svg{display:block!important;margin:auto}}</style>
+  <link rel="stylesheet" href="{% static 'css/icons.css' %}" />
+  <link rel="stylesheet" href="{% static 'css/logo.css' %}" />
+  <link rel="stylesheet" href="{% static 'css/theme.css' %}" />
+  {% if page_styles %}<link rel="stylesheet" data-ajax-page-style href="{% static page_styles %}" /><style data-ajax-page-style>.market-wrap a{text-decoration:none}.page-carousel{min-height:236px;height:auto;margin:0 14px;position:relative;overflow:hidden;border-radius:17px;background:#06401f;color:#fff}.page-slide{position:absolute;inset:0;display:none;padding:28px 38px 46px;background:linear-gradient(90deg,#004d1ee8,#00611c9e 55%,transparent),var(--slide-image) center/cover}.page-slide.is-active{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;min-height:236px}.page-slide p{margin:0 0 7px;color:#caff34;font-size:11px;font-weight:900;letter-spacing:.14em}.page-slide h1{margin:0;max-width:calc(100% - 200px);font-size:clamp(24px,2.7vw,38px);line-height:1.02;letter-spacing:-.04em}.page-slide h1 em{color:#f5f64c;font-style:normal}.page-dots{position:absolute;z-index:2;bottom:14px;left:50%;display:flex;gap:10px;transform:translateX(-50%)}.page-dot{width:13px;height:13px;padding:0;border:2px solid #fff;border-radius:50%;background:transparent;cursor:pointer}.page-dot.is-active{width:28px;border-radius:12px;background:#fff}.page-slogan{position:absolute;right:32px;top:50%;transform:translateY(-50%) rotate(-6deg);color:#fff;font-size:27px;font-weight:900;line-height:1.05;text-align:center;font-style:italic;pointer-events:none}@media(max-width:860px){.page-slide h1{max-width:100%}.page-slogan{display:none}}@media(max-width:1024px){.page-carousel,.page-slide.is-active{min-height:210px}.page-carousel{margin:0 2px}.page-slide{padding:24px 20px 44px}.page-slide h1{font-size:clamp(22px,6vw,29px);line-height:1.04}.page-dots{bottom:12px}.page-dot{width:10px;height:10px}.page-dot.is-active{width:22px}}</style>{% endif %}
+  <!-- Reveal page once all stylesheets above have loaded -->
+  <script>
+    (function(){
+      var els = Array.from(document.querySelectorAll('link[rel="stylesheet"]'));
+      if (!els.length) { document.documentElement.classList.add('ready'); return; }
+      var pending = els.length;
+      var fallback = setTimeout(function(){ document.documentElement.classList.add('ready'); }, 1000);
+      function done() {
+        pending--;
+        if (pending <= 0) {
+          clearTimeout(fallback);
+          document.documentElement.classList.add('ready');
+        }
+      }
+      els.forEach(function(link) {
+        try { if (link.sheet) { done(); return; } } catch(_) { done(); return; }
+        link.addEventListener('load',  done, { once: true });
+        link.addEventListener('error', done, { once: true });
+      });
+    })();
+  </script>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand"><a href="{% url 'core:home' %}" style="display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit"><div class="crest"><img src="{% static 'images/nacos-logo-transparent.png' %}" alt="NACOS logo"></div><div><strong>NACOS<br>Connect</strong><small>Connect • Share • Grow</small></div></a></div>
+    <nav>
+      <a class="{% if not active_page %}active{% endif %}" href="{% url 'core:home' %}"><i data-lucide="house"></i> Home</a><a class="{% if active_page == 'explore' %}active{% endif %}" data-ajax href="{% url 'core:explore' %}"><i data-lucide="compass"></i> Explore</a><a class="{% if active_page == 'messages' %}active{% endif %}" data-ajax href="{% url 'core:messages' %}"><i data-lucide="message-circle"></i> Messages <b class="js-msg-badge" {% if not unread_messages_count %}hidden{% endif %}>{{ unread_messages_count }}</b></a><a class="{% if active_page == 'notifications' %}active{% endif %}" data-ajax href="{% url 'core:notifications' %}"><i data-lucide="bell"></i> Notifications <b class="js-notif-badge" {% if not unread_notifications_count %}hidden{% endif %}>{{ unread_notifications_count }}</b></a><a class="{% if active_page == 'friends' %}active{% endif %}" data-ajax href="{% url 'core:friends' %}"><i data-lucide="users-round"></i> Friends <b class="js-friends-badge" {% if not pending_friend_requests_count %}hidden{% endif %}>{{ pending_friend_requests_count }}</b></a><a class="{% if active_page == 'groups' %}active{% endif %}" data-ajax href="{% url 'core:groups' %}"><i data-lucide="users"></i> Groups</a><a class="{% if active_page == 'events' %}active{% endif %}" data-ajax href="{% url 'core:events' %}"><i data-lucide="calendar-days"></i> Events</a><a class="{% if active_page == 'marketplace' %}active{% endif %}" data-ajax href="{% url 'core:marketplace' %}"><i data-lucide="store"></i> Marketplace</a><a class="{% if active_page == 'saved' %}active{% endif %}" data-ajax href="{% url 'core:saved_posts' %}"><i data-lucide="bookmark"></i> Saved Posts</a><a class="{% if active_page == 'settings' %}active{% endif %}" data-ajax href="{% url 'core:settings' %}"><i data-lucide="settings"></i> Settings</a><a class="{% if active_page == 'help' %}active{% endif %}" data-ajax href="{% url 'core:help_support' %}"><i data-lucide="circle-help"></i> Help &amp; Support</a><form method="post" action="{% url 'authentication:logout' %}">{% csrf_token %}<button class="sidebar-logout" type="submit"><i data-lucide="log-out"></i> Log Out</button></form>
+    </nav>
+    <div class="mini-campus"><div class="mini-title"><i data-lucide="graduation-cap"></i> <b>Kenule Beeson<br>Saro-Wiwa Polytechnic</b><small>Learn • Connect • Grow</small></div></div>
+  </aside>
+  <main>
+    <header><button class="menu-toggle" aria-label="Open navigation"><i data-lucide="menu"></i></button><a href="{% url 'core:home' %}" class="mobile-brand" style="text-decoration:none"><div class="crest"><img src="{% static 'images/nacos-logo-transparent.png' %}" alt="NACOS logo"></div><b>NACOS<br>Connect</b><small>Connect • Share • Grow</small></a><label class="search"><i data-lucide="search"></i><input type="search" aria-label="Search NACOS Connect" placeholder="Search NACOS Connect..."></label><div class="header-icons"><button class="theme-toggle" type="button" aria-label="Switch to dark mode" title="Switch to dark mode"><i data-lucide="moon"></i></button><em></em><a class="header-icon-wrap" href="{% url 'core:friends' %}" title="Friends"><i data-lucide="users-round"></i><b class="js-friends-badge" {% if not pending_friend_requests_count %}hidden{% endif %}>{{ pending_friend_requests_count }}</b></a><a class="header-icon-wrap" href="{% url 'core:messages' %}" title="Messages"><i data-lucide="message-circle"></i><b class="js-msg-badge" {% if not unread_messages_count %}hidden{% endif %}>{{ unread_messages_count }}</b></a><span class="bell" style="cursor:pointer" onclick="location.href='{% url 'core:notifications' %}'"><i data-lucide="bell"></i><b class="js-notif-badge" {% if not unread_notifications_count %}hidden{% endif %}>{{ unread_notifications_count }}</b></span><div class="profile-menu"><button class="profile-trigger" aria-label="Open profile menu">{% if request.user.profile.get_avatar_url %}<img class="avatar js-header-avatar" src="{{ request.user.profile.get_avatar_url }}" alt="Your profile">{% else %}<span class="avatar profile-icon js-header-avatar" aria-label="Your profile"><i data-lucide="user-round"></i></span>{% endif %}<i data-lucide="chevron-down"></i></button><div class="profile-dropdown"><div class="profile-summary">{% if request.user.profile.get_avatar_url %}<img class="avatar js-header-avatar" src="{{ request.user.profile.get_avatar_url }}" alt="" aria-hidden="true">{% else %}<span class="avatar profile-icon js-header-avatar" aria-hidden="true"><i data-lucide="user-round"></i></span>{% endif %}<span><b>{{ request.user.get_full_name|default:request.user.username }}</b><small>{{ request.user.profile.get_department_display }}</small></span></div><button class="view-profile" onclick="location.href='{% url 'core:profile' %}'"><i data-lucide="user-round"></i> View profile</button><form method="post" action="{% url 'authentication:logout' %}">{% csrf_token %}<button class="view-profile" type="submit"><i data-lucide="log-out"></i> Log out</button></form></div></div></div></header>
+    <script src="https://cdn.jsdelivr.net/npm/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+    <script src="{% static 'js/posts.js' %}"></script>
+    <script>
+      window.POST_CREATE_URL     = "{% url 'core:create_post' %}";
+      window.POST_LIST_URL       = "{% url 'core:list_posts' %}";
+      window.POST_LIKE_BASE      = "{% url 'core:like_post' 0 %}";
+      window.CSRF_TOKEN          = "{{ csrf_token }}";
+      window.CURRENT_USER_NAME   = "{{ request.user.get_full_name|default:request.user.username|escapejs }}";
+      window.CURRENT_USER_AVATAR = "{{ request.user.profile.get_avatar_url|escapejs }}";
+    </script>
+    {% if page_template %}{% include page_template %}<script>document.querySelectorAll('.page-carousel').forEach(carousel=>{const slides=carousel.querySelectorAll('.page-slide'),dots=carousel.querySelectorAll('.page-dot');let current=0;const show=index=>{slides[current].classList.remove('is-active');dots[current]?.classList.remove('is-active');current=index;slides[current].classList.add('is-active');dots[current]?.classList.add('is-active')};dots.forEach((dot,index)=>dot.addEventListener('click',()=>show(index)));setInterval(()=>show((current+1)%slides.length),5000)});</script>{% else %}
+    <section class="hero" aria-label="NACOS campus highlights" aria-roledescription="carousel">
+      <div class="hero-background is-active" style="--hero-image:url('https://images.unsplash.com/photo-1564981797816-1043664bf78d?auto=format&amp;fit=crop&amp;w=1600&amp;q=90')" aria-hidden="true"></div>
+      <div class="hero-background" style="--hero-image:url('https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&amp;fit=crop&amp;w=1600&amp;q=90')" aria-hidden="true"></div>
+      <div class="hero-background" style="--hero-image:url('https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&amp;fit=crop&amp;w=1600&amp;q=90')" aria-hidden="true"></div>
+      <div class="hero-copy"><div class="crest small"><img src="{% static 'images/nacos-logo-transparent.png' %}" alt="NACOS logo"></div><div><h1>Kenule Beeson<br><mark>Saro-Wiwa Polytechnic</mark></h1><p>Learn • Connect • Grow <i>Together</i></p></div></div>
+      <div class="hero-slogan">One NACOS,<br>One Naija!</div>
+      <div class="hero-dots" role="group" aria-label="Choose a campus highlight">
+        <button class="hero-dot is-active" type="button" aria-label="Show campus highlight 1 of 3" aria-pressed="true"></button>
+        <button class="hero-dot" type="button" aria-label="Show campus highlight 2 of 3" aria-pressed="false"></button>
+        <button class="hero-dot" type="button" aria-label="Show campus highlight 3 of 3" aria-pressed="false"></button>
+      </div>
+    </section>
+    <section class="composer card">{% if request.user.profile.get_avatar_url %}<img class="avatar large js-header-avatar" src="{{ request.user.profile.get_avatar_url }}" alt="Your profile">{% else %}<span class="avatar large profile-icon js-header-avatar" aria-label="Your profile"><i data-lucide="user-round"></i></span>{% endif %}<div class="compose-main"><div class="prompt-wrap"><i data-lucide="pen-line"></i><input class="prompt" id="homePrompt" readonly aria-label="Create a post" placeholder="What's on your mind, {{ request.user.first_name|default:request.user.username }}?"></div><div class="post-actions"><span data-open-post="photo"><i data-lucide="image"></i> Photo</span><span data-open-post="video"><i data-lucide="play-square"></i> Video</span><span data-open-post="feeling"><i data-lucide="smile"></i> Feeling</span><span data-open-post="event"><i data-lucide="calendar-days"></i> Event</span></div></div><button class="post" id="homePostBtn"><i data-lucide="send"></i><span>Post</span></button></section>
+
+    <!-- ══ FACEBOOK-STYLE HOME POST MODAL ══════════════════════════════ -->
+    <div id="homePostModal" class="fb-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="hmModalHeading">
+      <div class="fb-modal-card">
+        <div class="fb-modal-head">
+          <h2 id="hmModalHeading">Create post</h2>
+          <button type="button" id="closeHomeModal" class="fb-modal-close" aria-label="Close"><i data-lucide="x"></i></button>
+        </div>
+
+        <div class="fb-modal-author">
+          {% if request.user.profile.get_avatar_url %}
+            <img class="avatar js-header-avatar" src="{{ request.user.profile.get_avatar_url }}" alt="{{ request.user.get_full_name|default:request.user.username }}">
+          {% else %}
+            <span class="avatar profile-icon js-header-avatar"><i data-lucide="user-round"></i></span>
+          {% endif %}
+          <div>
+            <div class="fb-modal-name">{{ request.user.get_full_name|default:request.user.username }}</div>
+            <select id="hmAudienceSelect" class="fb-audience-select" aria-label="Post audience">
+              <option value="public">🌐 Public</option>
+              <option value="friends">👥 Friends</option>
+              <option value="only_me">🔒 Only me</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="fb-modal-body">
+          <textarea id="hmPostText" class="fb-modal-textarea" placeholder="What's on your mind, {{ request.user.first_name|default:request.user.username }}?"></textarea>
+
+          <div id="hmFeelingChip" style="display:none">
+            <span class="fb-feeling-chip">
+              <span id="hmFeelingEmoji"></span>
+              <span id="hmFeelingLabel"></span>
+              <button type="button" id="hmClearFeeling" aria-label="Remove feeling"><i data-lucide="x"></i></button>
+            </span>
+          </div>
+
+          <!-- Photo Upload + URL panel -->
+          <div id="hmPhotoPanel" class="fb-panel-box" style="display:none">
+            <div class="fb-panel-head">
+              <span>Add Photo</span>
+              <button type="button" id="hmClearPhoto" class="fb-panel-clear">Clear</button>
+            </div>
+            <div id="hmPhotoDropZone" class="fb-dropzone">
+              <input type="file" id="hmPhotoFileInput" accept="image/*" style="display:none">
+              <div id="hmPhotoDropInner" class="fb-dropzone-inner">
+                <i data-lucide="image-plus"></i>
+                <p>Add photos from your device</p>
+                <small>Click or drag &amp; drop (JPG, PNG, WEBP)</small>
+              </div>
+              <img id="hmPhotoPreview" class="fb-photo-preview" src="" alt="Photo preview">
+            </div>
+            <div class="fb-url-row">
+              <input type="url" id="hmPhotoUrl" placeholder="Or paste an image URL…">
+              <button type="button" id="hmPhotoPreviewBtn">Preview</button>
+            </div>
+          </div>
+
+          <!-- Event details panel -->
+          <div id="hmEventPanel" class="fb-panel-box" style="display:none">
+            <div class="fb-panel-head">
+              <span>Event Details</span>
+            </div>
+            <div class="fb-event-grid">
+              <input id="hmEventTitle" class="full" type="text" placeholder="Event name">
+              <input id="hmEventDate" type="datetime-local">
+              <input id="hmEventLocation" type="text" placeholder="Location">
+              <input type="file" id="hmEventImage" accept="image/*" style="display:none">
+              <button type="button" id="hmEventImageBtn" class="full fb-event-photo-btn">
+                <i data-lucide="image-plus"></i> Add event photo
+              </button>
+              <img id="hmEventImagePreview" class="full" alt="Event photo preview" style="display:none;width:100%;max-height:190px;object-fit:cover;border-radius:10px;border:1px solid #e2ebe2">
+            </div>
+          </div>
+
+          <!-- Feeling picker panel -->
+          <div id="hmFeelingPanel" class="fb-panel-box" style="display:none">
+            <div class="fb-panel-head">
+              <span>How are you feeling?</span>
+            </div>
+            <div class="fb-feelings-grid">
+              <button type="button" class="hm-feeling" data-emoji="😊" data-label="Happy">😊 Happy</button>
+              <button type="button" class="hm-feeling" data-emoji="🤩" data-label="Excited">🤩 Excited</button>
+              <button type="button" class="hm-feeling" data-emoji="🥳" data-label="Celebrating">🥳 Celebrating</button>
+              <button type="button" class="hm-feeling" data-emoji="😤" data-label="Motivated">😤 Motivated</button>
+              <button type="button" class="hm-feeling" data-emoji="🤔" data-label="Thoughtful">🤔 Thoughtful</button>
+              <button type="button" class="hm-feeling" data-emoji="😎" data-label="Cool">😎 Cool</button>
+              <button type="button" class="hm-feeling" data-emoji="💪" data-label="Productive">💪 Productive</button>
+              <button type="button" class="hm-feeling" data-emoji="🙏" data-label="Grateful">🙏 Grateful</button>
+              <button type="button" class="hm-feeling" data-emoji="😴" data-label="Tired">😴 Tired</button>
+              <button type="button" class="hm-feeling" data-emoji="😂" data-label="Amused">😂 Amused</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="fb-attach-bar">
+          <span>Add to your post</span>
+          <div class="fb-attach-btns">
+            <button type="button" class="hm-attach" data-panel="photo"><i data-lucide="image" style="color:#087832"></i> Photo</button>
+            <button type="button" class="hm-attach" data-panel="feeling"><i data-lucide="smile" style="color:#eab308"></i> Feeling</button>
+            <button type="button" class="hm-attach" data-panel="event"><i data-lucide="calendar-days" style="color:#2563eb"></i> Event</button>
+          </div>
+        </div>
+
+        <div class="fb-modal-foot">
+          <button type="button" id="hmSubmitBtn" class="fb-submit-btn" disabled>Post</button>
+        </div>
+      </div>
+    </div>
+    <section class="stories card">
+      <div class="story-heading">
+        <span><i data-lucide="circle-play"></i> Stories</span>
+        <a style="cursor:pointer" id="viewAllStoriesBtn">View all <i data-lucide="arrow-right"></i></a>
+      </div>
+      <div class="story-row" id="storyRow">
+        <!-- Create Story -->
+        <div class="new-story" id="createStoryTrigger">
+          <div><i data-lucide="plus"></i></div>
+          <b>Create<br>Story</b>
+        </div>
+        <!-- Real stories injected by JS via /stories/ endpoint -->
+      </div>
+    </section>
+
+    <!-- ── CREATE STORY MODAL ── -->
+    <div id="createStoryModal" style="display:none;position:fixed;inset:0;z-index:500;background:rgba(0,0,0,.6);backdrop-filter:blur(4px);align-items:center;justify-content:center;padding:16px" role="dialog" aria-modal="true">
+      <div style="background:#fff;border-radius:20px;width:100%;max-width:420px;box-shadow:0 24px 64px rgba(0,0,0,.3);animation:slideUpM .22s ease;overflow:hidden;display:flex;flex-direction:column;max-height:90dvh">
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:16px 20px 14px;border-bottom:1px solid #e2ebe2;flex-shrink:0">
+          <h2 style="margin:0;font-size:18px;font-weight:900">Add to your story</h2>
+          <button id="closeCreateStoryModal" style="display:grid;place-items:center;width:34px;height:34px;border:0;border-radius:50%;background:#f0f4f0;cursor:pointer;color:#637168"><i data-lucide="x"></i></button>
+        </div>
+        <div style="padding:18px 20px;overflow-y:auto;flex:1">
+          <div id="homeStoryDropZone" style="border:2px dashed #c5d9cb;border-radius:14px;overflow:hidden;cursor:pointer;transition:border-color .2s,background .2s;background:#f7fcf8">
+            <input type="file" id="homeStoryFileInput" accept="image/*" style="display:none">
+            <div id="homeStoryUploadInner" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:36px 20px;pointer-events:none">
+              <i data-lucide="image-plus" style="width:38px;height:38px;color:#087832"></i>
+              <p style="margin:0;font-size:14px;font-weight:800;color:#2a3d2e">Click to choose a photo</p>
+              <small style="font-size:12px;font-weight:700;color:#8fa898">JPG, PNG, WEBP — max 5 MB · visible for 24 h</small>
+            </div>
+            <img id="homeStoryFilePreview" alt="Preview" style="display:none;width:100%;height:200px;object-fit:cover;border-radius:12px;border:1px solid #e2ebe2">
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px;margin-top:14px">
+            <label style="font-size:12px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:#637168">Caption <span style="font-weight:600">(optional)</span></label>
+            <input type="text" id="homeStoryCaptionInput" placeholder="Say something about this…" maxlength="200" style="padding:11px 14px;border:1.5px solid #d4ded4;border-radius:10px;font:700 14px 'Nunito Sans',sans-serif;color:#101426;outline:none;background:#f9faf9">
+          </div>
+          <div id="homeStoryProgress" style="display:none;margin-top:12px">
+            <div style="height:4px;border-radius:4px;background:#e2ebe2;overflow:hidden">
+              <div id="homeStoryProgressBar" style="height:100%;width:0%;background:linear-gradient(90deg,#05701e,#76dc3c);transition:width .3s ease"></div>
+            </div>
+            <p style="margin:6px 0 0;font-size:12px;font-weight:800;color:#637168" id="homeStoryProgressText">Uploading…</p>
+          </div>
+        </div>
+        <div style="padding:14px 20px 16px;border-top:1px solid #e2ebe2;display:flex;justify-content:flex-end;gap:10px;flex-shrink:0">
+          <button id="cancelCreateStoryBtn" style="padding:9px 20px;border:1.5px solid #d4ded4;border-radius:10px;background:#fff;font:800 13px 'Nunito Sans',sans-serif;cursor:pointer">Cancel</button>
+          <button id="submitCreateStoryBtn" disabled style="padding:9px 24px;border:0;border-radius:10px;background:linear-gradient(100deg,#05701e,#76dc3c);color:#fff;font:800 13px 'Nunito Sans',sans-serif;cursor:pointer;opacity:.45">Share story</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── STORY VIEWER MODAL ── -->
+    <div id="storyViewer" style="display:none;position:fixed;inset:0;z-index:600;background:rgba(0,0,0,.92);align-items:center;justify-content:center" role="dialog" aria-modal="true">
+      <!-- Progress bars -->
+      <div id="svProgressRow" style="position:absolute;top:16px;left:50%;transform:translateX(-50%);display:flex;gap:4px;width:min(400px,90vw);z-index:2"></div>
+      <!-- Header -->
+      <div style="position:absolute;top:44px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;width:min(400px,90vw);z-index:2">
+        <img id="svAuthorAvatar" src="" alt="" style="width:38px;height:38px;border-radius:50%;object-fit:cover;border:2px solid #fff;background:#1a3d2a">
+        <div>
+          <div id="svAuthorName" style="color:#fff;font-size:14px;font-weight:900;line-height:1.1"></div>
+          <div id="svStoryTime" style="color:rgba(255,255,255,.65);font-size:12px;font-weight:700"></div>
+        </div>
+        <button id="svClose" style="margin-left:auto;display:grid;place-items:center;width:34px;height:34px;border:0;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;cursor:pointer"><i data-lucide="x"></i></button>
+      </div>
+      <!-- Image -->
+      <img id="svImage" src="" alt="" style="max-width:min(400px,90vw);max-height:80vh;border-radius:16px;object-fit:contain;position:relative;z-index:1">
+      <!-- Caption -->
+      <div id="svCaption" style="position:absolute;bottom:48px;left:50%;transform:translateX(-50%);width:min(400px,90vw);z-index:2;text-align:center;padding:10px 16px;border-radius:12px;background:rgba(0,0,0,.45);color:#fff;font-size:15px;font-weight:700;display:none"></div>
+      <!-- Nav arrows -->
+      <button id="svPrev" style="position:absolute;left:max(8px,calc(50% - 220px));top:50%;transform:translateY(-50%);z-index:2;display:grid;place-items:center;width:40px;height:40px;border:0;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;cursor:pointer"><i data-lucide="chevron-left"></i></button>
+      <button id="svNext" style="position:absolute;right:max(8px,calc(50% - 220px));top:50%;transform:translateY(-50%);z-index:2;display:grid;place-items:center;width:40px;height:40px;border:0;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;cursor:pointer"><i data-lucide="chevron-right"></i></button>
+    </div>
+    <div id="postsContainer">
+      {% if not posts %}
+      <section class="empty-feed-card card">
+        <div class="empty-feed-icon"><i data-lucide="sparkles"></i></div>
+        <h3>No posts yet</h3>
+        <p>Be the first NACOSite to share a campus update, project highlight, or photo.</p>
+        <button type="button" class="empty-feed-cta" onclick="document.getElementById('homePrompt')?.click()"><i data-lucide="plus"></i> Create first post</button>
+      </section>
+      {% endif %}
+    </div>
+    <script id="homePostsData" type="application/json">{{ posts_json|default:"[]"|safe }}</script>
+    {% endif %}
+  </main>
+  <nav class="mobile-nav"><a class="{% if not active_page %}active{% endif %}" href="{% url 'core:home' %}"><i data-lucide="house"></i><small>Home</small></a><a href="{% url 'core:friends' %}" class="{% if active_page == 'friends' %}active{% endif %}"><i data-lucide="users-round"></i><b class="js-friends-badge" {% if not pending_friend_requests_count %}hidden{% endif %}>{{ pending_friend_requests_count }}</b><small>Friends</small></a><a href="{% url 'core:notifications' %}" class="{% if active_page == 'notifications' %}active{% endif %}"><i data-lucide="bell"></i><b class="js-notif-badge" {% if not unread_notifications_count %}hidden{% endif %}>{{ unread_notifications_count }}</b><small>Alerts</small></a><a href="{% url 'core:messages' %}" class="{% if active_page == 'messages' %}active{% endif %}"><i data-lucide="message-circle"></i><b class="js-msg-badge" {% if not unread_messages_count %}hidden{% endif %}>{{ unread_messages_count }}</b><small>Chats</small></a><button class="more-toggle" type="button" aria-controls="more-menu" aria-expanded="false"><i data-lucide="ellipsis"></i><small>More</small></button></nav>
+  <div class="more-menu" id="more-menu" aria-label="More navigation">
+    <a href="{% url 'core:explore' %}"><i data-lucide="compass"></i> Explore</a>
+    <a href="{% url 'core:messages' %}"><i data-lucide="message-circle"></i> Messages <b class="js-msg-badge" {% if not unread_messages_count %}hidden{% endif %}>{{ unread_messages_count }}</b></a>
+    <a href="{% url 'core:notifications' %}"><i data-lucide="bell"></i> Notifications <b class="js-notif-badge" {% if not unread_notifications_count %}hidden{% endif %}>{{ unread_notifications_count }}</b></a>
+    <button type="button" data-section="events" onclick="location.href='{% url 'core:events' %}'"><i data-lucide="calendar-days"></i> Events</button>
+    <a href="{% url 'core:marketplace' %}"><i data-lucide="store"></i> Marketplace</a>
+    <a href="{% url 'core:saved_posts' %}"><i data-lucide="bookmark"></i> Saved Posts</a>
+    <a href="{% url 'core:friends' %}"><i data-lucide="users-round"></i> Friends <b class="js-friends-badge" {% if not pending_friend_requests_count %}hidden{% endif %}>{{ pending_friend_requests_count }}</b></a>
+    <a href="{% url 'core:groups' %}"><i data-lucide="users"></i> Groups</a>
+    <a href="{% url 'core:settings' %}"><i data-lucide="settings"></i> Settings</a>
+    <a href="{% url 'core:help_support' %}"><i data-lucide="circle-help"></i> Help &amp; Support</a>
+    <form method="post" action="{% url 'authentication:logout' %}" style="margin:0">{% csrf_token %}<button type="submit"><i data-lucide="log-out"></i> Log Out</button></form>
+  </div>
+  <aside class="rightbar">
+    <section class="topics card"><h3><i data-lucide="flame"></i> Trending Topics <a href="{% url 'core:explore' %}">See All <i data-lucide="arrow-right"></i></a></h3>{% for t in trending_topics %}<a class="topic" href="{% url 'core:explore' %}?topic={{ t.slug|urlencode }}" style="text-decoration:none;color:inherit"><span class="topic-icon"><i data-lucide="hash"></i></span><b>{{ t.tag }}<small>{{ t.label }}</small></b><span class="topic-trend"><i data-lucide="trending-up"></i></span></a>{% empty %}<p style="margin:6px 4px;font-size:13px;font-weight:700;color:#637168">Use #hashtags in your posts to start trending!</p>{% endfor %}</section>
+    <section class="online card">
+      <h3>Online Friends (<span id="onlineFriendsCount">{{ online_friends_count|default:0 }}</span>) <a href="javascript:void(0)" id="openOnlineFriendsBtn">See All →</a></h3>
+      <div class="people" id="onlineFriendsPeople">
+        {% for f in online_friends|slice:":12" %}
+          <a class="online-person-link" href="{% url 'core:chat' f.id %}" title="Chat with {{ f.full_name }}">
+            {% if f.avatar_url %}
+              <img src="{{ f.avatar_url }}" alt="{{ f.full_name }}">
+            {% else %}
+              <span class="online-person-ph">{{ f.full_name|slice:":1"|upper }}</span>
+            {% endif %}
+            {% if f.is_online %}<i class="online-dot"></i>{% endif %}
+          </a>
+        {% empty %}
+          <p style="margin:4px 0;font-size:12.5px;font-weight:700;color:#637168">Add friends to see who's online and chat.</p>
+        {% endfor %}
+      </div>
+    </section>
+    <section class="join"><div class="join-icon"><i data-lucide="users"></i></div><h2>Join a Group</h2><p>Be part of your department<br>and connect with members.</p><a class="join-explore-btn" href="{% url 'core:groups' %}" data-ajax>Explore Groups <i data-lucide="arrow-right"></i></a></section>
+  </aside>
+  <div id="onlineFriendsModal" class="fb-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="onlineModalTitle">
+    <div class="fb-modal-card" style="max-width:440px">
+      <div class="fb-modal-head">
+        <h2 id="onlineModalTitle">Friends &amp; Online Status</h2>
+        <button type="button" class="fb-modal-close" id="closeOnlineModal" aria-label="Close"><i data-lucide="x"></i></button>
+      </div>
+      <div class="fb-modal-body" id="onlineFriendsModalList" style="max-height:60vh;overflow-y:auto">
+        {% for f in online_friends %}
+          <a class="online-modal-row" href="{% url 'core:chat' f.id %}">
+            {% if f.avatar_url %}<img src="{{ f.avatar_url }}" alt="{{ f.full_name }}">{% else %}<span class="online-person-ph">{{ f.full_name|slice:":1"|upper }}</span>{% endif %}
+            <div style="flex:1;min-width:0">
+              <strong>{{ f.full_name }}</strong>
+              <small>{% if f.is_online %}● Online now{% else %}{{ f.department }}{% endif %}</small>
+            </div>
+            <span class="online-chat-pill">Chat</span>
+          </a>
+        {% empty %}
+          <p style="text-align:center;color:#637168;font-weight:700;padding:18px 0">No friends added yet. <a href="{% url 'core:friends' %}" style="color:#087832;font-weight:900">Find friends</a></p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  {% if page_template %}<script>
+(function(){
+  document.getElementById('openOnlineFriendsBtn')?.addEventListener('click', function(){
+    var m = document.getElementById('onlineFriendsModal');
+    if (m) m.style.display = 'flex';
+  });
+  document.getElementById('closeOnlineModal')?.addEventListener('click', function(){
+    var m = document.getElementById('onlineFriendsModal');
+    if (m) m.style.display = 'none';
+  });
+  document.getElementById('onlineFriendsModal')?.addEventListener('click', function(e){
+    if (e.target === this) this.style.display = 'none';
+  });
+
+  /* Lucide icons */
+  if(window.lucide)lucide.createIcons({attrs:{'stroke-width':2.5,width:null,height:null}});
+
+  /* Profile menu */
+  const profileTrigger=document.querySelector('.profile-trigger');
+  const profileMenu=document.querySelector('.profile-menu');
+  if(profileTrigger){
+    profileTrigger.addEventListener('click',function(e){e.stopPropagation();profileMenu.classList.toggle('open');});
+    document.addEventListener('click',function(e){if(!profileMenu.contains(e.target))profileMenu.classList.remove('open');});
+  }
+
+  /* Mobile sidebar toggle */
+  const menuToggle=document.querySelector('.menu-toggle');
+  if(menuToggle)menuToggle.addEventListener('click',function(){document.querySelector('.sidebar').classList.toggle('open');});
+
+  /* Mobile more-menu toggle */
+  const moreToggle=document.querySelector('.more-toggle');
+  const moreMenu=document.getElementById('more-menu');
+  if(moreToggle&&moreMenu){
+    const setOpen=function(open){moreMenu.classList.toggle('open',open);moreToggle.setAttribute('aria-expanded',String(open));moreToggle.classList.toggle('active',open);};
+    moreToggle.addEventListener('click',function(e){e.stopPropagation();setOpen(!moreMenu.classList.contains('open'));});
+    document.addEventListener('click',function(e){if(!moreMenu.contains(e.target)&&!moreToggle.contains(e.target))setOpen(false);});
+    document.addEventListener('keydown',function(e){if(e.key==='Escape')setOpen(false);});
+    moreMenu.querySelectorAll('button[onclick]').forEach(function(btn){/* onclick already set */});
+  }
+
+  /* Theme toggle */
+  const themeToggle=document.querySelector('.theme-toggle');
+  if(themeToggle){
+    try{const saved=localStorage.getItem('nacos-theme');if(saved){document.documentElement.dataset.theme=saved;themeToggle.title=saved==='dark'?'Switch to light mode':'Switch to dark mode';}}catch(e){}
+    themeToggle.addEventListener('click',function(){
+      const isDark=document.documentElement.dataset.theme==='dark';
+      document.documentElement.dataset.theme=isDark?'light':'dark';
+      try{localStorage.setItem('nacos-theme',isDark?'light':'dark');}catch(e){}
+      themeToggle.title=isDark?'Switch to dark mode':'Switch to light mode';
+    });
+  }
+})();
+</script>{% else %}<script src="{% static 'js/script.js' %}"></script>{% endif %}
+  <script src="{% static 'js/ajax-navigation.js' %}"></script>
+
+  <script>
+  window.updateHeaderAvatar = function(url) {
+    document.querySelectorAll('.js-header-avatar').forEach(function(el) {
+      if (url) {
+        if (el.tagName === 'IMG') { el.src = url; }
+        else {
+          var img = document.createElement('img');
+          img.className = 'avatar js-header-avatar';
+          img.src = url;
+          img.alt = 'Your profile';
+          el.replaceWith(img);
+        }
+      } else {
+        var span = document.createElement('span');
+        span.className = 'avatar profile-icon js-header-avatar';
+        span.innerHTML = '<i data-lucide="user-round"></i>';
+        el.replaceWith(span);
+        if (window.lucide) lucide.createIcons({attrs:{'stroke-width':2.5,width:null,height:null}});
+      }
+    });
+  };
+  </script>
+  <script>
+  /* ════════════════════════════════════════════════════
+     Story bar + Create-Story modal + Story viewer
+  ════════════════════════════════════════════════════ */
+  (function(){
+    const CSRF        = (document.cookie.match(/csrftoken=([^;]+)/)||[])[1]||'';
+    const STORIES_API = "{% url 'core:get_stories' %}";
+    const UPLOAD_API  = "{% url 'core:upload_story' %}";
+    const storyRow    = document.getElementById('storyRow');
+    if (!storyRow) return;
+
+    /* ── Build story bar from API ── */
+    async function loadStories(){
+      try {
+        const r = await fetch(STORIES_API,{headers:{'X-Requested-With':'XMLHttpRequest'}});
+        const data = await r.json();
+        /* remove all except the "Create Story" tile */
+        storyRow.querySelectorAll('.story-tile').forEach(el=>el.remove());
+        (data.groups||[]).forEach(group=>{
+          const tile = document.createElement('div');
+          tile.className = 'story story-tile';
+          tile.dataset.groupJson = JSON.stringify(group);
+          const latestStoryImg = (group.stories && group.stories[0] && group.stories[0].image_url) || group.latest_image || '';
+          const thumbSrc = latestStoryImg || group.author_avatar || '';
+          tile.innerHTML = `<img src="${thumbSrc}" alt="${group.author_name}" onerror="this.src='';this.onerror=null"><b>${group.author_name.split(' ')[0]}</b>`;
+          tile.addEventListener('click', ()=>openViewer(group, 0));
+          storyRow.appendChild(tile);
+        });
+        if(window.lucide) lucide.createIcons({attrs:{'stroke-width':2.5,width:null,height:null}});
+      } catch(e){ console.warn('Could not load stories', e); }
+    }
+
+    loadStories();
+    window.refreshStoryBar = loadStories;  /* called after upload from profile page */
+
+    /* ── Create-story modal (home page) ── */
+    const csModal   = document.getElementById('createStoryModal');
+    const fileInput = document.getElementById('homeStoryFileInput');
+    const dropZone  = document.getElementById('homeStoryDropZone');
+    const previewEl = document.getElementById('homeStoryFilePreview');
+    const innerEl   = document.getElementById('homeStoryUploadInner');
+    const submitBtn = document.getElementById('submitCreateStoryBtn');
+
+    function openCSModal(){ csModal.style.display='flex'; document.body.style.overflow='hidden'; }
+    function closeCSModal(){
+      csModal.style.display='none'; document.body.style.overflow='';
+      fileInput.value='';
+      previewEl.style.display='none'; innerEl.style.display='';
+      document.getElementById('homeStoryCaptionInput').value='';
+      document.getElementById('homeStoryProgress').style.display='none';
+      document.getElementById('homeStoryProgressBar').style.width='0%';
+      submitBtn.disabled=true; submitBtn.style.opacity='.45'; submitBtn.textContent='Share story';
+      dropZone.style.cursor='pointer';
+    }
+
+    document.getElementById('createStoryTrigger').addEventListener('click', openCSModal);
+    document.getElementById('closeCreateStoryModal').addEventListener('click', closeCSModal);
+    document.getElementById('cancelCreateStoryBtn').addEventListener('click', closeCSModal);
+    csModal.addEventListener('click', e=>{ if(e.target===csModal) closeCSModal(); });
+
+    dropZone.addEventListener('click', e=>{ if(e.target!==fileInput) fileInput.click(); });
+    fileInput.addEventListener('click', e=>e.stopPropagation());
+    dropZone.addEventListener('dragover', e=>{ e.preventDefault(); dropZone.style.borderColor='#087832'; dropZone.style.background='#edf8f1'; });
+    dropZone.addEventListener('dragleave', ()=>{ dropZone.style.borderColor=''; dropZone.style.background=''; });
+    dropZone.addEventListener('drop', e=>{
+      e.preventDefault(); dropZone.style.borderColor=''; dropZone.style.background='';
+      const f=e.dataTransfer.files[0];
+      if(f&&f.type.startsWith('image/')){ setFile(f); }
+    });
+    fileInput.addEventListener('change', ()=>{ if(fileInput.files[0]) setFile(fileInput.files[0]); });
+
+    function setFile(f){
+      if(f.size>5*1024*1024){ alert('File too large — max 5 MB.'); return; }
+      const reader=new FileReader();
+      reader.onload=ev=>{
+        previewEl.src=ev.target.result; previewEl.style.display='block'; innerEl.style.display='none';
+        dropZone.style.cursor='default';
+        submitBtn.disabled=false; submitBtn.style.opacity='1';
+      };
+      reader.readAsDataURL(f);
+    }
+
+    submitBtn.addEventListener('click', async()=>{
+      if(!fileInput.files[0]) return;
+      submitBtn.disabled=true; submitBtn.textContent='Sharing…';
+      const prog=document.getElementById('homeStoryProgress');
+      const bar =document.getElementById('homeStoryProgressBar');
+      const txt =document.getElementById('homeStoryProgressText');
+      prog.style.display='block'; bar.style.width='40%';
+
+      const fd=new FormData();
+      fd.append('image',fileInput.files[0]);
+      const cap=(document.getElementById('homeStoryCaptionInput').value||'').trim();
+      if(cap) fd.append('caption',cap);
+
+      try{
+        const r=await fetch(UPLOAD_API,{method:'POST',headers:{'X-CSRFToken':CSRF,'X-Requested-With':'XMLHttpRequest'},body:fd});
+        const data=await r.json();
+        bar.style.width='100%';
+        if(data.ok){
+          txt.textContent='Story shared! ✓';
+          setTimeout(()=>{ closeCSModal(); loadStories(); },800);
+        } else {
+          alert(data.error||'Upload failed. Please try again.');
+          prog.style.display='none'; submitBtn.disabled=false; submitBtn.style.opacity='1'; submitBtn.textContent='Share story';
+        }
+      } catch(e){
+        alert('Network error. Please try again.');
+        prog.style.display='none'; submitBtn.disabled=false; submitBtn.style.opacity='1'; submitBtn.textContent='Share story';
+      }
+    });
+
+    /* ── Story viewer ── */
+    const viewer     = document.getElementById('storyViewer');
+    const svImage    = document.getElementById('svImage');
+    const svCaption  = document.getElementById('svCaption');
+    const svName     = document.getElementById('svAuthorName');
+    const svAvatar   = document.getElementById('svAuthorAvatar');
+    const svTime     = document.getElementById('svStoryTime');
+    const svProgress = document.getElementById('svProgressRow');
+    let svGroups=[], svGroupIdx=0, svStoryIdx=0, svTimer=null;
+
+    function openViewer(group, storyIdx){
+      /* Build a flat list from all loaded groups, starting at clicked group */
+      svGroups = [];
+      storyRow.querySelectorAll('.story-tile').forEach(tile=>{
+        try{ svGroups.push(JSON.parse(tile.dataset.groupJson)); }catch(e){}
+      });
+      svGroupIdx = svGroups.findIndex(g=>g.author_id===group.author_id);
+      if(svGroupIdx<0) svGroupIdx=0;
+      svStoryIdx = storyIdx||0;
+      showStory();
+      viewer.style.display='flex'; document.body.style.overflow='hidden';
+      if(window.lucide) lucide.createIcons({attrs:{'stroke-width':2.5,width:null,height:null}});
+    }
+
+    function closeViewer(){
+      viewer.style.display='none'; document.body.style.overflow='';
+      clearTimeout(svTimer);
+    }
+
+    function showStory(){
+      clearTimeout(svTimer);
+      const group = svGroups[svGroupIdx];
+      if(!group) return closeViewer();
+      const story = group.stories[svStoryIdx];
+      if(!story){ advanceGroup(1); return; }
+
+      svImage.src   = story.image_url;
+      svName.textContent  = group.author_name;
+      svAvatar.src  = group.author_avatar||story.image_url||'';
+      svTime.textContent  = story.created_at;
+      if(story.caption){ svCaption.textContent=story.caption; svCaption.style.display='block'; }
+      else              { svCaption.style.display='none'; }
+
+      /* Progress bars */
+      svProgress.innerHTML='';
+      group.stories.forEach((_,i)=>{
+        const bar=document.createElement('div');
+        bar.style.cssText=`flex:1;height:3px;border-radius:3px;background:${i<svStoryIdx?'#fff':'rgba(255,255,255,.35)'}`;
+        svProgress.appendChild(bar);
+      });
+      const activeBar=svProgress.children[svStoryIdx];
+      if(activeBar){
+        activeBar.style.background='rgba(255,255,255,.35)';
+        activeBar.style.overflow='hidden';
+        const fill=document.createElement('div');
+        fill.style.cssText='height:100%;width:0%;background:#fff;transition:width 5s linear';
+        activeBar.appendChild(fill);
+        requestAnimationFrame(()=>requestAnimationFrame(()=>{ fill.style.width='100%'; }));
+      }
+
+      /* Auto-advance after 5 s */
+      svTimer = setTimeout(()=>advanceStory(1), 5000);
+    }
+
+    function advanceStory(dir){
+      const group=svGroups[svGroupIdx];
+      if(!group) return closeViewer();
+      svStoryIdx+=dir;
+      if(svStoryIdx<0)             { advanceGroup(-1); return; }
+      if(svStoryIdx>=group.stories.length){ advanceGroup(1); return; }
+      showStory();
+    }
+
+    function advanceGroup(dir){
+      svGroupIdx+=dir;
+      svStoryIdx = dir>0?0:(svGroups[svGroupIdx]?.stories.length-1||0);
+      if(svGroupIdx<0||svGroupIdx>=svGroups.length) closeViewer();
+      else showStory();
+    }
+
+    document.getElementById('svClose').addEventListener('click', closeViewer);
+    document.getElementById('svPrev').addEventListener('click', ()=>advanceStory(-1));
+    document.getElementById('svNext').addEventListener('click', ()=>advanceStory(1));
+    viewer.addEventListener('click', e=>{ if(e.target===viewer) closeViewer(); });
+    document.addEventListener('keydown', e=>{
+      if(viewer.style.display==='flex'){
+        if(e.key==='ArrowRight') advanceStory(1);
+        if(e.key==='ArrowLeft')  advanceStory(-1);
+        if(e.key==='Escape')     closeViewer();
+      }
+    });
+
+    document.getElementById('viewAllStoriesBtn')?.addEventListener('click', ()=>{
+      if(svGroups.length===0){
+        storyRow.querySelectorAll('.story-tile').forEach(tile=>{
+          try{ svGroups.push(JSON.parse(tile.dataset.groupJson)); }catch(e){}
+        });
+      }
+      if(svGroups.length){ svGroupIdx=0; svStoryIdx=0; showStory(); viewer.style.display='flex'; document.body.style.overflow='hidden'; if(window.lucide) lucide.createIcons({attrs:{'stroke-width':2.5,width:null,height:null}}); }
+    });
+  })();
+  </script>
+</body>
+</html>

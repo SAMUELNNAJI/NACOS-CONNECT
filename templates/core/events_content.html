@@ -1,0 +1,401 @@
+<!-- Hero carousel -->
+<section class="page-carousel"><article class="page-slide is-active" style="--slide-image:url('https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=1600&q=90')"><p>CAMPUS EVENTS</p><h1>Never miss a<br><em>moment on campus.</em></h1><b class="page-slogan">Show up<br>&amp; stand out!</b></article><article class="page-slide" style="--slide-image:url('https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1600&q=90')"><p>NACOS EVENTS</p><h1>Tech talks, hangouts,<br>and <em>competitions.</em></h1></article><article class="page-slide" style="--slide-image:url('https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=1600&q=90')"><p>STAY INVOLVED</p><h1>Find your crew<br>at every <em>event.</em></h1></article><div class="page-dots"><button class="page-dot is-active" aria-label="Slide 1"></button><button class="page-dot" aria-label="Slide 2"></button><button class="page-dot" aria-label="Slide 3"></button></div></section>
+
+<!-- Toolbar -->
+<div class="evt-toolbar">
+  <h2>Events</h2>
+  <div class="evt-toolbar-actions">
+    <button class="evt-create-btn" id="openCreateEventBtn"><i data-lucide="plus"></i> Create Event</button>
+    <button class="evt-filter-btn"><i data-lucide="sliders-horizontal"></i> Filter</button>
+  </div>
+</div>
+
+<!-- Search -->
+<div class="evt-search">
+  <i data-lucide="search"></i>
+  <input type="search" id="evtSearch" placeholder="Search events by name or location…" autocomplete="off">
+</div>
+
+<!-- Filter tabs -->
+<div class="evt-tabs">
+  <button class="evt-tab active" data-filter="all">All Events</button>
+  <button class="evt-tab" data-filter="tech">Tech</button>
+  <button class="evt-tab" data-filter="social">Social</button>
+  <button class="evt-tab" data-filter="academic">Academic</button>
+  <button class="evt-tab" data-filter="sports">Sports</button>
+  <button class="evt-tab" data-filter="going">Going</button>
+</div>
+
+<!-- Featured event -->
+<div class="evt-featured" data-category="tech">
+  <img class="evt-featured-img" src="https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=1200&q=85" alt="NACOS Tech Hangout">
+  <div class="evt-featured-overlay">
+    <div class="evt-featured-badge"><i data-lucide="zap"></i> FEATURED · TODAY</div>
+    <h2 class="evt-featured-title">NACOS Tech Hangout 2026</h2>
+    <div class="evt-featured-meta">
+      <span><i data-lucide="calendar-days"></i> Friday, Dec 20 · 3:00 PM</span>
+      <span><i data-lucide="map-pin"></i> CS Lab, Block B</span>
+      <span><i data-lucide="users-round"></i> 84 going</span>
+    </div>
+  </div>
+  <button class="evt-featured-rsvp" id="featuredRsvpBtn"><i data-lucide="check-circle"></i> RSVP</button>
+</div>
+
+<!-- Upcoming section -->
+<p class="evt-section-label">Upcoming Events</p>
+<div class="evt-grid" id="evtGrid">
+
+  <!-- Card 1 — tech -->
+  <div class="evt-card" data-category="tech">
+    <div class="evt-card-img-wrap">
+      <img class="evt-card-banner" src="https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=600&q=80" alt="Developer Bootcamp">
+      <div class="evt-card-date-badge"><span>DEC</span><span>21</span></div>
+    </div>
+    <div class="evt-card-body">
+      <div class="evt-card-category">Tech</div>
+      <h3 class="evt-card-title">GDSC Developer Bootcamp</h3>
+      <div class="evt-card-row"><i data-lucide="clock"></i> Saturday · 10:00 AM – 4:00 PM</div>
+      <div class="evt-card-row"><i data-lucide="map-pin"></i> ICT Centre, Main Campus</div>
+      <div class="evt-card-footer">
+        <div class="evt-card-going">
+          <div class="evt-card-going-avatars">
+            <img src="https://i.pravatar.cc/44?img=47" alt="">
+            <img src="https://i.pravatar.cc/44?img=12" alt="">
+            <img src="https://i.pravatar.cc/44?img=45" alt="">
+          </div>
+          +52 going
+        </div>
+        <button class="evt-rsvp-btn"><i data-lucide="plus"></i> RSVP</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Card 2 — academic -->
+  <div class="evt-card" data-category="academic">
+    <div class="evt-card-img-wrap">
+      <div class="evt-card-banner-placeholder" style="background:linear-gradient(135deg,#1e40af,#3b82f6)"><i data-lucide="book-open"></i></div>
+      <div class="evt-card-date-badge"><span>DEC</span><span>23</span></div>
+    </div>
+    <div class="evt-card-body">
+      <div class="evt-card-category">Academic</div>
+      <h3 class="evt-card-title">2nd Semester Exam Prep Seminar</h3>
+      <div class="evt-card-row"><i data-lucide="clock"></i> Monday · 9:00 AM – 12:00 PM</div>
+      <div class="evt-card-row"><i data-lucide="map-pin"></i> Lecture Hall 1</div>
+      <div class="evt-card-footer">
+        <div class="evt-card-going">
+          <div class="evt-card-going-avatars">
+            <img src="https://i.pravatar.cc/44?img=11" alt="">
+            <img src="https://i.pravatar.cc/44?img=32" alt="">
+          </div>
+          +120 going
+        </div>
+        <button class="evt-rsvp-btn"><i data-lucide="plus"></i> RSVP</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Card 3 — social, going -->
+  <div class="evt-card" data-category="social going">
+    <div class="evt-card-img-wrap">
+      <img class="evt-card-banner" src="https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=600&q=80" alt="NACOS End of Year">
+      <div class="evt-card-date-badge"><span>DEC</span><span>27</span></div>
+    </div>
+    <div class="evt-card-body">
+      <div class="evt-card-category">Social</div>
+      <h3 class="evt-card-title">NACOS End-of-Year Party 🎉</h3>
+      <div class="evt-card-row"><i data-lucide="clock"></i> Friday · 6:00 PM – 10:00 PM</div>
+      <div class="evt-card-row"><i data-lucide="map-pin"></i> Student Union Hall</div>
+      <div class="evt-card-footer">
+        <div class="evt-card-going">
+          <div class="evt-card-going-avatars">
+            <img src="https://i.pravatar.cc/44?img=25" alt="">
+            <img src="https://i.pravatar.cc/44?img=49" alt="">
+            <img src="https://i.pravatar.cc/44?img=60" alt="">
+          </div>
+          +210 going
+        </div>
+        <button class="evt-rsvp-btn going"><i data-lucide="check"></i> Going</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Card 4 — sports -->
+  <div class="evt-card" data-category="sports">
+    <div class="evt-card-img-wrap">
+      <div class="evt-card-banner-placeholder" style="background:linear-gradient(135deg,#b45309,#f59e0b)"><i data-lucide="trophy"></i></div>
+      <div class="evt-card-date-badge"><span>JAN</span><span>5</span></div>
+    </div>
+    <div class="evt-card-body">
+      <div class="evt-card-category">Sports</div>
+      <h3 class="evt-card-title">NACOS Inter-Department Football</h3>
+      <div class="evt-card-row"><i data-lucide="clock"></i> Sunday · 8:00 AM – 5:00 PM</div>
+      <div class="evt-card-row"><i data-lucide="map-pin"></i> Campus Sports Field</div>
+      <div class="evt-card-footer">
+        <div class="evt-card-going">
+          <div class="evt-card-going-avatars">
+            <img src="https://i.pravatar.cc/44?img=15" alt="">
+            <img src="https://i.pravatar.cc/44?img=44" alt="">
+          </div>
+          +76 going
+        </div>
+        <button class="evt-rsvp-btn"><i data-lucide="plus"></i> RSVP</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Card 5 — tech -->
+  <div class="evt-card" data-category="tech">
+    <div class="evt-card-img-wrap">
+      <div class="evt-card-banner-placeholder" style="background:linear-gradient(135deg,#06351f,#0ea84a)"><i data-lucide="cpu"></i></div>
+      <div class="evt-card-date-badge"><span>JAN</span><span>10</span></div>
+    </div>
+    <div class="evt-card-body">
+      <div class="evt-card-category">Tech</div>
+      <h3 class="evt-card-title">AI & Machine Learning Workshop</h3>
+      <div class="evt-card-row"><i data-lucide="clock"></i> Friday · 2:00 PM – 5:00 PM</div>
+      <div class="evt-card-row"><i data-lucide="map-pin"></i> CS Lab B, 2nd Floor</div>
+      <div class="evt-card-footer">
+        <div class="evt-card-going">
+          <div class="evt-card-going-avatars">
+            <img src="https://i.pravatar.cc/44?img=33" alt="">
+            <img src="https://i.pravatar.cc/44?img=16" alt="">
+          </div>
+          +38 going
+        </div>
+        <button class="evt-rsvp-btn"><i data-lucide="plus"></i> RSVP</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Card 6 — academic, going -->
+  <div class="evt-card" data-category="academic going">
+    <div class="evt-card-img-wrap">
+      <div class="evt-card-banner-placeholder" style="background:linear-gradient(135deg,#0e7490,#06b6d4)"><i data-lucide="presentation"></i></div>
+      <div class="evt-card-date-badge"><span>JAN</span><span>14</span></div>
+    </div>
+    <div class="evt-card-body">
+      <div class="evt-card-category">Academic</div>
+      <h3 class="evt-card-title">Student Project Showcase 2027</h3>
+      <div class="evt-card-row"><i data-lucide="clock"></i> Tuesday · 10:00 AM – 3:00 PM</div>
+      <div class="evt-card-row"><i data-lucide="map-pin"></i> Innovation Hub</div>
+      <div class="evt-card-footer">
+        <div class="evt-card-going">
+          <div class="evt-card-going-avatars">
+            <img src="https://i.pravatar.cc/44?img=51" alt="">
+            <img src="https://i.pravatar.cc/44?img=13" alt="">
+            <img src="https://i.pravatar.cc/44?img=5" alt="">
+          </div>
+          +95 going
+        </div>
+        <button class="evt-rsvp-btn going"><i data-lucide="check"></i> Going</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Past events (list view) -->
+<p class="evt-section-label" style="margin-top:32px">Past Events</p>
+<div class="evt-list">
+
+  <div class="evt-list-item" data-category="tech">
+    <div class="evt-list-date"><span>DEC</span><span>14</span></div>
+    <div class="evt-list-info">
+      <div class="evt-list-title">Python Hackathon — Build & Win</div>
+      <div class="evt-list-meta"><span><i data-lucide="map-pin"></i> ICT Centre</span><span><i data-lucide="users-round"></i> 143 attended</span></div>
+    </div>
+    <div class="evt-list-action">
+      <button class="evt-rsvp-btn" style="background:#f0f4f0;color:#637168;font-size:11px;padding:6px 11px">View recap</button>
+    </div>
+  </div>
+
+  <div class="evt-list-item" data-category="social">
+    <div class="evt-list-date"><span>DEC</span><span>7</span></div>
+    <div class="evt-list-info">
+      <div class="evt-list-title">NACOS Freshers Welcome Night</div>
+      <div class="evt-list-meta"><span><i data-lucide="map-pin"></i> Student Union</span><span><i data-lucide="users-round"></i> 290 attended</span></div>
+    </div>
+    <div class="evt-list-action">
+      <button class="evt-rsvp-btn" style="background:#f0f4f0;color:#637168;font-size:11px;padding:6px 11px">View recap</button>
+    </div>
+  </div>
+
+  <div class="evt-list-item" data-category="academic">
+    <div class="evt-list-date"><span>NOV</span><span>30</span></div>
+    <div class="evt-list-info">
+      <div class="evt-list-title">CS Department Career Talk</div>
+      <div class="evt-list-meta"><span><i data-lucide="map-pin"></i> Lecture Hall 2</span><span><i data-lucide="users-round"></i> 88 attended</span></div>
+    </div>
+    <div class="evt-list-action">
+      <button class="evt-rsvp-btn" style="background:#f0f4f0;color:#637168;font-size:11px;padding:6px 11px">View recap</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- ── CREATE EVENT MODAL ── -->
+<div id="createEventModal" style="display:none;position:fixed;inset:0;z-index:400;background:rgba(0,0,0,.55);backdrop-filter:blur(3px);align-items:center;justify-content:center;padding:16px" role="dialog" aria-modal="true">
+  <div style="background:#fff;border-radius:20px;width:100%;max-width:520px;max-height:90dvh;display:flex;flex-direction:column;box-shadow:0 24px 64px rgba(0,0,0,.28);animation:slideUpM .22s ease;overflow:hidden">
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:16px 20px 14px;border-bottom:1px solid #e2ebe2;flex-shrink:0">
+      <h2 style="margin:0;font-size:18px;font-weight:900">Create Event</h2>
+      <button id="closeCreateEventModal" style="display:grid;place-items:center;width:34px;height:34px;border:0;border-radius:50%;background:#f0f4f0;cursor:pointer;color:#637168"><i data-lucide="x"></i></button>
+    </div>
+    <div style="padding:18px 20px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:14px">
+      <div style="display:flex;flex-direction:column;gap:5px">
+        <label style="font-size:12px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:#637168">Event name</label>
+        <input id="evtNameInput" type="text" placeholder="e.g. NACOS Tech Hangout" style="padding:10px 13px;border:1.5px solid #d4ded4;border-radius:10px;font:700 14px 'Nunito Sans',sans-serif;outline:none;transition:border-color .18s">
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div style="display:flex;flex-direction:column;gap:5px">
+          <label style="font-size:12px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:#637168">Date &amp; time</label>
+          <input id="evtDateInput" type="datetime-local" style="padding:10px 13px;border:1.5px solid #d4ded4;border-radius:10px;font:700 13px 'Nunito Sans',sans-serif;outline:none">
+        </div>
+        <div style="display:flex;flex-direction:column;gap:5px">
+          <label style="font-size:12px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:#637168">Category</label>
+          <select id="evtCategoryInput" style="padding:10px 13px;border:1.5px solid #d4ded4;border-radius:10px;font:700 13px 'Nunito Sans',sans-serif;outline:none;background:#fff">
+            <option value="tech">Tech</option>
+            <option value="academic">Academic</option>
+            <option value="social">Social</option>
+            <option value="sports">Sports</option>
+          </select>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:5px">
+        <label style="font-size:12px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:#637168">Location</label>
+        <input id="evtLocationInput" type="text" placeholder="e.g. CS Lab, Block B" style="padding:10px 13px;border:1.5px solid #d4ded4;border-radius:10px;font:700 14px 'Nunito Sans',sans-serif;outline:none;transition:border-color .18s">
+      </div>
+      <div style="display:flex;flex-direction:column;gap:5px">
+        <label style="font-size:12px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:#637168">Description</label>
+        <textarea id="evtDescInput" rows="3" placeholder="What's the event about?" style="padding:10px 13px;border:1.5px solid #d4ded4;border-radius:10px;font:700 14px 'Nunito Sans',sans-serif;outline:none;resize:none;line-height:1.5"></textarea>
+      </div>
+    </div>
+    <div style="padding:14px 20px 16px;border-top:1px solid #e2ebe2;flex-shrink:0">
+      <button id="submitEventBtn" style="width:100%;padding:13px;border:0;border-radius:12px;background:linear-gradient(100deg,#05701e,#76dc3c);color:#fff;font:900 15px 'Nunito Sans',sans-serif;cursor:pointer;opacity:.45;transition:opacity .18s" disabled>Create Event</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(()=>{
+  lucide.createIcons({attrs:{'stroke-width':2.5,width:null,height:null}});
+
+  /* ── Tab filter ── */
+  document.querySelectorAll('.evt-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.evt-tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      const f = tab.dataset.filter;
+      document.querySelectorAll('#evtGrid .evt-card').forEach(card => {
+        card.style.display = (f === 'all' || card.dataset.category.includes(f)) ? '' : 'none';
+      });
+    });
+  });
+
+  /* ── Search ── */
+  document.getElementById('evtSearch').addEventListener('input', function() {
+    const q = this.value.toLowerCase();
+    document.querySelectorAll('#evtGrid .evt-card').forEach(card => {
+      const title = card.querySelector('.evt-card-title').textContent.toLowerCase();
+      const loc   = card.querySelector('.evt-card-row + .evt-card-row')?.textContent.toLowerCase() || '';
+      card.style.display = (!q || title.includes(q) || loc.includes(q)) ? '' : 'none';
+    });
+  });
+
+  /* ── RSVP toggle on cards ── */
+  document.querySelectorAll('.evt-rsvp-btn:not(.going)').forEach(btn => {
+    if (btn.closest('.evt-list-item')) return; // skip past event recap buttons
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      btn.classList.toggle('going');
+      const isGoing = btn.classList.contains('going');
+      btn.innerHTML = isGoing
+        ? '<i data-lucide="check"></i> Going'
+        : '<i data-lucide="plus"></i> RSVP';
+      lucide.createIcons({attrs:{'stroke-width':2.5,width:null,height:null}});
+    });
+  });
+
+  /* Featured RSVP */
+  const featBtn = document.getElementById('featuredRsvpBtn');
+  if (featBtn) {
+    featBtn.addEventListener('click', () => {
+      const going = featBtn.dataset.going === '1';
+      featBtn.dataset.going = going ? '' : '1';
+      featBtn.innerHTML = going
+        ? '<i data-lucide="check-circle"></i> RSVP'
+        : '<i data-lucide="check-circle-2"></i> Going!';
+      featBtn.style.background = going ? '#fff' : '#caff34';
+      lucide.createIcons({attrs:{'stroke-width':2.5,width:null,height:null}});
+    });
+  }
+
+  /* ── Create event modal ── */
+  const modal     = document.getElementById('createEventModal');
+  const submitBtn = document.getElementById('submitEventBtn');
+  const nameInput = document.getElementById('evtNameInput');
+
+  function openModal()  { modal.style.display='flex'; document.body.style.overflow='hidden'; nameInput.focus(); }
+  function closeModal() { modal.style.display='none'; document.body.style.overflow=''; }
+
+  document.getElementById('openCreateEventBtn').addEventListener('click', openModal);
+  document.getElementById('closeCreateEventModal').addEventListener('click', closeModal);
+  modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+  nameInput.addEventListener('input', () => {
+    const hasName = !!nameInput.value.trim();
+    submitBtn.disabled = !hasName;
+    submitBtn.style.opacity = hasName ? '1' : '.45';
+  });
+
+  submitBtn.addEventListener('click', () => {
+    const name     = nameInput.value.trim();
+    const dateVal  = document.getElementById('evtDateInput').value;
+    const location = document.getElementById('evtLocationInput').value.trim();
+    const category = document.getElementById('evtCategoryInput').value;
+    if (!name) return;
+
+    /* Format date for display */
+    let dateLabel = 'TBD';
+    if (dateVal) {
+      const d = new Date(dateVal);
+      const months = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+      dateLabel = `${months[d.getMonth()]} ${d.getDate()}`;
+    }
+
+    const grid = document.getElementById('evtGrid');
+    const newCard = document.createElement('div');
+    newCard.className = 'evt-card';
+    newCard.dataset.category = category;
+    newCard.innerHTML = `
+      <div class="evt-card-img-wrap">
+        <div class="evt-card-banner-placeholder" style="background:linear-gradient(135deg,#06351f,#0ea84a)">
+          <i data-lucide="calendar-days"></i>
+        </div>
+        <div class="evt-card-date-badge">
+          <span>${dateLabel.split(' ')[0]}</span>
+          <span>${dateLabel.split(' ')[1]||'?'}</span>
+        </div>
+      </div>
+      <div class="evt-card-body">
+        <div class="evt-card-category">${category.charAt(0).toUpperCase()+category.slice(1)}</div>
+        <h3 class="evt-card-title">${name}</h3>
+        ${dateVal ? `<div class="evt-card-row"><i data-lucide="clock"></i> ${new Date(dateVal).toLocaleDateString('en-GB',{weekday:'long'})}</div>` : ''}
+        ${location ? `<div class="evt-card-row"><i data-lucide="map-pin"></i> ${location}</div>` : ''}
+        <div class="evt-card-footer">
+          <div class="evt-card-going">0 going</div>
+          <button class="evt-rsvp-btn going"><i data-lucide="check"></i> Going</button>
+        </div>
+      </div>`;
+    grid.prepend(newCard);
+    lucide.createIcons({attrs:{'stroke-width':2.5,width:null,height:null}});
+
+    /* Reset form */
+    ['evtNameInput','evtDateInput','evtLocationInput','evtDescInput'].forEach(id => {
+      document.getElementById(id).value = '';
+    });
+    submitBtn.disabled = true; submitBtn.style.opacity = '.45';
+    closeModal();
+  });
+})();
+</script>

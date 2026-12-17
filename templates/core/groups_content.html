@@ -1,0 +1,467 @@
+<!-- Redesigned NACOS Groups Page -->
+<section class="grp-hero">
+  <div class="grp-hero-copy">
+    <span class="grp-hero-kicker"><i data-lucide="users"></i> NACOS Communities</span>
+    <h1>Find your people, build your community.</h1>
+    <p>Join department hubs, study circles, and tech clubs — share resources and collaborate with fellow NACOSites.</p>
+  </div>
+  <div class="grp-hero-stats">
+    <div class="grp-stat-pill">
+      <strong id="grpMyCount">{{ my_groups_count|default:0 }}</strong>
+      <span>Your Groups</span>
+    </div>
+    <div class="grp-stat-pill">
+      <strong id="grpTotalCount">{{ total_groups_count|default:0 }}</strong>
+      <span>Communities</span>
+    </div>
+    <button type="button" class="grp-create-btn" id="openCreateGroupBtn">
+      <i data-lucide="plus"></i> Create Group
+    </button>
+  </div>
+</section>
+
+<!-- Controls -->
+<div class="grp-controls">
+  <label class="grp-search">
+    <i data-lucide="search"></i>
+    <input type="search" id="grpSearch" placeholder="Search groups by name, topic, or description…" autocomplete="off">
+  </label>
+  <select id="grpPrivacyFilter" class="grp-privacy-select" aria-label="Filter by privacy">
+    <option value="all">All Privacy</option>
+    <option value="public">Public Only</option>
+    <option value="private">Private Only</option>
+  </select>
+</div>
+
+<!-- Category Tabs -->
+<div class="grp-tabs" id="grpTabs">
+  <button type="button" class="grp-tab active" data-filter="all">All Groups</button>
+  <button type="button" class="grp-tab" data-filter="department">Department</button>
+  <button type="button" class="grp-tab" data-filter="study">Study</button>
+  <button type="button" class="grp-tab" data-filter="tech">Tech</button>
+  <button type="button" class="grp-tab" data-filter="social">Social</button>
+  <button type="button" class="grp-tab" data-filter="sports">Sports</button>
+</div>
+
+<!-- Your Groups Strip -->
+<div class="grp-section-head">
+  <p class="grp-section-label">Your Groups</p>
+  <span class="grp-section-count" id="grpMyBadge">{{ my_groups_count|default:0 }} joined</span>
+</div>
+<div id="myGroupsContainer"></div>
+
+<!-- Discover Groups Grid -->
+<div class="grp-section-head">
+  <p class="grp-section-label">Discover Groups</p>
+  <span class="grp-section-count" id="grpDiscoverBadge">{{ total_groups_count|default:0 }} available</span>
+</div>
+<div class="grp-grid" id="grpGrid"></div>
+
+<!-- Create Group Modal -->
+<div class="grp-modal-backdrop" id="createGroupModal" role="dialog" aria-modal="true" aria-labelledby="createGrpTitle">
+  <div class="grp-modal">
+    <div class="grp-modal-head">
+      <h3 id="createGrpTitle">Create New Group</h3>
+      <button type="button" class="grp-modal-close" id="closeCreateGroupModal" aria-label="Close"><i data-lucide="x"></i></button>
+    </div>
+    <form id="createGroupForm" enctype="multipart/form-data">
+      <div class="grp-modal-body">
+        <div class="grp-field">
+          <label for="newGrpName">Group Name</label>
+          <input type="text" id="newGrpName" name="name" maxlength="100" placeholder="e.g. NACOS Web3 Builders" required>
+        </div>
+        <div class="grp-field-row">
+          <div class="grp-field">
+            <label for="newGrpCategory">Category</label>
+            <select id="newGrpCategory" name="category">
+              <option value="tech">Tech</option>
+              <option value="department">Department</option>
+              <option value="study">Study</option>
+              <option value="social">Social</option>
+              <option value="sports">Sports</option>
+            </select>
+          </div>
+          <div class="grp-field">
+            <label for="newGrpPrivacy">Privacy</label>
+            <select id="newGrpPrivacy" name="privacy">
+              <option value="public">Public</option>
+              <option value="private">Private</option>
+            </select>
+          </div>
+        </div>
+        <div class="grp-field">
+          <label for="newGrpDesc">Description</label>
+          <textarea id="newGrpDesc" name="description" rows="3" maxlength="600" placeholder="What is this group about?"></textarea>
+        </div>
+        <div class="grp-field">
+          <label>Banner Theme Color</label>
+          <div class="grp-color-row" id="grpColorPicker">
+            <button type="button" class="grp-color-dot active" data-grad="linear-gradient(135deg,#06351f,#0ea84a)" style="background:linear-gradient(135deg,#06351f,#0ea84a)"></button>
+            <button type="button" class="grp-color-dot" data-grad="linear-gradient(135deg,#1e40af,#3b82f6)" style="background:linear-gradient(135deg,#1e40af,#3b82f6)"></button>
+            <button type="button" class="grp-color-dot" data-grad="linear-gradient(135deg,#7c3aed,#a855f7)" style="background:linear-gradient(135deg,#7c3aed,#a855f7)"></button>
+            <button type="button" class="grp-color-dot" data-grad="linear-gradient(135deg,#b45309,#f59e0b)" style="background:linear-gradient(135deg,#b45309,#f59e0b)"></button>
+            <button type="button" class="grp-color-dot" data-grad="linear-gradient(135deg,#be123c,#fb7185)" style="background:linear-gradient(135deg,#be123c,#fb7185)"></button>
+          </div>
+          <input type="hidden" id="newGrpGradient" name="cover_gradient" value="linear-gradient(135deg,#06351f,#0ea84a)">
+        </div>
+        <div class="grp-field">
+          <label for="newGrpCover">Cover Image (optional)</label>
+          <input type="file" id="newGrpCover" name="cover_image" accept="image/*">
+        </div>
+      </div>
+      <div class="grp-modal-foot">
+        <button type="button" class="grp-btn-secondary" id="cancelCreateGroupBtn">Cancel</button>
+        <button type="submit" class="grp-btn-primary" id="submitCreateGroupBtn">Create Group</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Group Detail & Feed Modal -->
+<div class="grp-modal-backdrop" id="groupDetailModal" role="dialog" aria-modal="true" aria-labelledby="detailGrpTitle">
+  <div class="grp-modal wide">
+    <div class="grp-modal-head">
+      <h3 id="detailGrpTitle">Group</h3>
+      <button type="button" class="grp-modal-close" id="closeGroupDetailModal" aria-label="Close"><i data-lucide="x"></i></button>
+    </div>
+    <div class="grp-modal-body" id="groupDetailBody"></div>
+  </div>
+</div>
+
+<script id="groupsInitialData" type="application/json">{{ groups_json|default:"[]"|safe }}</script>
+<script>
+(function(){
+  const CSRF = (document.cookie.match(/csrftoken=([^;]+)/) || [])[1] || window.CSRF_TOKEN || '';
+  let groupsData = [];
+  try {
+    groupsData = JSON.parse(document.getElementById('groupsInitialData')?.textContent || '[]');
+  } catch (e) {
+    groupsData = [];
+  }
+
+  let activeCategory = 'all';
+  let searchQuery = '';
+  let privacyFilter = 'all';
+  let activeDetailGroupId = null;
+
+  const myContainer = document.getElementById('myGroupsContainer');
+  const grid = document.getElementById('grpGrid');
+  const myCountEl = document.getElementById('grpMyCount');
+  const totalCountEl = document.getElementById('grpTotalCount');
+  const myBadgeEl = document.getElementById('grpMyBadge');
+  const discoverBadgeEl = document.getElementById('grpDiscoverBadge');
+
+  function esc(str) {
+    return String(str || '').replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
+  }
+
+  function refreshIcons() {
+    if (window.lucide) lucide.createIcons({ attrs: { 'stroke-width': 2.3, width: null, height: null } });
+  }
+
+  function bannerHtml(g, clsBanner, clsPh) {
+    if (g.cover_url) {
+      return `<img class="${clsBanner}" src="${esc(g.cover_url)}" alt="${esc(g.name)}">`;
+    }
+    return `<div class="${clsPh}" style="background:${esc(g.cover_gradient || 'linear-gradient(135deg,#06351f,#0ea84a)')}"><i data-lucide="${esc(g.icon || 'users')}"></i></div>`;
+  }
+
+  function renderMyGroups() {
+    const mine = groupsData.filter(g => g.is_joined);
+    if (myCountEl) myCountEl.textContent = String(mine.length);
+    if (totalCountEl) totalCountEl.textContent = String(groupsData.length);
+    if (myBadgeEl) myBadgeEl.textContent = `${mine.length} joined`;
+
+    if (!mine.length) {
+      myContainer.innerHTML = `<div class="grp-my-empty"><i data-lucide="sparkles"></i><span>You haven't joined any groups yet. Click <strong>Join</strong> on a community below to get started!</span></div>`;
+      refreshIcons();
+      return;
+    }
+
+    const strip = document.createElement('div');
+    strip.className = 'grp-my-strip';
+    mine.forEach(g => {
+      const card = document.createElement('div');
+      card.className = 'grp-my-card';
+      card.innerHTML = `
+        ${bannerHtml(g, 'grp-my-banner', 'grp-my-banner-placeholder')}
+        <div class="grp-my-info">
+          <strong>${esc(g.name)}</strong>
+          <span>${g.member_count} member${g.member_count === 1 ? '' : 's'}</span>
+        </div>`;
+      card.addEventListener('click', () => { window.location.href = `/groups/${g.id}/`; });
+      strip.appendChild(card);
+    });
+    myContainer.innerHTML = '';
+    myContainer.appendChild(strip);
+    refreshIcons();
+  }
+
+  function renderGrid() {
+    const filtered = groupsData.filter(g => {
+      if (activeCategory !== 'all' && g.category !== activeCategory) return false;
+      if (privacyFilter !== 'all' && g.privacy !== privacyFilter) return false;
+      if (searchQuery) {
+        const hay = `${g.name} ${g.description} ${g.category_label}`.toLowerCase();
+        if (!hay.includes(searchQuery)) return false;
+      }
+      return true;
+    });
+
+    if (discoverBadgeEl) discoverBadgeEl.textContent = `${filtered.length} shown`;
+
+    if (!filtered.length) {
+      grid.innerHTML = `
+        <div class="grp-empty">
+          <div class="grp-empty-icon"><i data-lucide="users"></i></div>
+          <h3>No matching groups</h3>
+          <p>Try a different keyword or category, or create a brand-new NACOS group.</p>
+          <button type="button" class="grp-btn-primary" id="emptyCreateGrpBtn">Create Group</button>
+        </div>`;
+      document.getElementById('emptyCreateGrpBtn')?.addEventListener('click', () => {
+        document.getElementById('createGroupModal').classList.add('open');
+      });
+      refreshIcons();
+      return;
+    }
+
+    grid.innerHTML = '';
+    filtered.forEach(g => {
+      const card = document.createElement('article');
+      card.className = 'grp-card';
+      const avatarsHtml = (g.avatars || []).map(a =>
+        a.avatar
+          ? `<img src="${esc(a.avatar)}" alt="${esc(a.name)}">`
+          : `<span>${esc((a.name || 'N')[0].toUpperCase())}</span>`
+      ).join('');
+
+      card.innerHTML = `
+        <div class="grp-card-cover" data-open-id="${g.id}">
+          ${bannerHtml(g, 'grp-card-banner', 'grp-card-banner-placeholder')}
+          <div class="grp-card-badges">
+            <span class="grp-pill">${esc(g.category_label)}</span>
+            <span class="grp-pill"><i data-lucide="${g.privacy === 'private' ? 'lock' : 'globe'}"></i> ${esc(g.privacy_label)}</span>
+          </div>
+        </div>
+        <div class="grp-card-body">
+          <h3 class="grp-card-name" data-open-id="${g.id}">${esc(g.name)}</h3>
+          <p class="grp-card-desc">${esc(g.description || 'Connect and collaborate with fellow NACOSites.')}</p>
+          <div class="grp-card-meta-row">
+            <span class="grp-card-members">
+              <div class="grp-avatars">${avatarsHtml}</div>
+              ${g.member_count} member${g.member_count === 1 ? '' : 's'}
+            </span>
+            <span class="grp-card-posts">${g.post_count || 0} post${g.post_count === 1 ? '' : 's'}</span>
+          </div>
+          <div class="grp-card-actions">
+            <button type="button" class="grp-open-btn" data-open-id="${g.id}"><i data-lucide="message-square"></i> Open</button>
+            <button type="button" class="grp-join-btn ${g.is_joined ? 'joined' : ''}" data-join-id="${g.id}">
+              <i data-lucide="${g.is_joined ? 'check' : 'plus'}"></i> ${g.is_joined ? 'Joined' : 'Join'}
+            </button>
+          </div>
+        </div>`;
+      grid.appendChild(card);
+    });
+
+    grid.querySelectorAll('[data-open-id]').forEach(el => {
+      el.addEventListener('click', () => { window.location.href = `/groups/${el.dataset.openId}/`; });
+    });
+    grid.querySelectorAll('[data-join-id]').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleJoin(Number(btn.dataset.joinId));
+      });
+    });
+    refreshIcons();
+  }
+
+  async function toggleJoin(groupId) {
+    try {
+      const res = await fetch(`/groups/${groupId}/toggle-join/`, {
+        method: 'POST',
+        headers: { 'X-CSRFToken': CSRF, 'X-Requested-With': 'XMLHttpRequest' },
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data.group) {
+        const idx = groupsData.findIndex(x => x.id === groupId);
+        if (idx >= 0) groupsData[idx] = data.group;
+        renderMyGroups();
+        renderGrid();
+        if (activeDetailGroupId === groupId) {
+          openGroupDetail(groupId);
+        }
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
+  async function openGroupDetail(groupId) {
+    activeDetailGroupId = groupId;
+    const modal = document.getElementById('groupDetailModal');
+    const body = document.getElementById('groupDetailBody');
+    const title = document.getElementById('detailGrpTitle');
+    body.innerHTML = '<p style="text-align:center;padding:24px;font-weight:800;color:#637168">Loading group…</p>';
+    modal.classList.add('open');
+
+    try {
+      const res = await fetch(`/groups/${groupId}/`, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+      if (!res.ok) return;
+      const data = await res.json();
+      const g = data.group;
+      title.textContent = g.name;
+
+      const idx = groupsData.findIndex(x => x.id === groupId);
+      if (idx >= 0) {
+        groupsData[idx] = g;
+        renderMyGroups();
+        renderGrid();
+      }
+
+      const membersHtml = (data.members || []).map(m => `
+        <a class="grp-member-chip" href="/profile/${encodeURIComponent(m.username)}/">
+          ${m.avatar ? `<img src="${esc(m.avatar)}" alt="${esc(m.name)}">` : `<span>${esc((m.name || 'N')[0].toUpperCase())}</span>`}
+          ${esc(m.name)}${m.role === 'admin' ? ' · Admin' : ''}
+        </a>`).join('');
+
+      const composerHtml = g.is_joined ? `
+        <form class="grp-composer" id="grpDetailPostForm" enctype="multipart/form-data">
+          <textarea id="grpPostContent" name="content" placeholder="Share an update, question, or resource with ${esc(g.name)}…"></textarea>
+          <div class="grp-composer-bar">
+            <input type="file" id="grpPostImage" name="image" accept="image/*" style="font-size:12px">
+            <button type="submit" class="grp-btn-primary">Post to Group</button>
+          </div>
+        </form>` : `
+        <div class="grp-my-empty" style="margin:0">
+          <i data-lucide="lock"></i>
+          <span>Join <strong>${esc(g.name)}</strong> to post updates and join the discussion.</span>
+        </div>`;
+
+      const postsHtml = (data.posts || []).length
+        ? data.posts.map(p => `
+            <div class="grp-post-item">
+              <div class="grp-post-head">
+                ${p.author_avatar ? `<img src="${esc(p.author_avatar)}" alt="${esc(p.author_name)}">` : `<span class="grp-post-av-ph">${esc((p.author_name || 'N')[0].toUpperCase())}</span>`}
+                <div>
+                  <div class="grp-post-author">${esc(p.author_name)}</div>
+                  <div class="grp-post-time">${esc(p.created_at)}</div>
+                </div>
+              </div>
+              ${p.content ? `<p class="grp-post-text">${esc(p.content)}</p>` : ''}
+              ${p.image_url ? `<img class="grp-post-img" src="${esc(p.image_url)}" alt="Group post">` : ''}
+            </div>`).join('')
+        : `<p style="text-align:center;color:#74857a;font-weight:700;padding:16px 0">No posts in this group yet. Start the conversation!</p>`;
+
+      body.innerHTML = `
+        ${bannerHtml(g, 'grp-detail-banner', 'grp-detail-banner-ph')}
+        <div class="grp-detail-top">
+          <div>
+            <h2>${esc(g.name)}</h2>
+            <div class="grp-detail-sub">${esc(g.category_label)} · ${esc(g.privacy_label)} · ${g.member_count} member${g.member_count === 1 ? '' : 's'}</div>
+          </div>
+          <button type="button" class="grp-join-btn ${g.is_joined ? 'joined' : ''}" id="detailJoinBtn" style="flex:0 0 auto;padding:10px 18px">
+            <i data-lucide="${g.is_joined ? 'check' : 'plus'}"></i> ${g.is_joined ? 'Joined' : 'Join Group'}
+          </button>
+        </div>
+        <p style="margin:0;font-size:14px;font-weight:700;color:#5b6b60;line-height:1.5">${esc(g.description)}</p>
+        <div class="grp-members-strip">${membersHtml}</div>
+        ${composerHtml}
+        <div class="grp-post-list" id="grpDetailPostList">${postsHtml}</div>`;
+
+      document.getElementById('detailJoinBtn')?.addEventListener('click', () => toggleJoin(g.id));
+      document.getElementById('grpDetailPostForm')?.addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        const form = ev.target;
+        const fd = new FormData(form);
+        const resPost = await fetch(`/groups/${g.id}/post/`, {
+          method: 'POST',
+          headers: { 'X-CSRFToken': CSRF, 'X-Requested-With': 'XMLHttpRequest' },
+          body: fd,
+        });
+        if (resPost.ok) {
+          openGroupDetail(g.id);
+        }
+      });
+      refreshIcons();
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
+  // Filters & search
+  document.getElementById('grpSearch')?.addEventListener('input', (e) => {
+    searchQuery = e.target.value.trim().toLowerCase();
+    renderGrid();
+  });
+  document.getElementById('grpPrivacyFilter')?.addEventListener('change', (e) => {
+    privacyFilter = e.target.value;
+    renderGrid();
+  });
+  document.querySelectorAll('#grpTabs .grp-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('#grpTabs .grp-tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      activeCategory = tab.dataset.filter || 'all';
+      renderGrid();
+    });
+  });
+
+  // Create Group Modal
+  const createModal = document.getElementById('createGroupModal');
+  document.getElementById('openCreateGroupBtn')?.addEventListener('click', () => createModal.classList.add('open'));
+  document.getElementById('closeCreateGroupModal')?.addEventListener('click', () => createModal.classList.remove('open'));
+  document.getElementById('cancelCreateGroupBtn')?.addEventListener('click', () => createModal.classList.remove('open'));
+  createModal?.addEventListener('click', (e) => { if (e.target === createModal) createModal.classList.remove('open'); });
+
+  document.querySelectorAll('#grpColorPicker .grp-color-dot').forEach(dot => {
+    dot.addEventListener('click', () => {
+      document.querySelectorAll('#grpColorPicker .grp-color-dot').forEach(d => d.classList.remove('active'));
+      dot.classList.add('active');
+      document.getElementById('newGrpGradient').value = dot.dataset.grad;
+    });
+  });
+
+  document.getElementById('createGroupForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('submitCreateGroupBtn');
+    btn.disabled = true;
+    try {
+      const fd = new FormData(e.target);
+      const res = await fetch('/groups/create/', {
+        method: 'POST',
+        headers: { 'X-CSRFToken': CSRF, 'X-Requested-With': 'XMLHttpRequest' },
+        body: fd,
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.group) {
+          groupsData.unshift(data.group);
+          renderMyGroups();
+          renderGrid();
+        }
+        e.target.reset();
+        createModal.classList.remove('open');
+      }
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  // Detail modal close
+  const detailModal = document.getElementById('groupDetailModal');
+  document.getElementById('closeGroupDetailModal')?.addEventListener('click', () => {
+    detailModal.classList.remove('open');
+    activeDetailGroupId = null;
+  });
+  detailModal?.addEventListener('click', (e) => {
+    if (e.target === detailModal) {
+      detailModal.classList.remove('open');
+      activeDetailGroupId = null;
+    }
+  });
+
+  renderMyGroups();
+  renderGrid();
+})();
+</script>
