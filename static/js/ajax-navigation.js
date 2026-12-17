@@ -152,6 +152,7 @@
       document.documentElement.classList.add('ready');
 
       bindLinks();
+      bindHeaderSearch();
       barDone();
 
     } catch (_) {
@@ -185,14 +186,27 @@
     });
   }
 
+  function bindHeaderSearch() {
+    const input = document.querySelector('header .search input');
+    if (!input || input.dataset.searchBound) return;
+    input.dataset.searchBound = '1';
+    input.addEventListener('keydown', event => {
+      if (event.key !== 'Enter') return;
+      event.preventDefault();
+      const query = input.value.trim();
+      if (query) window.location.assign(`/explore/?q=${encodeURIComponent(query)}`);
+    });
+  }
+
   window.addEventListener('popstate', () => {
     document.documentElement.classList.remove('ready');
     navigate(location.href, false);
   });
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', bindLinks);
+    document.addEventListener('DOMContentLoaded', () => { bindLinks(); bindHeaderSearch(); });
   } else {
     bindLinks();
+    bindHeaderSearch();
   }
 })();

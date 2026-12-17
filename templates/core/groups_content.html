@@ -433,16 +433,21 @@
         headers: { 'X-CSRFToken': CSRF, 'X-Requested-With': 'XMLHttpRequest' },
         body: fd,
       });
-      if (res.ok) {
-        const data = await res.json();
-        if (data.group) {
-          groupsData.unshift(data.group);
-          renderMyGroups();
-          renderGrid();
-        }
-        e.target.reset();
-        createModal.classList.remove('open');
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.group) {
+        alert(data.error || 'Could not create the group. Please try again.');
+        return;
       }
+      groupsData.unshift(data.group);
+      renderMyGroups();
+      renderGrid();
+      e.target.reset();
+      document.getElementById('newGrpGradient').value = 'linear-gradient(135deg,#06351f,#0ea84a)';
+      document.querySelectorAll('#grpColorPicker .grp-color-dot').forEach((dot, index) => dot.classList.toggle('active', index === 0));
+      createModal.classList.remove('open');
+      window.NacosPosts?.showToast?.('Group created successfully.');
+    } catch (error) {
+      alert('Could not create the group. Check your connection and try again.');
     } finally {
       btn.disabled = false;
     }

@@ -557,6 +557,7 @@ def explore(request):
         for p in _visible_posts_qs(request.user)[:25]
     ]
     initial_topic = (request.GET.get("topic") or "").strip().lstrip("#")
+    initial_query = (request.GET.get("q") or "").strip()[:120]
 
     return render(
         request,
@@ -571,6 +572,7 @@ def explore(request):
             "explore_posts": explore_posts,
             "explore_posts_json": json.dumps(explore_posts),
             "initial_topic": initial_topic,
+            "initial_query": initial_query,
         },
     )
 
