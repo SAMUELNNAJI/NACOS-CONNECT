@@ -779,6 +779,10 @@
   function isUserTypingInFeed() {
     const active = document.activeElement;
     if (active && active.closest('.feed-comment-form')) return true;
+    const playingVideo = Array.from(document.querySelectorAll('video.post-image')).find(video =>
+      !video.paused && !video.ended
+    );
+    if (playingVideo) return true;
     const shareModal = document.getElementById('nacosShareModal');
     if (shareModal && shareModal.style.display === 'flex') return true;
     const homeModal = document.getElementById('homePostModal');
