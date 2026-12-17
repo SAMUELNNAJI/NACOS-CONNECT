@@ -13,7 +13,7 @@
  }
  .hero-background.is-active { opacity:1; }
  .hero-copy { position:relative; z-index:1; }
- .hero-slogan { z-index:1; }
+ .hero-slogan { z-index:1; text-shadow:0 3px 16px rgba(0,0,0,.5); }
  .hero-dots {
    position:absolute;
    z-index:3;
@@ -40,6 +40,33 @@
  }
  .hero-dot:hover { transform:scale(1.15); }
  .hero-dot:focus-visible { outline:2px solid #fff; outline-offset:3px; }
+
+@media (max-width:1024px){
+  .hero-slogan{
+    display:block;
+    right:12px;
+    bottom:18px;
+    top:auto;
+    max-width:38%;
+    font-size:14px;
+    line-height:15px;
+  }
+  .hero-dots{
+    left:18px;
+    bottom:10px;
+    transform:none;
+  }
+}
+
+@media (max-width:380px){
+  .hero-slogan{
+    right:8px;
+    bottom:17px;
+    max-width:40%;
+    font-size:12px;
+    line-height:13px;
+  }
+}
 
 @media (min-width: 1025px) {
   .composer {

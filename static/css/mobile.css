@@ -79,8 +79,8 @@
   .hero h1 { max-width:62%; font-size:20px; line-height:22px; letter-spacing:-.5px; }
   .hero mark { background:none; color:#fbf75a; }
   .hero p { margin:5px 0 0; font-size:12px; line-height:14px; font-style:normal; font-weight:800; }
-  .hero-slogan { z-index:1; bottom:28px; top:auto; right:11px; max-width:30%; font-size:15px; line-height:16px; transform:rotate(-4deg); }
-  .hero-dots { z-index:3; left:50%; bottom:7px; gap:7px; }
+  .hero-slogan { z-index:1; bottom:18px; top:auto; right:12px; max-width:38%; font-size:14px; line-height:15px; transform:rotate(-4deg); text-shadow:0 2px 8px rgba(0,0,0,.35); }
+  .hero-dots { z-index:3; left:18px; bottom:10px; gap:7px; transform:none; }
   .hero-dot { width:7px; height:7px; }
   .hero-dot.is-active { width:18px; border-radius:10px; }
 
@@ -188,7 +188,7 @@
   .mobile-brand .crest { width:34px; height:44px; }
   .header-icons { gap:6px; }
   .hero h1 { font-size:17px; line-height:19px; max-width:60%; }
-  .hero-slogan { display:none; }
+  .hero-slogan { display:block; right:8px; bottom:18px; max-width:40%; font-size:12px; line-height:13px; }
   .feed p { font-size:14px; }
   .post-actions { gap:7px; }
 }
