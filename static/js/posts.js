@@ -256,7 +256,7 @@
       ${renderSharedEmbed(post.shared_post)}
       ${post.image_url
         ? (post.post_type === 'video'
-          ? `<video class="post-image" src="${esc(post.image_url)}" controls playsinline preload="metadata" aria-label="Video shared by ${esc(post.author)}"></video>`
+          ? `<video class="post-image" src="${esc(post.image_url)}" controls playsinline muted preload="metadata" aria-label="Video shared by ${esc(post.author)}"></video>`
           : `<img class="post-image" src="${esc(post.image_url)}" alt="Photo shared by ${esc(post.author)}" loading="lazy">`)
         : ''}
       <div class="engagement">
@@ -296,6 +296,18 @@
     article._postData = post;
     return article;
   }
+
+  function stopOtherVideos(activeVideo) {
+    document.querySelectorAll('video.post-image').forEach(video => {
+      if (video !== activeVideo && !video.paused) video.pause();
+    });
+  }
+
+  document.addEventListener('play', event => {
+    if (event.target instanceof HTMLVideoElement && event.target.matches('video.post-image')) {
+      stopOtherVideos(event.target);
+    }
+  }, true);
 
   /* ─── Global Share Modal ───────────────────────────────────────────── */
   let shareCtx = null;
@@ -772,7 +784,31 @@
       }
       container.appendChild(card);
     });
+    setupFeedVideoAutoplay(container);
     refreshIcons();
+  }
+
+  function setupFeedVideoAutoplay(container) {
+    if (!('IntersectionObserver' in window)) return;
+    const autoplayEnabled = (() => {
+      try { return localStorage.getItem('nacos-video-autoplay') !== 'off'; }
+      catch (_) { return true; }
+    })();
+    if (!autoplayEnabled) return;
+
+    const observer = new IntersectionObserver(entries => {
+      const visible = entries
+        .filter(entry => entry.isIntersecting && entry.intersectionRatio >= 0.55)
+        .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+      if (!visible.length) return;
+      const video = visible[0].target;
+      if (document.hidden || video.paused === false) return;
+      video.muted = true;
+      stopOtherVideos(video);
+      video.play().catch(() => {});
+    }, { threshold: [0.55, 0.75] });
+
+    container.querySelectorAll('video.post-image').forEach(video => observer.observe(video));
   }
 
   /* ─── Real-time Live Sync across Home, Saved Posts, Notifications & Badges ─── */

@@ -103,6 +103,19 @@
           </div>
           <a class="sh-btn" href="{% url 'core:profile' %}" style="text-decoration:none"><i data-lucide="user-round"></i> Open Profile</a>
         </div>
+        <div class="sh-pref-row">
+          <div>
+            <strong>Video Autoplay</strong>
+            <small>Automatically play videos as they appear in your feed. Only one video will play at a time.</small>
+          </div>
+          <label for="stVideoAutoplay" style="display:flex;align-items:center;gap:8px">
+            <span style="font-weight:800">Autoplay</span>
+            <select id="stVideoAutoplay" class="sh-field-select">
+              <option value="on">On</option>
+              <option value="off">Off</option>
+            </select>
+          </label>
+        </div>
       </section>
 
       <!-- Install app -->
@@ -137,6 +150,13 @@
     const isDark = document.documentElement.dataset.theme === 'dark';
     document.documentElement.dataset.theme = isDark ? 'light' : 'dark';
     try { localStorage.setItem('nacos-theme', isDark ? 'light' : 'dark'); } catch (_) {}
+  });
+  const videoAutoplay = document.getElementById('stVideoAutoplay');
+  try {
+    if (videoAutoplay) videoAutoplay.value = localStorage.getItem('nacos-video-autoplay') || 'on';
+  } catch (_) {}
+  videoAutoplay?.addEventListener('change', () => {
+    try { localStorage.setItem('nacos-video-autoplay', videoAutoplay.value); } catch (_) {}
   });
   const installButton = document.getElementById('stInstallAppBtn');
   const installNote = document.getElementById('stInstallAppNote');
