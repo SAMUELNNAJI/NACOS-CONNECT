@@ -10,6 +10,7 @@ from django.http import HttpResponse
 from django.contrib.staticfiles import finders
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 
 from .forms import ProductForm, PostForm
@@ -56,14 +57,12 @@ def pwa_service_worker(request):
 
 
 def _visible_posts_qs(viewer):
-    """Return posts visible to `viewer` (own + public + friends' posts)."""
-    friend_ids = [f.id for f in Friend.get_friends(viewer)]
+    """Return campus-visible posts plus the viewer's private posts."""
     return (
         Post.objects.filter(group__isnull=True)
         .filter(
             Q(author=viewer)
-            | Q(audience="public")
-            | Q(audience="friends", author_id__in=friend_ids)
+            | ~Q(audience="only_me")
         )
         .select_related("author", "shared_post", "shared_post__author")
         .prefetch_related("likes", "comments__author", "comments__parent__author", "comments__likes", "saved_by")
@@ -92,6 +91,11 @@ def _get_profile(user):
     return profile_obj
 
 
+def _format_local_time(value, format_string):
+    """Format timestamps in the project's Africa/Lagos timezone."""
+    return timezone.localtime(value).strftime(format_string)
+
+
 def _serialize_comment(comment, viewer=None):
     author_profile = _get_profile(comment.author)
     likes_qs = comment.likes.all()
@@ -110,7 +114,7 @@ def _serialize_comment(comment, viewer=None):
         "parent_author": parent_author,
         "likes_count": likes_count,
         "is_liked": is_liked,
-        "created_at": comment.created_at.strftime("%b %d • %I:%M %p"),
+        "created_at": _format_local_time(comment.created_at, "%b %d • %I:%M %p"),
         "can_delete": False,
     }
 
@@ -130,7 +134,7 @@ def _serialize_shared_post(sp):
         "image_url": sp.image.url if sp.image else sp.image_url,
         "feeling": sp.get_feeling(),
         "event_text": sp.get_event_text(),
-        "created_at": sp.created_at.strftime("%b %d, %Y • %I:%M %p"),
+        "created_at": _format_local_time(sp.created_at, "%b %d, %Y • %I:%M %p"),
     }
 
 
@@ -157,7 +161,7 @@ def _serialize_post(post, viewer):
         "feeling": post.get_feeling(),
         "event_text": post.get_event_text(),
         "audience": post.audience,
-        "created_at": post.created_at.strftime("%b %d, %Y • %I:%M %p"),
+        "created_at": _format_local_time(post.created_at, "%b %d, %Y • %I:%M %p"),
         "likes": post.likes.count(),
         "comments_count": len(comments_data),
         "comments": comments_data,
@@ -791,7 +795,7 @@ def _serialize_message(m, viewer):
         "image_url": m.image.url if m.image else "",
         "voice_url": m.voice_note.url if m.voice_note else "",
         "product": _serialize_product_brief(m.product),
-        "timestamp": m.timestamp.strftime("%I:%M %p"),
+        "timestamp": _format_local_time(m.timestamp, "%I:%M %p"),
         "is_read": m.is_read,
         "is_me": m.sender_id == viewer.id,
     }
@@ -828,7 +832,7 @@ def _build_friends_threads(user, extra_user=None):
         sort_ts = f.date_joined.timestamp()
         if last_msg:
             sort_ts = last_msg.timestamp.timestamp()
-            time_label = last_msg.timestamp.strftime("%I:%M %p")
+            time_label = _format_local_time(last_msg.timestamp, "%I:%M %p")
             prefix = "You: " if last_msg.sender_id == user.id else ""
             if last_msg.product and not last_msg.content:
                 preview = f"{prefix}🛍️ {last_msg.product.title[:34]}"
@@ -1026,7 +1030,7 @@ def _serialize_group_post(gp):
         "author_avatar": _get_profile(gp.author).get_avatar_url(),
         "content": gp.content,
         "image_url": gp.image.url if gp.image else "",
-        "created_at": gp.created_at.strftime("%b %d, %Y · %I:%M %p"),
+        "created_at": _format_local_time(gp.created_at, "%b %d, %Y · %I:%M %p"),
     }
 
 
@@ -1286,26 +1290,24 @@ def profile(request, username=None):
             "is_viewer_friend": f.id in viewer_friend_ids or f.id == request.user.id,
         })
 
-    # Real posts by profile_user (hide only_me posts from other viewers)
+    # Members can view all profile posts except posts marked "Only me".
     posts_qs = Post.objects.filter(author=profile_user).select_related("author").prefetch_related("likes", "comments__author")
     if not is_own_profile:
-        if friend_status == "accepted":
-            posts_qs = posts_qs.exclude(audience="only_me")
-        else:
-            posts_qs = posts_qs.filter(audience="public")
+        posts_qs = posts_qs.exclude(audience="only_me")
     posts_list = [_serialize_post(p, request.user) for p in posts_qs]
 
     # Active 24h stories for profile_user
     cutoff = timezone.now() - datetime.timedelta(hours=24)
     stories_qs = Story.objects.filter(author=profile_user, created_at__gte=cutoff).order_by("-created_at")
-    can_view_stories = is_own_profile or friend_status == "accepted"
+    # Stories are available to every signed-in NACOS Connect member for 24 hours.
+    can_view_stories = True
     stories_list = (
         [
             {
                 "id": s.id,
                 "image_url": s.image.url,
                 "caption": s.caption,
-                "created_at": s.created_at.strftime("%H:%M"),
+                "created_at": _format_local_time(s.created_at, "%H:%M"),
             }
             for s in stories_qs
         ]
@@ -1749,7 +1751,7 @@ def upload_story(request):
         "caption": story.caption,
         "author_name": request.user.get_full_name() or request.user.username,
         "author_avatar": profile.get_avatar_url(),
-        "created_at": story.created_at.strftime("%H:%M"),
+        "created_at": _format_local_time(story.created_at, "%H:%M"),
     })
 
 
@@ -1761,11 +1763,10 @@ def get_stories(request):
     from django.utils import timezone
     import datetime
     cutoff = timezone.now() - datetime.timedelta(hours=24)
-    friends = Friend.get_friends(request.user)
-    friend_ids = [f.id for f in friends]
+    # Stories are campus-wide, not restricted to accepted friends.
     stories = (
         Story.objects
-        .filter(Q(author=request.user) | Q(author_id__in=friend_ids), created_at__gte=cutoff)
+        .filter(created_at__gte=cutoff)
         .select_related("author", "author__profile")
         .order_by("author_id", "-created_at")
     )
@@ -1787,6 +1788,6 @@ def get_stories(request):
             "id": s.id,
             "image_url": s.image.url,
             "caption": s.caption,
-            "created_at": s.created_at.strftime("%H:%M"),
+            "created_at": _format_local_time(s.created_at, "%H:%M"),
         })
     return JsonResponse({"groups": list(groups.values())})
