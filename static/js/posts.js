@@ -69,6 +69,14 @@
     });
   }
 
+  function updateSavedBadges(count) {
+    const n = Math.max(0, parseInt(count, 10) || 0);
+    document.querySelectorAll('.js-saved-badge').forEach(badge => {
+      badge.textContent = String(n);
+      badge.hidden = n === 0;
+    });
+  }
+
   async function syncUnreadBadge() {
     try {
       const res = await fetch('/notifications/unread-count/', {
@@ -80,6 +88,7 @@
       if (typeof data.unread_count === 'number') updateNotifBadges(data.unread_count);
       if (typeof data.unread_messages_count === 'number') updateMsgBadges(data.unread_messages_count);
       if (typeof data.pending_friends_count === 'number') updateFriendsBadges(data.pending_friends_count);
+      if (typeof data.saved_posts_count === 'number') updateSavedBadges(data.saved_posts_count);
       if (typeof data.online_friends_count === 'number') {
         const cntEl = document.getElementById('onlineFriendsCount');
         if (cntEl) cntEl.textContent = String(data.online_friends_count);
@@ -643,6 +652,7 @@
             if (!res.saved && typeof currentOpts.onUnsave === 'function') {
               currentOpts.onUnsave(postId, card);
             }
+            syncUnreadBadge();
           }
         } finally {
           saveBtn.disabled = false;
@@ -782,6 +792,7 @@
     updateNotifBadges,
     updateMsgBadges,
     updateFriendsBadges,
+    updateSavedBadges,
     syncUnreadBadge,
     showToast,
     refreshIcons,

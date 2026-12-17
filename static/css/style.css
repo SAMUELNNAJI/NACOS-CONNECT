@@ -276,7 +276,7 @@ img.avatar[src=""],img.avatar:not([src]),
 }
 
 /* ── Unified Home Post Card enhancements & Empty State ────────── */
-.js-notif-badge[hidden],.js-msg-badge[hidden],.js-friends-badge[hidden]{display:none!important}
+.js-notif-badge[hidden],.js-msg-badge[hidden],.js-friends-badge[hidden],.js-saved-badge[hidden]{display:none!important}
 .header-icon-wrap{position:relative;display:inline-flex;align-items:center}
 .header-icon-wrap b{position:absolute;background:#f51b18;color:#fff;width:20px;height:20px;border-radius:50%;font:800 11px/20px Arial,sans-serif;text-align:center;top:-8px;right:-10px;pointer-events:none}
 .feed{overflow:visible}

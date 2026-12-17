@@ -4,3 +4,5 @@ whitenoise>=6.8.0
 dj-database-url>=2.3.0
 psycopg[binary]>=3.2.0
 Pillow>=11.0.0
+requests>=2.32.0
+imageio-ffmpeg>=0.6.0

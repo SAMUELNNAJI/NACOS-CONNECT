@@ -92,9 +92,11 @@ STATIC_URL = "/static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 STATIC_ROOT = BASE_DIR / "staticfiles"
 STORAGES = {
-    "default": {
-        "BACKEND": "django.core.files.storage.FileSystemStorage",
-    },
+    "default": (
+        {"BACKEND": "config.storage_backends.ImageKitStorage"}
+        if os.environ.get("IMAGEKIT_PRIVATE_KEY") and os.environ.get("IMAGEKIT_URL_ENDPOINT")
+        else {"BACKEND": "django.core.files.storage.FileSystemStorage"}
+    ),
     "staticfiles": {
         "BACKEND": (
             "whitenoise.storage.CompressedStaticFilesStorage"

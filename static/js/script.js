@@ -367,7 +367,7 @@ function initializeHomePostModal(searchInput) {
   const homeModal = document.getElementById('homePostModal');
   if (!homeModal) return;
 
-  const panels = { photo: 'hmPhotoPanel', feeling: 'hmFeelingPanel', event: 'hmEventPanel' };
+  const panels = { photo: 'hmPhotoPanel', video: 'hmPhotoPanel', feeling: 'hmFeelingPanel', event: 'hmEventPanel' };
   let activePanel = null;
 
   const openHomePostModal = panel => {
@@ -395,6 +395,11 @@ function initializeHomePostModal(searchInput) {
   document.getElementById('closeHomeModal').addEventListener('click', closeHomePostModal);
   homeModal.addEventListener('click', event => { if (event.target === homeModal) closeHomePostModal(); });
   document.addEventListener('keydown', event => { if (event.key === 'Escape') closeHomePostModal(); });
+  const videoLimitModal = document.getElementById('videoLimitModal');
+  const closeVideoLimitModal = () => { if (videoLimitModal) videoLimitModal.style.display = 'none'; };
+  document.getElementById('closeVideoLimitModal')?.addEventListener('click', closeVideoLimitModal);
+  document.getElementById('videoLimitOk')?.addEventListener('click', closeVideoLimitModal);
+  videoLimitModal?.addEventListener('click', event => { if (event.target === videoLimitModal) closeVideoLimitModal(); });
 
   const activatePanel = name => {
     const target = name === 'video' ? 'photo' : name;
@@ -406,7 +411,11 @@ function initializeHomePostModal(searchInput) {
     if (activePanel === target) { activePanel = null; return; }
     const panelEl = document.getElementById(panels[target]);
     if (panelEl) { panelEl.style.display = ''; activePanel = target; }
-    document.querySelector(`.hm-attach[data-panel="${target}"]`)?.classList.add('active');
+    document.querySelector(`.hm-attach[data-panel="${name}"]`)?.classList.add('active');
+    const photoInput = document.getElementById('hmPhotoFileInput');
+    if (photoInput) photoInput.accept = name === 'video' ? 'video/*' : 'image/*';
+    const panelHeading = document.querySelector('#hmPhotoPanel .fb-panel-head span');
+    if (panelHeading) panelHeading.textContent = name === 'video' ? 'Add Video' : 'Add Photo';
     if (target === 'feeling') document.getElementById('hmFeelingPanel')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   };
 
@@ -528,7 +537,7 @@ function initializeHomePostModal(searchInput) {
     fd.append('audience', audience);
     if (selectedPhotoFile) {
       fd.append('image', selectedPhotoFile);
-      fd.append('post_type', 'photo');
+      fd.append('post_type', selectedPhotoFile.type?.startsWith('video/') ? 'video' : 'photo');
     } else if (eventImageInput?.files?.[0]) {
       fd.append('image', eventImageInput.files[0]);
       fd.append('post_type', 'event');
@@ -594,6 +603,11 @@ function initializeHomePostModal(searchInput) {
         window.lucide?.createIcons({ attrs: { 'stroke-width': 2.5, width: null, height: null } });
         closeHomePostModal();
         window.NacosPosts?.showToast?.('Post published!');
+      } else if (data.video_limit) {
+        const modal = document.getElementById('videoLimitModal');
+        if (modal) modal.style.display = 'flex';
+        hmSubmit.disabled = false;
+        hmSubmit.textContent = 'Post';
       } else {
         alert(data.error || 'Could not create post. Please try again.');
         hmSubmit.disabled = false;

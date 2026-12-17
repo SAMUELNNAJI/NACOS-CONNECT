@@ -1,7 +1,7 @@
 import re
 from collections import Counter
 
-from .models import Friend, Message, Notification, Post
+from .models import Friend, Message, Notification, Post, SavedPost
 
 
 def compute_trending_topics(limit=5):
@@ -36,6 +36,7 @@ def notifications_context(request):
             "unread_notifications_count": 0,
             "unread_messages_count": 0,
             "pending_friend_requests_count": 0,
+            "saved_posts_count": 0,
             "online_friends_count": 0,
             "online_friends": [],
             "trending_topics": [],
@@ -74,6 +75,7 @@ def notifications_context(request):
         "pending_friend_requests_count": Friend.objects.filter(
             to_user=user, status="pending"
         ).count(),
+        "saved_posts_count": SavedPost.objects.filter(user=user).count(),
         "online_friends_count": online_cnt,
         "online_friends": online_items,
         "trending_topics": compute_trending_topics(5),

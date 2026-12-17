@@ -10,6 +10,7 @@ from django.urls import reverse
 from django.views.decorators.http import require_http_methods
 
 from .forms import ProductForm, PostForm
+from .video_processing import compress_video
 from .models import (
     CommentLike,
     CommunityGroup,
@@ -189,7 +190,21 @@ def create_post(request):
         return JsonResponse({"error": "Post cannot be empty"}, status=400)
 
     if image:
-        post_type = "photo"
+        content_type = getattr(image, "content_type", "") or ""
+        if content_type.startswith("video/") or post_type == "video":
+            post_type = "video"
+            compressed = compress_video(image)
+            if compressed is None:
+                return JsonResponse(
+                    {
+                        "error": "The video could not be compressed to 5–10 MB.",
+                        "video_limit": True,
+                    },
+                    status=413,
+                )
+            image = compressed
+        else:
+            post_type = "photo"
 
     post = Post.objects.create(
         author=request.user,
@@ -699,11 +714,13 @@ def notifications_unread_count(request):
     unread = Notification.objects.filter(recipient=request.user, is_read=False).count()
     unread_messages = Message.objects.filter(recipient=request.user, is_read=False).count()
     pending_friends = Friend.objects.filter(to_user=request.user, status="pending").count()
+    saved_posts = SavedPost.objects.filter(user=request.user).count()
     online_count, online_friends = _get_online_friends_data(request.user)
     return JsonResponse({
         "unread_count": unread,
         "unread_messages_count": unread_messages,
         "pending_friends_count": pending_friends,
+        "saved_posts_count": saved_posts,
         "online_friends_count": online_count,
         "online_friends": online_friends,
     })
