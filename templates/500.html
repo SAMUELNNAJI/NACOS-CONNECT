@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Something went wrong — NACOS Connect</title>
+  {% load static %}
+  <link rel="stylesheet" href="{% static 'css/error-pages.css' %}">
+</head>
+<body>
+  <main class="nacos-error">
+    <a class="nacos-error-brand" href="/"><img src="{% static 'images/nacos-logo-transparent.png' %}" alt=""><span>NACOS <b>Connect</b></span></a>
+    <section>
+      <span class="nacos-error-code">500</span>
+      <h1>We hit a snag.</h1>
+      <p>Something unexpected happened. Please try again in a moment.</p>
+      <a class="nacos-error-action" href="/">Back to home</a>
+    </section>
+  </main>
+</body>
+</html>

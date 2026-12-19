@@ -1342,7 +1342,7 @@ def profile(request, username=None):
         [
             {
                 "id": s.id,
-                "image_url": s.image.url,
+                "image_url": s.image.url if s.image else s.image_url,
                 "caption": s.caption,
                 "created_at": _format_local_time(s.created_at, "%H:%M"),
             }
