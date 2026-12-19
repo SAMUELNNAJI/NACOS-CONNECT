@@ -225,37 +225,47 @@
 .story-viewer[style*="flex"]{display:flex!important}
 .story-progress{position:absolute;top:14px;left:50%;transform:translateX(-50%);display:flex;gap:4px;width:min(430px,92vw);z-index:5}
 .story-header{position:absolute;top:28px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:9px;width:min(430px,92vw);z-index:5;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.55)}
-.story-header>img{width:38px;height:38px;border-radius:50%;object-fit:cover;border:2px solid #fff}
+.story-header>img{width:clamp(30px,8vw,38px);height:clamp(30px,8vw,38px);border-radius:50%;object-fit:cover;border:2px solid #fff}
 .story-author{min-width:0}
 .story-author #svAuthorName{font-size:14px;font-weight:900;line-height:1.1}
 .story-author #svStoryTime{font-size:11px;font-weight:700;color:rgba(255,255,255,.78)}
-.story-close{margin-left:auto;width:34px;height:34px;border:0;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.38);color:#fff;cursor:pointer}
-.story-close svg{width:19px;height:19px}
+.story-close{margin-left:auto;width:clamp(30px,8vw,34px);height:clamp(30px,8vw,34px);border:0;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.38);color:#fff;cursor:pointer}
+.story-close svg{width:clamp(16px,4vw,19px);height:clamp(16px,4vw,19px)}
 .story-media{height:min(78vh,720px);width:min(430px,92vw);display:grid;place-items:center;border-radius:16px;overflow:hidden;background:#111827;box-shadow:0 22px 70px rgba(0,0,0,.48)}
 .story-media img{width:100%;height:100%;object-fit:contain}
 .story-caption{position:absolute;bottom:78px;left:50%;transform:translateX(-50%);width:min(390px,84vw);z-index:5;text-align:center;padding:8px 12px;border-radius:10px;background:rgba(0,0,0,.42);color:#fff;font-size:14px;font-weight:800;display:none}
-.story-reply-bar{position:absolute;z-index:6;bottom:18px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;width:min(430px,92vw)}
-.story-react{width:42px;height:42px;flex:0 0 42px;border:1.5px solid rgba(255,255,255,.72);border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.28);color:#fff;cursor:pointer}
-.story-react svg{width:21px;height:21px}
+.story-reply-bar{position:absolute;z-index:6;bottom:18px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;width:min(430px,92vw)}
+.story-react{width:clamp(36px,9vw,42px);height:clamp(36px,9vw,42px);flex:0 0 clamp(36px,9vw,42px);border:1.5px solid rgba(255,255,255,.72);border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.28);color:#fff;cursor:pointer}
+.story-react svg{width:clamp(18px,5vw,21px);height:clamp(18px,5vw,21px)}
 .story-react.active{background:#fff;color:#f02849}
 .story-react.active svg{fill:currentColor}
-.story-message-field{height:42px;flex:1;display:flex;align-items:center;border:1.5px solid rgba(255,255,255,.72);border-radius:22px;background:rgba(0,0,0,.28);overflow:hidden}
-.story-message-field input{min-width:0;flex:1;height:40px;border:0;outline:0;background:transparent;padding:0 4px 0 15px;color:#fff;font:800 14px 'Nunito Sans',Arial,sans-serif}
+.story-message-field{height:clamp(36px,9vw,42px);flex:1;display:flex;align-items:center;border:1.5px solid rgba(255,255,255,.72);border-radius:22px;background:rgba(0,0,0,.28);overflow:hidden}
+.story-message-field input{min-width:0;flex:1;height:100%;border:0;outline:0;background:transparent;padding:0 4px 0 13px;color:#fff;font:800 clamp(12px,3.5vw,14px) 'Nunito Sans',Arial,sans-serif}
 .story-message-field input::placeholder{color:rgba(255,255,255,.78)}
-.story-message-field button{width:40px;height:40px;border:0;display:grid;place-items:center;background:transparent;color:#fff;cursor:pointer}
-.story-message-field button svg{width:19px;height:19px}
-.story-nav{position:absolute;top:50%;transform:translateY(-50%);z-index:5;width:38px;height:38px;border:0;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.18);color:#fff;cursor:pointer}
+.story-message-field button{width:clamp(36px,9vw,40px);height:100%;border:0;display:grid;place-items:center;background:transparent;color:#fff;cursor:pointer}
+.story-message-field button svg{width:clamp(17px,4.5vw,19px);height:clamp(17px,4.5vw,19px)}
+.story-nav{position:absolute;top:50%;transform:translateY(-50%);z-index:5;width:clamp(32px,8vw,38px);height:clamp(32px,8vw,38px);border:0;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.18);color:#fff;cursor:pointer}
 .story-nav.prev{left:max(12px,calc(50% - 250px))}
 .story-nav.next{right:max(12px,calc(50% - 250px))}
-.story-nav svg{width:22px;height:22px}
+.story-nav svg{width:clamp(18px,5vw,22px);height:clamp(18px,5vw,22px)}
 @media(max-width:760px){
   .story-viewer{background:#050505;backdrop-filter:none}
   .story-media{height:100dvh;width:100vw;border-radius:0}
   .story-progress{top:8px;width:94vw}
   .story-header{top:20px;width:94vw}
   .story-reply-bar{bottom:max(14px,env(safe-area-inset-bottom));width:94vw}
-  .story-nav{width:34px;height:34px}
+  .story-nav{width:32px;height:32px}
   .story-nav.prev{left:6px}
   .story-nav.next{right:6px}
   .story-caption{bottom:72px;width:88vw}
+}
+
+@media(max-width:380px){
+  .story-header>img{width:28px;height:28px}
+  .story-close{width:28px;height:28px}
+  .story-close svg{width:15px;height:15px}
+  .story-react{width:34px;height:34px;flex-basis:34px}
+  .story-message-field{height:36px}
+  .story-message-field button{width:34px}
+  .story-nav{width:30px;height:30px}
 }
