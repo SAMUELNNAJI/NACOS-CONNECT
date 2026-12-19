@@ -114,6 +114,16 @@
           <i data-lucide="send"></i>
         </button>
       </div>
+      <div class="chat-modal-backdrop" id="chatActionModal" aria-hidden="true">
+        <section class="chat-action-modal" role="dialog" aria-modal="true" aria-labelledby="chatActionModalTitle">
+          <div class="chat-action-modal-head">
+            <h3 id="chatActionModalTitle">Edit message</h3>
+            <button type="button" class="chat-modal-close" data-chat-modal-close aria-label="Close">×</button>
+          </div>
+          <div id="chatActionModalBody"></div>
+          <div class="chat-action-modal-actions" id="chatActionModalActions"></div>
+        </section>
+      </div>
     {% else %}
       <div class="msg-empty">
         <div class="msg-empty-icon"><i data-lucide="message-circle"></i></div>
@@ -211,30 +221,92 @@
       document.getElementById('chatLongPressMenu')?.remove();
     }
 
+    function closeChatModal() {
+      const modal = document.getElementById('chatActionModal');
+      if (!modal) return;
+      modal.classList.remove('open');
+      modal.setAttribute('aria-hidden', 'true');
+    }
+
+    function openChatModal(title, bodyHtml, actionsHtml) {
+      const modal = document.getElementById('chatActionModal');
+      if (!modal) return;
+      modal.querySelector('#chatActionModalTitle').textContent = title;
+      modal.querySelector('#chatActionModalBody').innerHTML = bodyHtml;
+      modal.querySelector('#chatActionModalActions').innerHTML = actionsHtml;
+      modal.classList.add('open');
+      modal.setAttribute('aria-hidden', 'false');
+    }
+
+    document.querySelector('[data-chat-modal-close]')?.addEventListener('click', closeChatModal);
+    document.getElementById('chatActionModal')?.addEventListener('click', e => {
+      if (e.target.id === 'chatActionModal') closeChatModal();
+    });
+
     async function runMessageAction(action) {
       closeMessageMenu();
       const id = m.id;
       if (action === 'reply') {
-        replyToId = Number(id);
-        msgInput?.focus();
+        openChatModal(
+          'Reply to message',
+          `<div class="chat-modal-preview">${esc(m.content || m.reply_preview || 'Message')}</div><textarea id="chatReplyText" class="chat-modal-textarea" placeholder="Type your reply…"></textarea>`,
+          '<button type="button" class="chat-modal-secondary" data-chat-modal-close>Cancel</button><button type="button" class="chat-modal-primary" id="chatReplySubmit">Send reply</button>'
+        );
+        document.getElementById('chatReplySubmit')?.addEventListener('click', () => {
+          const text = document.getElementById('chatReplyText')?.value.trim();
+          if (!text) return;
+          replyToId = Number(id);
+          msgInput.value = text;
+          closeChatModal();
+          sendTextOrImage();
+        });
       } else if (action === 'react') {
-        const reaction = prompt('Reaction (like, love, haha, wow, sad, angry):', m.reaction || 'love');
-        if (reaction) {
+        openChatModal(
+          'React to message',
+          `<div class="chat-reaction-picker" aria-label="Choose a reaction">
+            ${[['like','👍'],['love','❤️'],['haha','😂'],['wow','😮'],['sad','😢'],['angry','😠']].map(([key,icon]) => `<button type="button" data-reaction="${key}" title="${key}">${icon}</button>`).join('')}
+          </div>`,
+          '<button type="button" class="chat-modal-secondary" data-chat-modal-close>Cancel</button>'
+        );
+        document.querySelectorAll('[data-reaction]').forEach(button => button.addEventListener('click', async () => {
+          const reaction = button.dataset.reaction;
           const r = await fetch(`/messages/${id}/react/`, {method:'POST', headers:{'Content-Type':'application/json','X-CSRFToken':getCSRF()}, body:JSON.stringify({reaction})});
-          if (r.ok) { const updated = await r.json(); m.reaction = updated.reaction; wrap.querySelector('.msg-reaction')?.remove(); if(updated.reaction) wrap.querySelector('.msg-bubble')?.insertAdjacentHTML('beforeend', `<span class="msg-reaction">${esc(updated.reaction)}</span>`); }
-        }
+          if (r.ok) {
+            const updated = await r.json();
+            m.reaction = updated.reaction;
+            wrap.querySelector('.msg-reaction')?.remove();
+            const icons = {like:'👍',love:'❤️',haha:'😂',wow:'😮',sad:'😢',angry:'😠'};
+            if(updated.reaction) wrap.querySelector('.msg-bubble')?.insertAdjacentHTML('beforeend', `<span class="msg-reaction">${icons[updated.reaction] || esc(updated.reaction)}</span>`);
+          }
+          closeChatModal();
+        }));
       } else if (action === 'delete') {
-        if (confirm('Delete this message?')) {
+        openChatModal(
+          'Delete message?',
+          '<p class="chat-modal-copy">This message will be deleted for everyone.</p>',
+          '<button type="button" class="chat-modal-secondary" data-chat-modal-close>Cancel</button><button type="button" class="chat-modal-danger" id="chatDeleteSubmit">Delete</button>'
+        );
+        document.getElementById('chatDeleteSubmit')?.addEventListener('click', async () => {
           const r = await fetch(`/messages/${id}/delete/`, {method:'POST', headers:{'X-CSRFToken':getCSRF()}});
           if (r.ok) wrap.remove();
-        }
+          closeChatModal();
+        });
       } else if (action === 'edit') {
-        const next = prompt('Edit message:', m.content || '');
-        if (next !== null && next.trim()) {
-          const r = await fetch(`/messages/${id}/edit/`, {method:'POST', headers:{'Content-Type':'application/json','X-CSRFToken':getCSRF()}, body:JSON.stringify({content:next.trim()})});
+        openChatModal(
+          'Edit message',
+          `<textarea id="chatEditText" class="chat-modal-textarea">${esc(m.content || '')}</textarea>`,
+          '<button type="button" class="chat-modal-secondary" data-chat-modal-close>Cancel</button><button type="button" class="chat-modal-primary" id="chatEditSubmit">Save</button>'
+        );
+        document.getElementById('chatEditText')?.focus();
+        document.getElementById('chatEditSubmit')?.addEventListener('click', async () => {
+          const next = document.getElementById('chatEditText')?.value.trim();
+          if (!next) return;
+          const r = await fetch(`/messages/${id}/edit/`, {method:'POST', headers:{'Content-Type':'application/json','X-CSRFToken':getCSRF()}, body:JSON.stringify({content:next})});
           if (r.ok) { const updated = await r.json(); m.content=updated.content; m.edited=true; wrap.querySelector('.msg-bubble').innerHTML = `${esc(updated.content)} <small>(edited)</small>`; }
-        }
+          closeChatModal();
+        });
       }
+      document.querySelectorAll('[data-chat-modal-close]').forEach(button => button.addEventListener('click', closeChatModal));
     }
 
     function showMessageMenu(clientX, clientY) {

@@ -204,7 +204,21 @@
     const icon = input.closest('.search')?.querySelector('[data-header-search], .header-search-icon');
     if (icon && !icon.dataset.searchBound) {
       icon.dataset.searchBound = '1';
-      icon.addEventListener('click', submitSearch);
+      icon.addEventListener('click', () => {
+        const compact = window.matchMedia('(max-width: 760px)').matches;
+        const search = input.closest('.search');
+        if (compact) {
+          search?.classList.toggle('search-expanded');
+          if (search?.classList.contains('search-expanded')) {
+            input.style.display = 'block';
+            requestAnimationFrame(() => input.focus());
+          } else {
+            input.style.display = '';
+          }
+          return;
+        }
+        submitSearch();
+      });
     }
   }
 
