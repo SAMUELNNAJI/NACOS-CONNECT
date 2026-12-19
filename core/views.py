@@ -112,12 +112,6 @@ def _serialize_comment(comment, viewer=None):
     parent_author = ""
     if comment.parent_id and comment.parent:
         parent_author = comment.parent.author.get_full_name() or comment.parent.author.username
-    story = None
-    if m.story_id:
-        story = {
-            "id": m.story_id,
-            "url": f"{reverse('core:home')}?story={m.story_id}",
-        }
     return {
         "id": comment.id,
         "author": comment.author.get_full_name() or comment.author.username,
@@ -854,6 +848,12 @@ def _serialize_message(m, viewer):
             "image_url": sp.image.url if sp.image else sp.image_url,
             "post_type": sp.post_type,
             "url": reverse("core:post_detail", args=[sp.id]),
+        }
+    story = None
+    if m.story_id:
+        story = {
+            "id": m.story_id,
+            "url": f"{reverse('core:home')}?story={m.story_id}",
         }
     return {
         "id": m.id,
