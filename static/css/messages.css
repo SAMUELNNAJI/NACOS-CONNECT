@@ -333,6 +333,10 @@
 .msg-post-card strong{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12px;line-height:1.25}
 .msg-story-reply{display:inline-flex;align-items:center;gap:6px;margin:4px 0 7px;padding:7px 9px;border-radius:9px;background:rgba(8,120,50,.10);color:#087832;text-decoration:none;font-size:12px;font-weight:900}
 .msg-story-reply svg{width:15px;height:15px}
+html[data-theme="dark"] .msg-post-card{background:#252c28;border-color:#3a463f;color:#f3f6f4}
+html[data-theme="dark"] .msg-post-card strong{color:#f3f6f4}
+html[data-theme="dark"] .msg-post-card small,html[data-theme="dark"] .msg-post-card span{color:#79dfa1}
+html[data-theme="dark"] .msg-story-reply{background:#24382c;color:#8ce2a4}
 .msg-bubble-wrap:not(.me) .msg-bubble {
   background: #fff;
   border: 1px solid #e2ebe2;

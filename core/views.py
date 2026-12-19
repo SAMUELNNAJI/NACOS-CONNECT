@@ -36,7 +36,7 @@ from .models import (
 @login_required
 def post_detail(request, post_id):
     post = get_object_or_404(Post, id=post_id)
-    return redirect(f"{reverse('core:home')}?post={post.id}#post-{post.id}")
+    return redirect(f"{reverse('core:home')}?post={post.id}")
 
 
 def pwa_manifest(request):

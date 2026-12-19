@@ -747,14 +747,19 @@ function initializePage() {
   loadPosts();
   const requestedPostId = new URL(location.href).searchParams.get('post');
   if (requestedPostId) {
-    setTimeout(() => {
+    const revealPost = () => {
       const target = document.getElementById(`post-${requestedPostId}`);
       if (target) {
         target.scrollIntoView({ behavior: 'smooth', block: 'center' });
         target.classList.add('post-link-highlight');
         setTimeout(() => target.classList.remove('post-link-highlight'), 1800);
+        return true;
       }
-    }, 900);
+      return false;
+    };
+    setTimeout(revealPost, 500);
+    setTimeout(revealPost, 1400);
+    setTimeout(revealPost, 2600);
   }
 
   window.lucide?.createIcons({ attrs: { 'stroke-width': 2.5, width: null, height: null } });
