@@ -1019,15 +1019,43 @@
   async function choosePostReaction(button) {
     const postId = button?.dataset.postId;
     if (!postId) return;
-    const reaction = prompt('Choose reaction: like, love, haha, wow, sad, angry', 'love');
-    if (!reaction) return;
-    const res = await apiPost(`/posts/${postId}/like/`, { reaction: reaction.trim().toLowerCase() });
-    if (res.ok) {
-      button.classList.toggle('is-liked', res.liked);
-      const span = button.querySelector('span');
-      if (span) span.textContent = res.reaction || 'Like';
-      showToast(`${res.reaction || 'Like'} reaction set`);
-    }
+    document.querySelector('.post-reaction-picker')?.remove();
+    const picker = document.createElement('div');
+    picker.className = 'post-reaction-picker';
+    const reactions = [
+      ['like', '👍', 'Like'], ['love', '❤️', 'Love'], ['haha', '😂', 'Haha'],
+      ['wow', '😮', 'Wow'], ['sad', '😢', 'Sad'], ['angry', '😡', 'Angry']
+    ];
+    picker.innerHTML = reactions.map(([key, icon, label]) =>
+      `<button type="button" data-post-reaction="${key}" aria-label="${label}" title="${label}">${icon}</button>`
+    ).join('');
+    document.documentElement.appendChild(picker);
+    const rect = button.getBoundingClientRect();
+    const width = 248;
+    picker.style.left = `${Math.max(8, Math.min(rect.left - 20, window.innerWidth - width - 8))}px`;
+    picker.style.top = `${Math.max(8, rect.top - 58)}px`;
+    picker.querySelectorAll('[data-post-reaction]').forEach(option => {
+      option.addEventListener('click', async () => {
+        const reaction = option.dataset.postReaction;
+        const res = await apiPost(`/posts/${postId}/like/`, { reaction });
+        if (res.ok) {
+          button.classList.toggle('is-liked', res.liked);
+          const span = button.querySelector('span');
+          if (span) span.textContent = res.reaction ? ({like:'Liked',love:'Loved',haha:'Haha',wow:'Wow',sad:'Sad',angry:'Angry'}[res.reaction] || 'Liked') : 'Like';
+          showToast(`${res.reaction || 'Like'} reaction set`);
+        }
+        picker.remove();
+      });
+    });
+    setTimeout(() => {
+      const close = ev => {
+        if (!picker.contains(ev.target) && ev.target !== button) {
+          picker.remove();
+          document.removeEventListener('pointerdown', close);
+        }
+      };
+      document.addEventListener('pointerdown', close);
+    }, 0);
   }
 
   document.addEventListener('contextmenu', event => {

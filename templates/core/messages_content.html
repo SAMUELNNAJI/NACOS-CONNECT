@@ -206,9 +206,10 @@
       : '';
     const textHtml = m.content ? `<div>${esc(m.content).replace(/\n/g, '<br>')}</div>` : '';
 
+    wrap.id = `chat-message-${m.id}`;
     wrap.innerHTML = `
       <div class="msg-bubble">
-        ${m.reply_preview ? `<div class="msg-quoted-reply"><span>Reply</span><strong>${esc(m.reply_preview)}</strong></div>` : ''}
+        ${m.reply_preview ? `<button type="button" class="msg-quoted-reply" data-reply-target="${m.reply_to || ''}"><span>Reply</span><strong>${esc(m.reply_preview)}</strong></button>` : ''}
         ${productHtml}
         ${mediaHtml}
         ${voiceHtml}
@@ -216,6 +217,17 @@
       </div>
       ${m.reaction ? `<span class="msg-reaction-badge">${m.reaction === 'like' ? '👍' : m.reaction === 'love' ? '❤️' : m.reaction === 'haha' ? '😂' : m.reaction === 'wow' ? '😮' : m.reaction === 'sad' ? '😢' : m.reaction === 'angry' ? '😠' : esc(m.reaction)}</span>` : ''}
       <div class="msg-time">${esc(m.timestamp)}</div>`;
+
+    wrap.querySelector('[data-reply-target]')?.addEventListener('click', e => {
+      e.stopPropagation();
+      const targetId = e.currentTarget.dataset.replyTarget;
+      const target = targetId ? document.getElementById(`chat-message-${targetId}`) : null;
+      if (!target) return;
+      target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      target.classList.remove('chat-message-highlight');
+      requestAnimationFrame(() => target.classList.add('chat-message-highlight'));
+      setTimeout(() => target.classList.remove('chat-message-highlight'), 1400);
+    });
 
     function closeMessageMenu() {
       document.getElementById('chatLongPressMenu')?.remove();

@@ -294,6 +294,9 @@
 .msg-reaction-badge{position:relative;z-index:2;display:inline-grid;place-items:center;min-width:27px;height:23px;margin-top:-10px;margin-left:7px;border:2px solid #fff;border-radius:999px;background:#fff;box-shadow:0 2px 8px rgba(15,23,42,.16);font-size:14px;line-height:1}
 .msg-bubble-wrap.me .msg-reaction-badge{margin-left:0;margin-right:7px}
 .msg-quoted-reply{margin:-2px -4px 8px;padding:7px 9px;border-left:3px solid #25d366;border-radius:5px;background:rgba(0,0,0,.08);max-width:100%;overflow:hidden}
+.msg-quoted-reply{width:100%;border-top:0;border-right:0;border-bottom:0;text-align:left;color:inherit;font-family:inherit;cursor:pointer}
+.chat-message-highlight .msg-bubble{animation:chatReplyHighlight 1.4s ease}
+@keyframes chatReplyHighlight{0%,100%{box-shadow:none}35%{box-shadow:0 0 0 4px rgba(37,211,102,.45)}}
 .msg-quoted-reply span{display:block;font-size:10px;font-weight:900;color:#087832;text-transform:uppercase}
 .msg-quoted-reply strong{display:block;margin-top:1px;font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .msg-bubble-wrap.me .msg-quoted-reply{background:rgba(255,255,255,.16);border-left-color:#fff}
