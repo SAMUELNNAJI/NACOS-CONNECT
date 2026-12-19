@@ -620,7 +620,14 @@
           recorder.ondataavailable = ev => { if (ev.data.size) chunks.push(ev.data); };
           recorder.onstop = () => {
             stream.getTracks().forEach(track => track.stop());
-            form._voiceBlob = new Blob(chunks, { type: recorder.mimeType || 'audio/webm' });
+            const mimeType = recorder.mimeType || 'audio/webm';
+            const blob = new Blob(chunks, { type: mimeType });
+            if (!blob.size) {
+              showToast('No audio was captured. Please try again.');
+            } else {
+              form._voiceBlob = blob;
+              form._voiceExtension = mimeType.includes('ogg') ? 'ogg' : mimeType.includes('mp4') ? 'm4a' : 'webm';
+            }
             form._commentRecorder = null;
             clearTimeout(form._commentTimer);
             voiceBtn.classList.remove('recording');
@@ -842,7 +849,7 @@
           const fd = new FormData();
           fd.append('content', content);
           if (parentId) fd.append('parent_id', String(parentId));
-          fd.append('voice_note', form._voiceBlob, `comment-${Date.now()}.webm`);
+          fd.append('voice_note', form._voiceBlob, `comment-${Date.now()}.${form._voiceExtension || 'webm'}`);
           const response = await fetch(`/posts/${postId}/comment/`, {
             method: 'POST',
             headers: { 'X-CSRFToken': getCSRF(), 'X-Requested-With': 'XMLHttpRequest' },
@@ -855,6 +862,9 @@
         if (res.ok && res.comment) {
           input.value = '';
           delete form._voiceBlob;
+          delete form._voiceExtension;
+          const voiceButton = form.querySelector('.js-comment-voice');
+          if (voiceButton) voiceButton.style.color = '';
           delete form.dataset.parentId;
           card.querySelector('.feed-comment-reply-bar')?.classList.remove('open');
           const list = card.querySelector('.feed-comment-list');

@@ -439,6 +439,9 @@ html[data-theme="dark"] .prompt {
   color: var(--text);
   border-color: var(--line);
 }
+html[data-theme="dark"] header .search .header-search-icon{color:#d4ddd7}
+html[data-theme="dark"] header .search.search-expanded{background:var(--surface)!important;border-color:var(--line)!important}
+html[data-theme="dark"] header .search.search-expanded input{color:var(--text)}
 
 html[data-theme="dark"] .search input::placeholder,
 html[data-theme="dark"] .prompt::placeholder {
