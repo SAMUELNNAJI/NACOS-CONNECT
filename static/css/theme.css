@@ -439,8 +439,10 @@ html[data-theme="dark"] .prompt {
   color: var(--text);
   border-color: var(--line);
 }
-html[data-theme="dark"] header .search .header-search-icon{color:#d4ddd7}
-html[data-theme="dark"] header .search.search-expanded{background:var(--surface)!important;border-color:var(--line)!important}
+html[data-theme="dark"] header .search{background:#22272f!important;border-color:#343b46!important;box-shadow:0 2px 12px rgba(0,0,0,.28)!important}
+html[data-theme="dark"] header .search:focus-within{background:#292f38!important;border-color:#4d7561!important;box-shadow:0 0 0 4px rgba(68,146,101,.16),0 8px 22px rgba(0,0,0,.32)!important}
+html[data-theme="dark"] header .search .header-search-icon{background:#087832!important;color:#fff!important}
+html[data-theme="dark"] header .search.search-expanded{background:#22272f!important;border-color:#343b46!important}
 html[data-theme="dark"] header .search.search-expanded input{color:var(--text)}
 
 html[data-theme="dark"] .search input::placeholder,
