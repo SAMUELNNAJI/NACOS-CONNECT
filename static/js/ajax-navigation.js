@@ -188,14 +188,24 @@
 
   function bindHeaderSearch() {
     const input = document.querySelector('header .search input');
-    if (!input || input.dataset.searchBound) return;
-    input.dataset.searchBound = '1';
-    input.addEventListener('keydown', event => {
-      if (event.key !== 'Enter') return;
-      event.preventDefault();
+    if (!input) return;
+    const submitSearch = () => {
       const query = input.value.trim();
       if (query) window.location.assign(`/explore/?q=${encodeURIComponent(query)}`);
-    });
+    };
+    if (!input.dataset.searchBound) {
+      input.dataset.searchBound = '1';
+      input.addEventListener('keydown', event => {
+        if (event.key !== 'Enter') return;
+        event.preventDefault();
+        submitSearch();
+      });
+    }
+    const icon = input.closest('.search')?.querySelector('[data-header-search], .header-search-icon');
+    if (icon && !icon.dataset.searchBound) {
+      icon.dataset.searchBound = '1';
+      icon.addEventListener('click', submitSearch);
+    }
   }
 
   window.addEventListener('popstate', () => {

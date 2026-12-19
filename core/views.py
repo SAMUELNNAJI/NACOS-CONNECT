@@ -1,4 +1,5 @@
 import json
+import datetime
 from pathlib import Path
 
 from django.contrib import messages
@@ -111,6 +112,7 @@ def _serialize_comment(comment, viewer=None):
         "author_username": comment.author.username,
         "author_avatar": author_profile.get_avatar_url(),
         "content": comment.content,
+        "voice_url": comment.voice_note.url if comment.voice_note else "",
         "parent_id": comment.parent_id,
         "parent_author": parent_author,
         "likes_count": likes_count,
@@ -302,12 +304,22 @@ def list_posts(request):
 @login_required
 @require_http_methods(["POST"])
 def like_post(request, post_id):
-    """Toggle like on a post."""
+    """Toggle or update a reaction on a post."""
     post = get_object_or_404(Post, id=post_id)
-    like, created = PostLike.objects.get_or_create(user=request.user, post=post)
-    if not created:
-        like.delete()
-        return JsonResponse({"ok": True, "liked": False, "likes": post.likes.count()})
+    try:
+        data = json.loads(request.body)
+    except (json.JSONDecodeError, ValueError):
+        data = {}
+    reaction = (data.get("reaction") or "like").strip()[:20]
+    like = PostLike.objects.filter(user=request.user, post=post).first()
+    if like:
+        if like.reaction == reaction:
+            like.delete()
+            return JsonResponse({"ok": True, "liked": False, "likes": post.likes.count()})
+        like.reaction = reaction
+        like.save(update_fields=["reaction"])
+        return JsonResponse({"ok": True, "liked": True, "likes": post.likes.count(), "reaction": reaction})
+    like = PostLike.objects.create(user=request.user, post=post, reaction=reaction)
     actor_name = request.user.get_full_name() or request.user.username
     _create_notification(
         post.author,
@@ -316,7 +328,7 @@ def like_post(request, post_id):
         f"{actor_name} liked your post.",
         post=post,
     )
-    return JsonResponse({"ok": True, "liked": True, "likes": post.likes.count()})
+    return JsonResponse({"ok": True, "liked": True, "likes": post.likes.count(), "reaction": reaction})
 
 
 @login_required
@@ -324,20 +336,27 @@ def like_post(request, post_id):
 def comment_post(request, post_id):
     """Add a comment (or reply) to a post."""
     post = get_object_or_404(Post, id=post_id)
-    try:
-        data = json.loads(request.body)
-    except (json.JSONDecodeError, ValueError):
-        return JsonResponse({"error": "Invalid JSON"}, status=400)
-    content = (data.get("content") or "").strip()[:1000]
-    if not content:
+    is_multipart = request.content_type and "multipart" in request.content_type
+    if is_multipart:
+        content = (request.POST.get("content") or "").strip()[:1000]
+        voice = request.FILES.get("voice_note")
+        parent_id = request.POST.get("parent_id")
+    else:
+        try:
+            data = json.loads(request.body)
+        except (json.JSONDecodeError, ValueError):
+            return JsonResponse({"error": "Invalid JSON"}, status=400)
+        content = (data.get("content") or "").strip()[:1000]
+        voice = None
+        parent_id = data.get("parent_id")
+    if not content and not voice:
         return JsonResponse({"error": "Comment cannot be empty"}, status=400)
 
     parent = None
-    parent_id = data.get("parent_id")
     if parent_id:
         parent = PostComment.objects.filter(id=parent_id, post=post).select_related("author").first()
 
-    comment = PostComment.objects.create(post=post, author=request.user, parent=parent, content=content)
+    comment = PostComment.objects.create(post=post, author=request.user, parent=parent, content=content, voice_note=voice)
     actor_name = request.user.get_full_name() or request.user.username
 
     if parent:
@@ -810,6 +829,10 @@ def _serialize_message(m, viewer):
         "voice_url": m.voice_note.url if m.voice_note else "",
         "product": _serialize_product_brief(m.product),
         "timestamp": _format_local_time(m.timestamp, "%I:%M %p"),
+        "edited": bool(m.edited_at),
+        "reaction": m.reaction,
+        "reply_to": m.reply_to_id,
+        "reply_preview": (m.reply_to.content or ("Photo" if m.reply_to.image else "Voice note"))[:80] if m.reply_to_id else "",
         "is_read": m.is_read,
         "is_me": m.sender_id == viewer.id,
     }
@@ -1647,6 +1670,7 @@ def chat(request, user_id):
         "full_name": other_user.get_full_name() or other_user.username,
         "department": cp.get_department_display(),
         "avatar_url": cp.get_avatar_url(),
+        "is_online": bool(cp.last_seen and cp.last_seen >= timezone.now() - datetime.timedelta(minutes=5)),
     }
 
     return render(request, "core/home.html", {
@@ -1697,6 +1721,7 @@ def send_message(request, user_id):
         image = request.FILES.get("image")
         voice_note = request.FILES.get("voice_note")
         product_id = request.POST.get("product_id")
+        reply_to_id = request.POST.get("reply_to")
     else:
         try:
             body = json.loads(request.body)
@@ -1706,6 +1731,7 @@ def send_message(request, user_id):
         image = None
         voice_note = None
         product_id = body.get("product_id")
+        reply_to_id = body.get("reply_to")
 
     if not _can_chat(request.user, other_user, product_id=product_id):
         return JsonResponse({"error": "You can only chat with friends."}, status=403)
@@ -1719,6 +1745,12 @@ def send_message(request, user_id):
             Q(seller=other_user) | Q(seller=request.user)
         ).first()
 
+    reply_to = None
+    if reply_to_id:
+        reply_to = Message.objects.filter(
+            id=int(reply_to_id),
+        ).filter(Q(sender=request.user, recipient=other_user) | Q(sender=other_user, recipient=request.user)).first()
+
     msg = Message.objects.create(
         sender=request.user,
         recipient=other_user,
@@ -1726,6 +1758,7 @@ def send_message(request, user_id):
         content=content,
         image=image,
         voice_note=voice_note,
+        reply_to=reply_to,
     )
     actor_name = request.user.get_full_name() or request.user.username
     if product_obj:
@@ -1739,6 +1772,49 @@ def send_message(request, user_id):
 
     _create_notification(other_user, request.user, "message", notif_text[:255])
     return JsonResponse(_serialize_message(msg, request.user))
+
+
+@login_required
+@require_http_methods(["POST"])
+def edit_message(request, message_id):
+    message = get_object_or_404(Message, id=message_id, sender=request.user)
+    try:
+        data = json.loads(request.body)
+    except (json.JSONDecodeError, ValueError):
+        return JsonResponse({"error": "Invalid JSON"}, status=400)
+    content = (data.get("content") or "").strip()
+    if not content:
+        return JsonResponse({"error": "Message cannot be empty"}, status=400)
+    message.content = content
+    message.edited_at = timezone.now()
+    message.save(update_fields=["content", "edited_at"])
+    return JsonResponse(_serialize_message(message, request.user))
+
+
+@login_required
+@require_http_methods(["POST"])
+def delete_message(request, message_id):
+    message = get_object_or_404(Message, id=message_id, sender=request.user)
+    message.delete()
+    return JsonResponse({"ok": True})
+
+
+@login_required
+@require_http_methods(["POST"])
+def react_message(request, message_id):
+    message = Message.objects.filter(
+        id=message_id,
+    ).filter(Q(sender=request.user) | Q(recipient=request.user)).first()
+    if not message:
+        return JsonResponse({"error": "Message not found"}, status=404)
+    try:
+        data = json.loads(request.body)
+    except (json.JSONDecodeError, ValueError):
+        data = {}
+    reaction = (data.get("reaction") or "").strip()[:20]
+    message.reaction = "" if message.reaction == reaction else reaction
+    message.save(update_fields=["reaction"])
+    return JsonResponse(_serialize_message(message, request.user))
 
 
 @login_required
@@ -1794,14 +1870,72 @@ def get_stories(request):
                 "author_id": a.id,
                 "author_name": a.get_full_name() or a.username,
                 "author_avatar": author_profile.get_avatar_url(),
-                "latest_image": s.image.url,
+                "latest_image": s.image.url if s.image else "",
                 "is_me": a == request.user,
                 "stories": [],
             }
         groups[a.id]["stories"].append({
             "id": s.id,
-            "image_url": s.image.url,
+            "image_url": s.image.url if s.image else "",
             "caption": s.caption,
             "created_at": _format_local_time(s.created_at, "%H:%M"),
         })
     return JsonResponse({"groups": list(groups.values())})
+
+
+@login_required
+@require_http_methods(["POST"])
+def react_to_story(request, story_id):
+    from authentication.models import Story, StoryReaction
+    story = get_object_or_404(Story, id=story_id)
+    try:
+        data = json.loads(request.body)
+    except (json.JSONDecodeError, ValueError):
+        data = {}
+    reaction = (data.get("reaction") or "love").strip()[:20]
+    existing = StoryReaction.objects.filter(story=story, user=request.user).first()
+    if existing:
+        if existing.reaction == reaction:
+            existing.delete()
+            liked = False
+        else:
+            existing.reaction = reaction
+            existing.save(update_fields=["reaction"])
+            liked = True
+    else:
+        StoryReaction.objects.create(story=story, user=request.user, reaction=reaction)
+        liked = True
+    return JsonResponse({"ok": True, "reacted": liked, "count": story.reactions.count()})
+
+
+@login_required
+@require_http_methods(["POST"])
+def comment_story(request, story_id):
+    from authentication.models import Story, StoryComment
+    story = get_object_or_404(Story, id=story_id)
+    try:
+        data = json.loads(request.body)
+    except (json.JSONDecodeError, ValueError):
+        data = {}
+    content = (data.get("content") or "").strip()[:1000]
+    if not content:
+        return JsonResponse({"error": "Comment cannot be empty"}, status=400)
+    comment = StoryComment.objects.create(story=story, author=request.user, content=content)
+    return JsonResponse({"ok": True, "id": comment.id, "author": request.user.get_full_name() or request.user.username, "content": comment.content})
+
+
+@login_required
+@require_http_methods(["POST"])
+def share_post_to_story(request, post_id):
+    from authentication.models import Story
+    post = get_object_or_404(Post, id=post_id)
+    if not post.image and not post.image_url:
+        return JsonResponse({"error": "Only posts with an image can be shared to stories."}, status=400)
+    story = Story(author=request.user, caption=(post.content or "Shared a post")[:200])
+    if post.image:
+        story.image.name = post.image.name
+    else:
+        # URL-only posts cannot be stored as an ImageField; use the post caption as a text story.
+        story.caption = (post.content or "Shared a post")[:200]
+    story.save()
+    return JsonResponse({"ok": True, "story_id": story.id})

@@ -86,10 +86,13 @@ class Message(models.Model):
     sender = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="sent_messages")
     recipient = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="received_messages")
     product = models.ForeignKey(Product, on_delete=models.SET_NULL, null=True, blank=True, related_name="inquiries")
+    reply_to = models.ForeignKey("self", null=True, blank=True, on_delete=models.SET_NULL, related_name="replies")
     content = models.TextField(blank=True, default="")
     image = models.ImageField(upload_to="chat_images/", blank=True, null=True)
     voice_note = models.FileField(upload_to="chat_voices/", blank=True, null=True)
+    reaction = models.CharField(max_length=20, blank=True, default="")
     timestamp = models.DateTimeField(auto_now_add=True)
+    edited_at = models.DateTimeField(null=True, blank=True)
     is_read = models.BooleanField(default=False)
 
     class Meta:
@@ -152,6 +155,7 @@ class Post(models.Model):
 class PostLike(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="post_likes")
     post = models.ForeignKey(Post, on_delete=models.CASCADE, related_name="likes")
+    reaction = models.CharField(max_length=20, default="like")
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -166,6 +170,7 @@ class PostComment(models.Model):
     author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="post_comments")
     parent = models.ForeignKey("self", null=True, blank=True, on_delete=models.CASCADE, related_name="replies")
     content = models.TextField(max_length=1000)
+    voice_note = models.FileField(upload_to="comment_voices/", blank=True, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

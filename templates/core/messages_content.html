@@ -1,25 +1,3 @@
-<!-- Hero carousel -->
-<section class="page-carousel">
-  <article class="page-slide is-active" style="--slide-image:url('https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=1600&q=90')">
-    <p>DIRECT MESSAGES</p>
-    <h1>Your campus<br>conversations, <em>all here.</em></h1>
-    <b class="page-slogan">Talk it<br>out!</b>
-  </article>
-  <article class="page-slide" style="--slide-image:url('https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=1600&q=90')">
-    <p>STAY CONNECTED</p>
-    <h1>Keep the convo<br>going with <em>NACOSites.</em></h1>
-  </article>
-  <article class="page-slide" style="--slide-image:url('https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=1600&q=90')">
-    <p>CAMPUS CHAT</p>
-    <h1>Share photos, voice<br>notes, and <em>ideas.</em></h1>
-  </article>
-  <div class="page-dots">
-    <button class="page-dot is-active" aria-label="Slide 1"></button>
-    <button class="page-dot" aria-label="Slide 2"></button>
-    <button class="page-dot" aria-label="Slide 3"></button>
-  </div>
-</section>
-
 <!-- Two-pane real-time friends-only messages layout -->
 <div class="msg-layout {% if chat_user_info %}chat-open{% endif %}" id="msgLayout">
 
@@ -91,7 +69,7 @@
         {% endif %}
         <div class="msg-chat-info">
           <div class="msg-chat-name">{{ chat_user_info.full_name }}</div>
-          <div class="msg-chat-status">{{ chat_user_info.department }} · Friend</div>
+          <div class="msg-chat-status">{{ chat_user_info.department }} · {% if chat_user_info.is_online %}● Online now{% else %}Offline{% endif %}</div>
         </div>
         <div class="msg-chat-actions">
           <a href="{% url 'core:profile_user' chat_user_info.username %}" title="View profile" style="display:grid;place-items:center;width:36px;height:36px;border-radius:10px;border:1px solid #d4ded4;background:#fff;color:#637168;text-decoration:none">
@@ -161,6 +139,7 @@
   const msgInput   = document.getElementById('msgInput');
   const sendBtn    = document.getElementById('msgSendBtn');
   const msgLayout  = document.getElementById('msgLayout');
+  let replyToId = null;
 
   function getCSRF() {
     const m = document.cookie.match(/(?:^|; )csrftoken=([^;]*)/);
@@ -219,12 +198,47 @@
 
     wrap.innerHTML = `
       <div class="msg-bubble">
+        ${m.reply_preview ? `<div class="msg-reply-preview">Replying: ${esc(m.reply_preview)}</div>` : ''}
         ${productHtml}
         ${mediaHtml}
         ${voiceHtml}
-        ${textHtml}
+        ${textHtml}${m.edited ? ' <small>(edited)</small>' : ''}
+        ${m.reaction ? `<span class="msg-reaction">${esc(m.reaction)}</span>` : ''}
       </div>
-      <div class="msg-time">${esc(m.timestamp)}</div>`;
+      <div class="msg-time">${esc(m.timestamp)}</div>
+      <div class="msg-actions">
+        <button type="button" data-msg-action="reply" data-id="${m.id}">Reply</button>
+        <button type="button" data-msg-action="react" data-id="${m.id}">React</button>
+        ${m.is_me ? `<button type="button" data-msg-action="edit" data-id="${m.id}">Edit</button><button type="button" data-msg-action="delete" data-id="${m.id}">Delete</button>` : ''}
+      </div>`;
+
+    wrap.addEventListener('click', async e => {
+      const actionBtn = e.target.closest('[data-msg-action]');
+      if (!actionBtn) return;
+      const id = actionBtn.dataset.id;
+      const action = actionBtn.dataset.msgAction;
+      if (action === 'reply') {
+        replyToId = Number(id);
+        msgInput?.focus();
+      } else if (action === 'react') {
+        const reaction = prompt('Reaction (like, love, haha, wow, sad, angry):', m.reaction || 'love');
+        if (reaction) {
+          const r = await fetch(`/messages/${id}/react/`, {method:'POST', headers:{'Content-Type':'application/json','X-CSRFToken':getCSRF()}, body:JSON.stringify({reaction})});
+          if (r.ok) { const updated = await r.json(); m.reaction = updated.reaction; wrap.querySelector('.msg-reaction')?.remove(); if(updated.reaction) wrap.querySelector('.msg-bubble')?.insertAdjacentHTML('beforeend', `<span class="msg-reaction">${esc(updated.reaction)}</span>`); }
+        }
+      } else if (action === 'delete') {
+        if (confirm('Delete this message?')) {
+          const r = await fetch(`/messages/${id}/delete/`, {method:'POST', headers:{'X-CSRFToken':getCSRF()}});
+          if (r.ok) wrap.remove();
+        }
+      } else if (action === 'edit') {
+        const next = prompt('Edit message:', m.content || '');
+        if (next !== null && next.trim()) {
+          const r = await fetch(`/messages/${id}/edit/`, {method:'POST', headers:{'Content-Type':'application/json','X-CSRFToken':getCSRF()}, body:JSON.stringify({content:next.trim()})});
+          if (r.ok) { const updated = await r.json(); m.content=updated.content; m.edited=true; wrap.querySelector('.msg-bubble').innerHTML = `${esc(updated.content)} <small>(edited)</small>`; }
+        }
+      }
+    });
 
     wrap.querySelector('.msg-media-img')?.addEventListener('click', function() {
       const lb = document.createElement('div');
@@ -366,22 +380,26 @@
         fd.append('image', selectedImageFile);
         if (text) fd.append('content', text);
         if (activeProductId) fd.append('product_id', String(activeProductId));
+        if (replyToId) fd.append('reply_to', String(replyToId));
         const res = await postMessage(fd, true);
         if (res) {
           msgInput.value = '';
           msgInput.style.height = 'auto';
           clearImageAttachment();
           activeProductId = null;
+          replyToId = null;
           if (productBanner) productBanner.style.display = 'none';
         }
       } else {
         const payload = { content: text };
         if (activeProductId) payload.product_id = activeProductId;
+        if (replyToId) payload.reply_to = replyToId;
         const res = await postMessage(payload, false);
         if (res) {
           msgInput.value = '';
           msgInput.style.height = 'auto';
           activeProductId = null;
+          replyToId = null;
           if (productBanner) productBanner.style.display = 'none';
         }
       }
@@ -391,12 +409,6 @@
   }
 
   sendBtn?.addEventListener('click', sendTextOrImage);
-  msgInput?.addEventListener('keydown', e => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      sendTextOrImage();
-    }
-  });
   msgInput?.addEventListener('input', () => {
     msgInput.style.height = 'auto';
     msgInput.style.height = Math.min(msgInput.scrollHeight, 80) + 'px';
@@ -463,6 +475,7 @@
         const m = Math.floor(recSeconds / 60);
         const s = String(recSeconds % 60).padStart(2, '0');
         recTimer.textContent = `${m}:${s}`;
+        if (recSeconds >= 120 && mediaRecorder?.state === 'recording') mediaRecorder.stop();
       }, 1000);
     } catch (_) {
       alert('Microphone permission is required to record voice notes.');

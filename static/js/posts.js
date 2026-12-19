@@ -18,6 +18,10 @@
     window.lucide?.createIcons({ attrs: { 'stroke-width': 2.5, width: null, height: null } });
   }
 
+  function textWithLines(str) {
+    return esc(str).replace(/\r\n|\r|\n/g, '<br>');
+  }
+
   async function apiPost(url, body = {}) {
     const res = await fetch(url, {
       method: 'POST',
@@ -150,6 +154,7 @@
           <div class="feed-comment-bubble">
             <a class="feed-comment-author" href="${esc(authorUrl)}">${esc(c.author)}</a>
             <p>${replyBadge}${esc(c.content)}</p>
+            ${c.voice_url ? `<audio controls preload="metadata" src="${esc(c.voice_url)}"></audio>` : ''}
           </div>
           <div class="feed-comment-meta">
             <span>${esc(c.created_at)}</span>
@@ -203,7 +208,7 @@
             <small>${esc(sp.created_at)} • ${esc(sp.department || 'NACOSite')}</small>
           </div>
         </div>
-        ${sp.content ? `<p class="shared-post-embed-body">${esc(sp.content)}</p>` : ''}
+        ${sp.content ? `<p class="shared-post-embed-body">${textWithLines(sp.content)}</p>` : ''}
         ${sp.event_text ? `<p class="shared-post-embed-body" style="color:#087832;font-weight:800">${esc(sp.event_text)}</p>` : ''}
         ${mediaHtml}
       </div>`;
@@ -222,7 +227,7 @@
     const authorUrl = post.author_url || (post.author_username ? `/profile/${encodeURIComponent(post.author_username)}/` : '#');
 
     const feelingHtml = post.feeling
-      ? `<span class="feed-meta-pill">${esc(post.feeling)}</span>`
+      ? `<span class="feed-feeling-line">${esc(post.author)} is feeling ${esc(post.feeling)}</span>`
       : '';
     const eventHtml = post.event_text
       ? `<span class="feed-event-pill">${esc(post.event_text)}</span>`
@@ -244,6 +249,7 @@
           <button type="button" class="post-more-trigger" aria-label="Post options">•••</button>
           <div class="post-more-menu">
             <button type="button" class="js-copy-link"><i data-lucide="link"></i> Copy link</button>
+            <button type="button" class="js-share-story"><i data-lucide="circle-play"></i> Share to story</button>
             <a href="${esc(authorUrl)}"><i data-lucide="user-round"></i> View profile</a>
             ${post.can_edit ? `
               <button type="button" class="js-edit-post"><i data-lucide="pencil"></i> Edit post</button>
@@ -252,7 +258,7 @@
           </div>
         </div>
       </div>
-      ${hasMainParagraph ? `<p class="feed-body-text">${esc(post.content)}${feelingHtml}${eventHtml}</p>` : ''}
+      ${hasMainParagraph ? `<p class="feed-body-text">${textWithLines(post.content)}${feelingHtml}${eventHtml}</p>` : ''}
       ${renderSharedEmbed(post.shared_post)}
       ${post.image_url
         ? (post.post_type === 'video'
@@ -288,6 +294,7 @@
           ${renderAvatar(window.CURRENT_USER_AVATAR || '', window.CURRENT_USER_NAME || 'You', 'feed-comment-me')}
           <div class="feed-comment-input-wrap">
             <input type="text" placeholder="Write a comment…" maxlength="1000" required>
+            <button type="button" class="js-comment-voice" aria-label="Record voice comment" title="Record up to 2 minutes"><i data-lucide="mic"></i></button>
             <button type="submit" aria-label="Post comment"><i data-lucide="send"></i></button>
           </div>
         </form>
@@ -532,6 +539,34 @@
     container.addEventListener('click', async e => {
       const card = e.target.closest('.feed.card');
       if (!card) return;
+      const voiceBtn = e.target.closest('.js-comment-voice');
+      if (voiceBtn) {
+        const form = voiceBtn.closest('.feed-comment-form');
+        if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+          showToast('Voice comments are not supported in this browser.');
+          return;
+        }
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          const recorder = new MediaRecorder(stream);
+          const chunks = [];
+          recorder.ondataavailable = ev => { if (ev.data.size) chunks.push(ev.data); };
+          recorder.onstop = () => {
+            stream.getTracks().forEach(track => track.stop());
+            form._voiceBlob = new Blob(chunks, { type: recorder.mimeType || 'audio/webm' });
+            voiceBtn.style.color = '#087832';
+            showToast('Voice note ready (max 2 minutes).');
+          };
+          recorder.start();
+          voiceBtn.classList.add('recording');
+          setTimeout(() => { if (recorder.state === 'recording') recorder.stop(); }, 120000);
+          showToast('Recording… tap again to stop.');
+          voiceBtn.onclick = () => { if (recorder.state === 'recording') recorder.stop(); };
+        } catch (_) {
+          showToast('Microphone permission is required.');
+        }
+        return;
+      }
       const postId = card.dataset.postId;
       const post = card._postData || {};
       const currentOpts = container._mountOpts || {};
@@ -551,6 +586,13 @@
         try { await navigator.clipboard.writeText(url); } catch (_) {}
         card.querySelector('.post-more-menu')?.classList.remove('open');
         showToast('Post link copied!');
+        return;
+      }
+
+      if (e.target.closest('.js-share-story')) {
+        card.querySelector('.post-more-menu')?.classList.remove('open');
+        const res = await apiPost(`/posts/${postId}/story/`);
+        showToast(res.ok ? 'Post shared to your story.' : (res.error || 'Could not share post.'));
         return;
       }
 
@@ -718,15 +760,30 @@
       const postId = card?.dataset.postId;
       const input = form.querySelector('input');
       const content = (input?.value || '').trim();
-      if (!postId || !content) return;
+      if (!postId || (!content && !form._voiceBlob)) return;
 
       const btn = form.querySelector('button');
       const parentId = form.dataset.parentId ? parseInt(form.dataset.parentId, 10) : null;
       if (btn) btn.disabled = true;
       try {
-        const res = await apiPost(`/posts/${postId}/comment/`, { content, parent_id: parentId });
+        let res;
+        if (form._voiceBlob) {
+          const fd = new FormData();
+          fd.append('content', content);
+          if (parentId) fd.append('parent_id', String(parentId));
+          fd.append('voice_note', form._voiceBlob, `comment-${Date.now()}.webm`);
+          const response = await fetch(`/posts/${postId}/comment/`, {
+            method: 'POST',
+            headers: { 'X-CSRFToken': getCSRF(), 'X-Requested-With': 'XMLHttpRequest' },
+            body: fd,
+          });
+          res = await response.json();
+        } else {
+          res = await apiPost(`/posts/${postId}/comment/`, { content, parent_id: parentId });
+        }
         if (res.ok && res.comment) {
           input.value = '';
+          delete form._voiceBlob;
           delete form.dataset.parentId;
           card.querySelector('.feed-comment-reply-bar')?.classList.remove('open');
           const list = card.querySelector('.feed-comment-list');
@@ -887,4 +944,35 @@
     showToast,
     refreshIcons,
   };
+
+  async function choosePostReaction(button) {
+    const postId = button?.dataset.postId;
+    if (!postId) return;
+    const reaction = prompt('Choose reaction: like, love, haha, wow, sad, angry', 'love');
+    if (!reaction) return;
+    const res = await apiPost(`/posts/${postId}/like/`, { reaction: reaction.trim().toLowerCase() });
+    if (res.ok) {
+      button.classList.toggle('is-liked', res.liked);
+      const span = button.querySelector('span');
+      if (span) span.textContent = res.reaction || 'Like';
+      showToast(`${res.reaction || 'Like'} reaction set`);
+    }
+  }
+
+  document.addEventListener('contextmenu', event => {
+    const button = event.target.closest('.js-like-btn');
+    if (!button) return;
+    event.preventDefault();
+    choosePostReaction(button);
+  });
+
+  let reactionLongPress;
+  document.addEventListener('pointerdown', event => {
+    const button = event.target.closest('.js-like-btn');
+    if (!button) return;
+    reactionLongPress = setTimeout(() => choosePostReaction(button), 650);
+  });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(type => {
+    document.addEventListener(type, () => clearTimeout(reactionLongPress));
+  });
 })();

@@ -40,7 +40,7 @@ class MemberProfile(models.Model):
 
 class Story(models.Model):
     author = models.ForeignKey(User, on_delete=models.CASCADE, related_name="stories")
-    image = models.ImageField(upload_to="stories/")
+    image = models.ImageField(upload_to="stories/", blank=True, null=True)
     caption = models.CharField(max_length=200, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -49,3 +49,23 @@ class Story(models.Model):
 
     def __str__(self):
         return f"{self.author.username}'s story at {self.created_at:%Y-%m-%d %H:%M}"
+
+
+class StoryReaction(models.Model):
+    story = models.ForeignKey(Story, on_delete=models.CASCADE, related_name="reactions")
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="story_reactions")
+    reaction = models.CharField(max_length=20, default="love")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ("story", "user")
+
+
+class StoryComment(models.Model):
+    story = models.ForeignKey(Story, on_delete=models.CASCADE, related_name="comments")
+    author = models.ForeignKey(User, on_delete=models.CASCADE, related_name="story_comments")
+    content = models.TextField(max_length=1000)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at"]
