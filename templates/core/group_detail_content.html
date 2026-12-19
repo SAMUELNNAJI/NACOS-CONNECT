@@ -11,6 +11,13 @@
       {% endif %}
     </div>
     <div class="grp-page-head-body">
+      <div class="grp-page-identity">
+        {% if group.cover_url %}
+          <img src="{{ group.cover_url }}" alt="">
+        {% else %}
+          <span style="background:{{ group.cover_gradient }}"><i data-lucide="{{ group.icon|default:'users' }}"></i></span>
+        {% endif %}
+      </div>
       <div class="grp-page-title-col">
         <h1>{{ group.name }}</h1>
         <p class="grp-page-meta">

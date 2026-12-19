@@ -230,11 +230,14 @@ html[data-theme="dark"] .grp-join-btn.joined{background:#087832;color:#fff}
 .grp-back-link{display:inline-flex;align-items:center;gap:6px;font:800 13.5px 'Nunito Sans',sans-serif;color:#087832;text-decoration:none;width:fit-content}
 .grp-back-link svg{width:16px;height:16px}
 .grp-page-header{overflow:hidden;padding:0}
-.grp-page-cover{height:220px;background:#06351f;overflow:hidden}
+.grp-page-cover{height:300px;background:#06351f;overflow:hidden}
 .grp-page-cover img{width:100%;height:100%;object-fit:cover;display:block}
 .grp-page-cover-ph{width:100%;height:100%;display:grid;place-items:center;color:#fff}
 .grp-page-cover-ph svg{width:54px;height:54px;opacity:.85}
-.grp-page-head-body{padding:18px 22px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.grp-page-head-body{position:relative;padding:24px 22px 18px 150px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.grp-page-identity{position:absolute;left:22px;top:-52px;width:112px;height:112px;border:5px solid #fff;border-radius:24px;background:#fff;box-shadow:0 5px 18px rgba(16,20,38,.18);overflow:hidden}
+.grp-page-identity img,.grp-page-identity span{width:100%;height:100%;object-fit:cover;display:grid;place-items:center;color:#fff}
+.grp-page-identity svg{width:44px;height:44px}
 .grp-page-title-col h1{margin:0 0 6px;font-size:26px;font-weight:900;letter-spacing:-.02em}
 .grp-page-meta{margin:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;font-weight:800;color:#637168}
 .grp-page-meta svg{width:14px;height:14px;vertical-align:-2px}
@@ -261,3 +264,11 @@ html[data-theme="dark"] .grp-page-tabs,
 html[data-theme="dark"] .grp-member-card{border-color:var(--line)}
 html[data-theme="dark"] .grp-page-tab{color:var(--muted-text)}
 html[data-theme="dark"] .grp-page-tab.active{color:#7ee39b;border-bottom-color:#7ee39b}
+
+@media(max-width:760px){
+  .grp-page-cover{height:190px}
+  .grp-page-head-body{padding:58px 14px 14px}
+  .grp-page-identity{left:14px;top:-46px;width:88px;height:88px;border-radius:18px}
+  .grp-page-title-col h1{font-size:23px}
+  .grp-page-actions{margin-top:2px}
+}

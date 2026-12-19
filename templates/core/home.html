@@ -267,30 +267,32 @@
     </div>
 
     <!-- ── STORY VIEWER MODAL ── -->
-    <div id="storyViewer" style="display:none;position:fixed;inset:0;z-index:600;background:rgba(0,0,0,.92);align-items:center;justify-content:center" role="dialog" aria-modal="true">
+    <div id="storyViewer" class="story-viewer" role="dialog" aria-modal="true">
       <!-- Progress bars -->
-      <div id="svProgressRow" style="position:absolute;top:16px;left:50%;transform:translateX(-50%);display:flex;gap:4px;width:min(400px,90vw);z-index:2"></div>
+      <div id="svProgressRow" class="story-progress"></div>
       <!-- Header -->
-      <div style="position:absolute;top:44px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;width:min(400px,90vw);z-index:2">
-        <img id="svAuthorAvatar" src="" alt="" style="width:38px;height:38px;border-radius:50%;object-fit:cover;border:2px solid #fff;background:#1a3d2a">
-        <div>
-          <div id="svAuthorName" style="color:#fff;font-size:14px;font-weight:900;line-height:1.1"></div>
-          <div id="svStoryTime" style="color:rgba(255,255,255,.65);font-size:12px;font-weight:700"></div>
+      <div class="story-header">
+        <img id="svAuthorAvatar" src="" alt="">
+        <div class="story-author">
+          <div id="svAuthorName"></div>
+          <div id="svStoryTime"></div>
         </div>
-        <button id="svClose" style="margin-left:auto;display:grid;place-items:center;width:34px;height:34px;border:0;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;cursor:pointer"><i data-lucide="x"></i></button>
+        <button id="svClose" class="story-close" type="button" aria-label="Close story"><i data-lucide="x"></i></button>
       </div>
       <!-- Image -->
-      <img id="svImage" src="" alt="" style="max-width:min(400px,90vw);max-height:80vh;border-radius:16px;object-fit:contain;position:relative;z-index:1">
+      <div class="story-media"><img id="svImage" src="" alt=""></div>
       <!-- Caption -->
-      <div id="svCaption" style="position:absolute;bottom:48px;left:50%;transform:translateX(-50%);width:min(400px,90vw);z-index:2;text-align:center;padding:10px 16px;border-radius:12px;background:rgba(0,0,0,.45);color:#fff;font-size:15px;font-weight:700;display:none"></div>
-      <div style="position:absolute;bottom:14px;left:50%;transform:translateX(-50%);z-index:3;display:flex;gap:8px;width:min(400px,90vw)">
-        <button id="svReact" type="button" style="border:0;border-radius:18px;padding:8px 12px;background:#fff;font-weight:900">❤️ Love</button>
-        <input id="svCommentInput" placeholder="Reply to story…" style="flex:1;min-width:0;border:0;border-radius:18px;padding:8px 12px">
-        <button id="svCommentSend" type="button" style="border:0;border-radius:18px;padding:8px 12px;background:#087832;color:#fff;font-weight:900">Send</button>
+      <div id="svCaption" class="story-caption"></div>
+      <div class="story-reply-bar">
+        <button id="svReact" class="story-react" type="button" aria-label="React with love"><i data-lucide="heart"></i></button>
+        <div class="story-message-field">
+          <input id="svCommentInput" placeholder="Send a message…" autocomplete="off">
+          <button id="svCommentSend" type="button" aria-label="Send reply"><i data-lucide="send"></i></button>
+        </div>
       </div>
       <!-- Nav arrows -->
-      <button id="svPrev" style="position:absolute;left:max(8px,calc(50% - 220px));top:50%;transform:translateY(-50%);z-index:2;display:grid;place-items:center;width:40px;height:40px;border:0;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;cursor:pointer"><i data-lucide="chevron-left"></i></button>
-      <button id="svNext" style="position:absolute;right:max(8px,calc(50% - 220px));top:50%;transform:translateY(-50%);z-index:2;display:grid;place-items:center;width:40px;height:40px;border:0;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;cursor:pointer"><i data-lucide="chevron-right"></i></button>
+      <button id="svPrev" class="story-nav prev" type="button" aria-label="Previous story"><i data-lucide="chevron-left"></i></button>
+      <button id="svNext" class="story-nav next" type="button" aria-label="Next story"><i data-lucide="chevron-right"></i></button>
     </div>
     <div id="postsContainer">
       {% if not posts %}
@@ -665,7 +667,9 @@
     document.getElementById('svReact')?.addEventListener('click', async ()=>{
       const story=svGroups[svGroupIdx]?.stories[svStoryIdx];
       if(!story) return;
-      await fetch(`/stories/${story.id}/react/`,{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':storyCsrf,'X-Requested-With':'XMLHttpRequest'},body:JSON.stringify({reaction:'love'})});
+      const button=document.getElementById('svReact');
+      const res=await fetch(`/stories/${story.id}/react/`,{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':storyCsrf,'X-Requested-With':'XMLHttpRequest'},body:JSON.stringify({reaction:'love'})});
+      if(res.ok) button?.classList.toggle('active');
     });
     document.getElementById('svCommentSend')?.addEventListener('click', async ()=>{
       const story=svGroups[svGroupIdx]?.stories[svStoryIdx];
@@ -673,6 +677,12 @@
       if(!story || !input?.value.trim()) return;
       await fetch(`/stories/${story.id}/comment/`,{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':storyCsrf,'X-Requested-With':'XMLHttpRequest'},body:JSON.stringify({content:input.value.trim()})});
       input.value='';
+    });
+    document.getElementById('svCommentInput')?.addEventListener('keydown', e=>{
+      if(e.key==='Enter'){
+        e.preventDefault();
+        document.getElementById('svCommentSend')?.click();
+      }
     });
     viewer.addEventListener('click', e=>{ if(e.target===viewer) closeViewer(); });
     document.addEventListener('keydown', e=>{
