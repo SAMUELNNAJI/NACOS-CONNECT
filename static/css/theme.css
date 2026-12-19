@@ -800,6 +800,9 @@ html[data-theme="dark"] .shared-post-embed {
   background: var(--surface-raised);
   border-color: var(--line);
 }
+html[data-theme="dark"] .nacos-share-card{background:var(--surface);border:1px solid var(--line);color:var(--text)}
+html[data-theme="dark"] .nacos-share-head{background:var(--surface);border-bottom-color:var(--line)}
+html[data-theme="dark"] .nacos-share-body{background:var(--surface)}
 html[data-theme="dark"] .shared-post-embed-head strong,
 html[data-theme="dark"] .shared-post-embed-body,
 html[data-theme="dark"] .nacos-share-head h3,
@@ -814,6 +817,7 @@ html[data-theme="dark"] .nacos-share-me select,
 html[data-theme="dark"] .nacos-share-friend,
 html[data-theme="dark"] .nacos-share-chat-box,
 html[data-theme="dark"] .nacos-share-copy-pill,
+html[data-theme="dark"] .nacos-share-story,
 html[data-theme="dark"] .nacos-share-body textarea,
 html[data-theme="dark"] .nacos-share-copy,
 html[data-theme="dark"] .nacos-share-close {
@@ -875,6 +879,7 @@ html[data-theme="dark"] .grp-tab:not(.active):hover,
 html[data-theme="dark"] .market-cat:not(.active):hover,
 html[data-theme="dark"] .nacos-share-copy-pill:hover,
 html[data-theme="dark"] .nacos-share-close:hover,
+html[data-theme="dark"] .nacos-share-story:hover,
 html[data-theme="dark"] .fb-modal-close:hover,
 html[data-theme="dark"] .hm-attach:hover,
 html[data-theme="dark"] .hm-feeling:hover,

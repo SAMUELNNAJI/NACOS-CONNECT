@@ -408,6 +408,12 @@ video.post-image{min-height:220px;cursor:default}
 .nacos-share-submit{width:100%;padding:12px 18px;border:0;border-radius:12px;background:linear-gradient(100deg,#05701e,#22c55e);color:#fff;font:900 14.5px 'Nunito Sans',Arial,sans-serif;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 6px 16px rgba(8,120,50,.22);transition:opacity .15s,transform .15s}
 .nacos-share-submit:hover{opacity:.94;transform:translateY(-1px)}
 .nacos-share-submit svg{width:16px;height:16px}
+.nacos-share-primary-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.nacos-share-story{width:100%;padding:12px 14px;border:1.5px solid #087832;border-radius:12px;background:#fff;color:#087832;font:900 14px 'Nunito Sans',Arial,sans-serif;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.nacos-share-story:hover{background:#edf8f0}
+.nacos-share-story svg{width:16px;height:16px}
+.nacos-share-story:disabled,.nacos-share-submit:disabled{opacity:.62;cursor:not-allowed}
+@media(max-width:480px){.nacos-share-primary-actions{grid-template-columns:1fr}.nacos-share-story{padding:11px 14px}}
 .nacos-share-chat-box{border:1px solid #e6ede6;border-radius:14px;padding:12px 14px;background:#fafcfa}
 .nacos-share-chat-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
 .nacos-share-chat-head span{font-size:11px;font-weight:700;color:#8fa898}

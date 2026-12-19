@@ -348,7 +348,10 @@
           </div>
           <textarea id="nacosShareCaption" placeholder="Say something about this post…"></textarea>
           <div class="nacos-share-preview" id="nacosSharePreview"></div>
-          <button type="button" class="nacos-share-submit" id="nacosShareNowBtn"><i data-lucide="send"></i> Share to Feed</button>
+          <div class="nacos-share-primary-actions">
+            <button type="button" class="nacos-share-submit" id="nacosShareNowBtn"><i data-lucide="send"></i> Share to Feed</button>
+            <button type="button" class="nacos-share-story" id="nacosShareStoryBtn"><i data-lucide="circle-play"></i> Share to Story</button>
+          </div>
           <div class="nacos-share-chat-box">
             <div class="nacos-share-chat-head">
               <p class="nacos-share-label">Send in Messenger</p>
@@ -437,6 +440,25 @@
       } catch (_) {}
       close();
       showToast('Post link copied!');
+    });
+
+    modal.querySelector('#nacosShareStoryBtn').addEventListener('click', async () => {
+      if (!shareCtx) return;
+      const btn = modal.querySelector('#nacosShareStoryBtn');
+      btn.disabled = true;
+      try {
+        const res = await apiPost(`/posts/${shareCtx.postId}/story/`);
+        if (res.ok) {
+          close();
+          showToast('Shared to your story.');
+        } else {
+          showToast(res.error || 'Could not share to story.');
+        }
+      } catch (_) {
+        showToast('Network error while sharing to story.');
+      } finally {
+        btn.disabled = false;
+      }
     });
 
     return modal;
