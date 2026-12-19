@@ -33,6 +33,12 @@ from .models import (
 )
 
 
+@login_required
+def post_detail(request, post_id):
+    post = get_object_or_404(Post, id=post_id)
+    return redirect(f"{reverse('core:home')}#post-{post.id}")
+
+
 def pwa_manifest(request):
     manifest_path = finders.find("manifest.webmanifest")
     if manifest_path:
@@ -151,6 +157,15 @@ def _serialize_post(post, viewer):
         item["can_delete"] = (c.author_id == viewer.id or post.author_id == viewer.id)
         comments_data.append(item)
 
+    reactions = [
+        {
+            "id": lk.user_id,
+            "name": lk.user.get_full_name() or lk.user.username,
+            "reaction": lk.reaction,
+        }
+        for lk in post.likes.select_related("user").all()
+    ]
+    viewer_reaction = next((r["reaction"] for r in reactions if r["id"] == viewer.id), "")
     return {
         "id": post.id,
         "author": post.author.get_full_name() or post.author.username,
@@ -171,6 +186,8 @@ def _serialize_post(post, viewer):
         "comments": comments_data,
         "shares": post.shares_count,
         "is_liked": any(lk.user_id == viewer.id for lk in post.likes.all()),
+        "viewer_reaction": viewer_reaction,
+        "reactions": reactions,
         "is_saved": any(sv.user_id == viewer.id for sv in post.saved_by.all()),
         "can_edit": post.author_id == viewer.id,
         "shared_post": _serialize_shared_post(post.shared_post),
@@ -480,7 +497,7 @@ def share_post(request, post_id):
         msg_text = f"Shared a post by {target_author}: \"{preview}\""
         if caption:
             msg_text = f"{caption}\n\n— {msg_text}"
-        Message.objects.create(sender=request.user, recipient=recipient, content=msg_text)
+        Message.objects.create(sender=request.user, recipient=recipient, content=msg_text, shared_post=target)
         _create_notification(
             recipient,
             request.user,
@@ -821,6 +838,17 @@ def _can_chat(user1, user2, product_id=None):
 
 
 def _serialize_message(m, viewer):
+    shared_post = None
+    if m.shared_post_id:
+        sp = m.shared_post
+        shared_post = {
+            "id": sp.id,
+            "author": sp.author.get_full_name() or sp.author.username,
+            "content": sp.content,
+            "image_url": sp.image.url if sp.image else sp.image_url,
+            "post_type": sp.post_type,
+            "url": reverse("core:post_detail", args=[sp.id]),
+        }
     return {
         "id": m.id,
         "sender_id": m.sender_id,
@@ -828,6 +856,7 @@ def _serialize_message(m, viewer):
         "image_url": m.image.url if m.image else "",
         "voice_url": m.voice_note.url if m.voice_note else "",
         "product": _serialize_product_brief(m.product),
+        "shared_post": shared_post,
         "timestamp": _format_local_time(m.timestamp, "%I:%M %p"),
         "edited": bool(m.edited_at),
         "reaction": m.reaction,
@@ -1921,6 +1950,21 @@ def comment_story(request, story_id):
     if not content:
         return JsonResponse({"error": "Comment cannot be empty"}, status=400)
     comment = StoryComment.objects.create(story=story, author=request.user, content=content)
+    if story.author_id != request.user.id:
+        from django.http import HttpResponseRedirect
+        from django.urls import reverse
+        actor_name = request.user.get_full_name() or request.user.username
+        Message.objects.create(
+            sender=request.user,
+            recipient=story.author,
+            content=f'Replied to your story: "{content}"',
+        )
+        _create_notification(
+            story.author,
+            request.user,
+            "message",
+            f"{actor_name} replied to your story: \"{content[:60]}\"",
+        )
     return JsonResponse({"ok": True, "id": comment.id, "author": request.user.get_full_name() or request.user.username, "content": comment.content})
 
 

@@ -198,6 +198,12 @@
            </div>
          </div>`
       : '';
+    const sharedPostHtml = m.shared_post
+      ? `<a class="msg-post-card" href="${esc(m.shared_post.url)}">
+           ${m.shared_post.image_url ? `<img src="${esc(m.shared_post.image_url)}" alt="">` : ''}
+           <div><small>Shared post · ${esc(m.shared_post.author)}</small><strong>${esc(m.shared_post.content || 'View post')}</strong><span>View post</span></div>
+         </a>`
+      : '';
     const mediaHtml = m.image_url
       ? `<img class="msg-media-img" src="${esc(m.image_url)}" alt="Shared photo" loading="lazy">`
       : '';
@@ -211,6 +217,7 @@
       <div class="msg-bubble">
         ${m.reply_preview ? `<button type="button" class="msg-quoted-reply" data-reply-target="${m.reply_to || ''}"><span>Reply</span><strong>${esc(m.reply_preview)}</strong></button>` : ''}
         ${productHtml}
+        ${sharedPostHtml}
         ${mediaHtml}
         ${voiceHtml}
         ${textHtml}${m.edited ? ' <small>(edited)</small>' : ''}

@@ -86,6 +86,7 @@ class Message(models.Model):
     sender = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="sent_messages")
     recipient = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="received_messages")
     product = models.ForeignKey(Product, on_delete=models.SET_NULL, null=True, blank=True, related_name="inquiries")
+    shared_post = models.ForeignKey("Post", on_delete=models.SET_NULL, null=True, blank=True, related_name="shared_messages")
     reply_to = models.ForeignKey("self", null=True, blank=True, on_delete=models.SET_NULL, related_name="replies")
     content = models.TextField(blank=True, default="")
     image = models.ImageField(upload_to="chat_images/", blank=True, null=True)

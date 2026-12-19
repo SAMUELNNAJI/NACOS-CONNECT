@@ -266,12 +266,12 @@
           : `<img class="post-image" src="${esc(post.image_url)}" alt="Photo shared by ${esc(post.author)}" loading="lazy">`)
         : ''}
       <div class="engagement">
-        <span class="js-likes-count"><i data-lucide="smile"></i> ${likes} reaction${likes === 1 ? '' : 's'}</span>
+        <button type="button" class="js-likes-count js-reactions-summary"><i data-lucide="smile"></i> ${likes} reaction${likes === 1 ? '' : 's'}</button>
         <span class="js-stats-count">${commentsCount} comment${commentsCount === 1 ? '' : 's'} &nbsp; ${sharesCount} share${sharesCount === 1 ? '' : 's'}</span>
       </div>
       <div class="feed-actions">
         <button type="button" class="js-like-btn ${post.is_liked ? 'is-liked' : ''}" data-action="like" data-post-id="${post.id}">
-          <i data-lucide="thumbs-up"></i><span>${post.is_liked ? 'Liked' : 'Like'}</span>
+          <i data-lucide="thumbs-up"></i><span>${post.viewer_reaction ? ({like:'Liked',love:'Loved',haha:'Haha',wow:'Wow',sad:'Sad',angry:'Angry'}[post.viewer_reaction] || 'Liked') : (post.is_liked ? 'Liked' : 'Like')}</span>
         </button>
         <button type="button" class="js-comment-btn" data-action="comment" data-post-id="${post.id}">
           <i data-lucide="message-circle"></i><span>Comment</span>
@@ -472,7 +472,7 @@
     modal.querySelector('#nacosShareCopyBtn').addEventListener('click', async () => {
       if (!shareCtx) return;
       const postId = shareCtx.postId;
-      const url = `${location.origin}/#post-${postId}`;
+      const url = `${location.origin}/posts/${postId}/view/`;
       try { await navigator.clipboard.writeText(url); } catch (_) {}
       try {
         const res = await apiPost(`/posts/${postId}/share/`, { mode: 'copy' });
@@ -660,7 +660,7 @@
       }
 
       if (e.target.closest('.js-copy-link')) {
-        const url = `${location.origin}/#post-${postId}`;
+        const url = `${location.origin}/posts/${postId}/view/`;
         try { await navigator.clipboard.writeText(url); } catch (_) {}
         card.querySelector('.post-more-menu')?.classList.remove('open');
         showToast('Post link copied!');
@@ -730,6 +730,27 @@
         } finally {
           likeBtn.disabled = false;
         }
+        return;
+      }
+
+      const reactionsSummary = e.target.closest('.js-reactions-summary');
+      if (reactionsSummary && postId) {
+        const reactions = post.reactions || [];
+        const icons = {like:'👍',love:'❤️',haha:'😂',wow:'😮',sad:'😢',angry:'😠'};
+        let modal = document.getElementById('nacosReactionsModal');
+        if (!modal) {
+          modal = document.createElement('div');
+          modal.id = 'nacosReactionsModal';
+          modal.className = 'nacos-reactions-modal';
+          modal.innerHTML = '<div class="nacos-reactions-card"><div class="nacos-reactions-head"><h3>Reactions</h3><button type="button" aria-label="Close">×</button></div><div class="nacos-reactions-list"></div></div>';
+          document.documentElement.appendChild(modal);
+          modal.querySelector('button').addEventListener('click', () => modal.classList.remove('open'));
+          modal.addEventListener('click', ev => { if (ev.target === modal) modal.classList.remove('open'); });
+        }
+        modal.querySelector('.nacos-reactions-list').innerHTML = reactions.length
+          ? reactions.map(r => `<div class="nacos-reaction-person"><span>${icons[r.reaction] || '👍'}</span><strong>${esc(r.name)}</strong><small>${esc(r.reaction)}</small></div>`).join('')
+          : '<p>No reactions yet.</p>';
+        modal.classList.add('open');
         return;
       }
 

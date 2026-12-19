@@ -47,6 +47,7 @@ urlpatterns = [
     path("posts/<int:post_id>/story/", views.share_post_to_story, name="share_post_to_story"),
     path("posts/create/", views.create_post, name="create_post"),
     path("posts/", views.list_posts, name="list_posts"),
+    path("posts/<int:post_id>/view/", views.post_detail, name="post_detail"),
     path("posts/<int:post_id>/like/", views.like_post, name="like_post"),
     path("posts/<int:post_id>/comment/", views.comment_post, name="comment_post"),
     path("comments/<int:comment_id>/like/", views.like_comment, name="like_comment"),

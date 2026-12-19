@@ -4,6 +4,19 @@
 .post-reaction-picker button{width:38px;height:38px;border:0;border-radius:50%;background:transparent;font-size:26px;line-height:1;cursor:pointer;transition:transform .14s}
 .post-reaction-picker button:hover{transform:translateY(-8px) scale(1.18)}
 html[data-theme="dark"] .post-reaction-picker{background:var(--surface-raised);border-color:var(--line);box-shadow:0 12px 34px rgba(0,0,0,.55)}
+.js-likes-count{border:0;background:transparent;padding:0;color:inherit;font:800 14px 'Nunito Sans',Arial,sans-serif;cursor:pointer}
+.nacos-reactions-modal{display:none;position:fixed;inset:0;z-index:990;align-items:center;justify-content:center;padding:18px;background:rgba(15,23,42,.48)}
+.nacos-reactions-modal.open{display:flex}
+.nacos-reactions-card{width:min(420px,100%);max-height:70vh;border-radius:18px;background:#fff;box-shadow:0 24px 70px rgba(15,23,42,.28);overflow:hidden}
+.nacos-reactions-head{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid #e8eee9}
+.nacos-reactions-head h3{margin:0;font-size:17px}
+.nacos-reactions-head button{width:32px;height:32px;border:0;border-radius:50%;background:#eef1ef;font-size:22px;cursor:pointer}
+.nacos-reactions-list{max-height:55vh;padding:8px 18px 18px;overflow:auto}
+.nacos-reaction-person{display:grid;grid-template-columns:34px 1fr auto;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid #edf1ed}
+.nacos-reaction-person span{font-size:24px}.nacos-reaction-person strong{font-size:13px}.nacos-reaction-person small{text-transform:capitalize;color:#637168}
+html[data-theme="dark"] .nacos-reactions-card{background:var(--surface);border:1px solid var(--line);color:var(--text)}
+html[data-theme="dark"] .nacos-reactions-head,html[data-theme="dark"] .nacos-reaction-person{border-color:var(--line)}
+html[data-theme="dark"] .nacos-reactions-head button{background:var(--surface-raised);color:var(--text)}
 
 /* Premium header search */
 header .search{
