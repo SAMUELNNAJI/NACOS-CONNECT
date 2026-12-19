@@ -36,7 +36,7 @@ from .models import (
 @login_required
 def post_detail(request, post_id):
     post = get_object_or_404(Post, id=post_id)
-    return redirect(f"{reverse('core:home')}#post-{post.id}")
+    return redirect(f"{reverse('core:home')}?post={post.id}#post-{post.id}")
 
 
 def pwa_manifest(request):
@@ -1907,12 +1907,16 @@ def get_stories(request):
                 "author_name": a.get_full_name() or a.username,
                 "author_avatar": author_profile.get_avatar_url(),
                 "latest_image": (s.image.url if s.image else s.image_url),
+                "latest_media": "video" if s.video_url else "image",
+                "latest_video": s.video_url,
                 "is_me": a == request.user,
                 "stories": [],
             }
         groups[a.id]["stories"].append({
             "id": s.id,
             "image_url": s.image.url if s.image else s.image_url,
+            "video_url": s.video_url,
+            "media_type": "video" if s.video_url else "image",
             "caption": s.caption,
             "created_at": _format_local_time(s.created_at, "%H:%M"),
         })
@@ -1983,7 +1987,11 @@ def share_post_to_story(request, post_id):
     from django.core.files.base import ContentFile
     post = get_object_or_404(Post, id=post_id)
     story = Story(author=request.user, caption=(post.content or "Shared a post")[:200])
-    if post.image:
+    if post.post_type == "video" and post.image_url:
+        story.video_url = post.image_url
+    elif post.post_type == "video" and post.image:
+        story.video_url = post.image.url if post.image else ""
+    elif post.image:
         post.image.open("rb")
         try:
             image_data = post.image.read()

@@ -233,6 +233,8 @@
 .story-close svg{width:clamp(16px,4vw,19px);height:clamp(16px,4vw,19px)}
 .story-media{height:min(78vh,720px);width:min(430px,92vw);display:grid;place-items:center;border-radius:16px;overflow:hidden;background:#111827;box-shadow:0 22px 70px rgba(0,0,0,.48)}
 .story-media img{width:100%;height:100%;object-fit:contain}
+.story-media video{width:100%;height:100%;object-fit:contain;background:#000}
+.story .story-tile video,.story-row .story-tile video{width:84px;height:84px;border-radius:50%;object-fit:cover}
 .story-caption{position:absolute;bottom:78px;left:50%;transform:translateX(-50%);width:min(390px,84vw);z-index:5;text-align:center;padding:8px 12px;border-radius:10px;background:rgba(0,0,0,.42);color:#fff;font-size:14px;font-weight:800;display:none}
 .story-reply-bar{position:absolute;z-index:6;bottom:18px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;width:min(430px,92vw)}
 .story-react{width:clamp(36px,9vw,42px);height:clamp(36px,9vw,42px);flex:0 0 clamp(36px,9vw,42px);border:1.5px solid rgba(255,255,255,.72);border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.28);color:#fff;cursor:pointer}

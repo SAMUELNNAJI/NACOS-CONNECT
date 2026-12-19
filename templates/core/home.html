@@ -280,7 +280,7 @@
         <button id="svClose" class="story-close" type="button" aria-label="Close story"><i data-lucide="x"></i></button>
       </div>
       <!-- Image -->
-      <div class="story-media"><img id="svImage" src="" alt=""></div>
+      <div class="story-media"><img id="svImage" src="" alt=""><video id="svVideo" controls playsinline preload="metadata" style="display:none"></video></div>
       <!-- Caption -->
       <div id="svCaption" class="story-caption"></div>
       <div class="story-reply-bar">
@@ -484,9 +484,11 @@
           const tile = document.createElement('div');
           tile.className = 'story story-tile';
           tile.dataset.groupJson = JSON.stringify(group);
-          const latestStoryImg = (group.stories && group.stories[0] && group.stories[0].image_url) || group.latest_image || '';
-          const thumbSrc = latestStoryImg || group.author_avatar || '';
-          tile.innerHTML = `<img src="${thumbSrc}" alt="${group.author_name}" onerror="this.src='';this.onerror=null"><b>${group.author_name.split(' ')[0]}</b>`;
+          const latestStory = (group.stories && group.stories[0]) || {};
+          const thumbSrc = latestStory.image_url || group.latest_image || group.author_avatar || '';
+          tile.innerHTML = latestStory.media_type === 'video'
+            ? `<video src="${latestStory.video_url}" muted playsinline preload="metadata"></video><b>${group.author_name.split(' ')[0]}</b>`
+            : `<img src="${thumbSrc}" alt="${group.author_name}" onerror="this.src='';this.onerror=null"><b>${group.author_name.split(' ')[0]}</b>`;
           tile.addEventListener('click', ()=>openViewer(group, 0));
           storyRow.appendChild(tile);
         });
@@ -588,6 +590,7 @@
     const viewer     = document.getElementById('storyViewer');
     const svImage    = document.getElementById('svImage');
     const svCaption  = document.getElementById('svCaption');
+    const svVideo    = document.getElementById('svVideo');
     const svName     = document.getElementById('svAuthorName');
     const svAvatar   = document.getElementById('svAuthorAvatar');
     const svTime     = document.getElementById('svStoryTime');
@@ -620,10 +623,19 @@
       const story = group.stories[svStoryIdx];
       if(!story){ advanceGroup(1); return; }
 
-      if (story.image_url) {
+      if (story.media_type === 'video' && story.video_url) {
+        svImage.style.display = 'none';
+        svVideo.style.display = 'block';
+        if (svVideo.src !== story.video_url) svVideo.src = story.video_url;
+        svVideo.play().catch(()=>{});
+      } else if (story.image_url) {
+        svVideo.pause?.();
+        svVideo.style.display = 'none';
         svImage.src = story.image_url;
         svImage.style.display = 'block';
       } else {
+        svVideo.pause?.();
+        svVideo.style.display = 'none';
         svImage.removeAttribute('src');
         svImage.style.display = 'none';
       }

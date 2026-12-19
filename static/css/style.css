@@ -1,4 +1,6 @@
 :root{--green:#007229;--lime:#6bdc35;--ink:#101426;--muted:#606b82;--bg:#f3f7f9}*{box-sizing:border-box}
+.feed.post-link-highlight{animation:postLinkHighlight 1.8s ease}
+@keyframes postLinkHighlight{0%,100%{box-shadow:0 3px 14px #7a8b9d19}35%{box-shadow:0 0 0 4px rgba(37,211,102,.42),0 12px 34px rgba(8,120,50,.18)}}
 
 .post-reaction-picker{position:fixed;z-index:980;display:flex;align-items:center;gap:3px;width:248px;height:58px;padding:5px 7px;border:1px solid #dde5df;border-radius:30px;background:#fff;box-shadow:0 10px 32px rgba(15,23,42,.22)}
 .post-reaction-picker button{width:38px;height:38px;border:0;border-radius:50%;background:transparent;font-size:26px;line-height:1;cursor:pointer;transition:transform .14s}
