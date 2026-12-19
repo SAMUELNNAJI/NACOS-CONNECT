@@ -1928,10 +1928,17 @@ def comment_story(request, story_id):
 @require_http_methods(["POST"])
 def share_post_to_story(request, post_id):
     from authentication.models import Story
+    from django.core.files.base import ContentFile
     post = get_object_or_404(Post, id=post_id)
     story = Story(author=request.user, caption=(post.content or "Shared a post")[:200])
     if post.image:
-        story.image.name = post.image.name
+        post.image.open("rb")
+        try:
+            image_data = post.image.read()
+        finally:
+            post.image.close()
+        filename = Path(post.image.name).name or f"shared-post-{post.id}.jpg"
+        story.image.save(filename, ContentFile(image_data), save=False)
     elif post.image_url:
         story.image_url = post.image_url
     story.save()
