@@ -192,7 +192,7 @@
       ? `<img class="msg-media-img" src="${esc(m.image_url)}" alt="Shared photo" loading="lazy">`
       : '';
     const voiceHtml = m.voice_url
-      ? `<audio class="msg-audio" controls preload="metadata" src="${esc(m.voice_url)}"></audio>`
+      ? `<audio class="msg-audio" controls preload="metadata" src="${esc(m.voice_url)}"></audio><a class="msg-audio-fallback" href="${esc(m.voice_url)}" target="_blank" rel="noopener">Open voice note</a>`
       : '';
     const textHtml = m.content ? `<div>${esc(m.content).replace(/\n/g, '<br>')}</div>` : '';
 
@@ -205,18 +205,15 @@
         ${textHtml}${m.edited ? ' <small>(edited)</small>' : ''}
         ${m.reaction ? `<span class="msg-reaction">${esc(m.reaction)}</span>` : ''}
       </div>
-      <div class="msg-time">${esc(m.timestamp)}</div>
-      <div class="msg-actions">
-        <button type="button" data-msg-action="reply" data-id="${m.id}">Reply</button>
-        <button type="button" data-msg-action="react" data-id="${m.id}">React</button>
-        ${m.is_me ? `<button type="button" data-msg-action="edit" data-id="${m.id}">Edit</button><button type="button" data-msg-action="delete" data-id="${m.id}">Delete</button>` : ''}
-      </div>`;
+      <div class="msg-time">${esc(m.timestamp)}</div>`;
 
-    wrap.addEventListener('click', async e => {
-      const actionBtn = e.target.closest('[data-msg-action]');
-      if (!actionBtn) return;
-      const id = actionBtn.dataset.id;
-      const action = actionBtn.dataset.msgAction;
+    function closeMessageMenu() {
+      document.getElementById('chatLongPressMenu')?.remove();
+    }
+
+    async function runMessageAction(action) {
+      closeMessageMenu();
+      const id = m.id;
       if (action === 'reply') {
         replyToId = Number(id);
         msgInput?.focus();
@@ -238,7 +235,41 @@
           if (r.ok) { const updated = await r.json(); m.content=updated.content; m.edited=true; wrap.querySelector('.msg-bubble').innerHTML = `${esc(updated.content)} <small>(edited)</small>`; }
         }
       }
+    }
+
+    function showMessageMenu(clientX, clientY) {
+      closeMessageMenu();
+      const menu = document.createElement('div');
+      menu.id = 'chatLongPressMenu';
+      menu.className = 'chat-longpress-menu';
+      menu.innerHTML = `
+        <button type="button" data-msg-action="reply">Reply</button>
+        <button type="button" data-msg-action="react">React</button>
+        ${m.is_me ? '<button type="button" data-msg-action="edit">Edit</button><button type="button" data-msg-action="delete" class="danger">Delete</button>' : ''}`;
+      document.documentElement.appendChild(menu);
+      const left = Math.min(clientX || 20, window.innerWidth - 190);
+      const top = Math.min(clientY || 20, window.innerHeight - menu.offsetHeight - 12);
+      menu.style.left = `${Math.max(12, left)}px`;
+      menu.style.top = `${Math.max(12, top)}px`;
+      menu.addEventListener('click', e => {
+        const button = e.target.closest('[data-msg-action]');
+        if (button) runMessageAction(button.dataset.msgAction);
+      });
+    }
+
+    let longPressTimer;
+    wrap.addEventListener('pointerdown', e => {
+      if (e.target.closest('audio')) return;
+      longPressTimer = setTimeout(() => showMessageMenu(e.clientX, e.clientY), 550);
     });
+    ['pointerup','pointercancel','pointerleave'].forEach(type => wrap.addEventListener(type, () => clearTimeout(longPressTimer)));
+    wrap.addEventListener('contextmenu', e => {
+      e.preventDefault();
+      showMessageMenu(e.clientX, e.clientY);
+    });
+    document.addEventListener('click', e => {
+      if (!e.target.closest('#chatLongPressMenu') && !e.target.closest('.msg-bubble-wrap')) closeMessageMenu();
+    }, { once: false });
 
     wrap.querySelector('.msg-media-img')?.addEventListener('click', function() {
       const lb = document.createElement('div');
@@ -453,7 +484,8 @@
       recCancelled = false;
       recSeconds = 0;
       recTimer.textContent = '0:00';
-      mediaRecorder = new MediaRecorder(recStream);
+      const preferredMime = ['audio/webm;codecs=opus','audio/mp4','audio/ogg;codecs=opus'].find(type => MediaRecorder.isTypeSupported?.(type));
+      mediaRecorder = preferredMime ? new MediaRecorder(recStream, { mimeType: preferredMime }) : new MediaRecorder(recStream);
       mediaRecorder.ondataavailable = e => { if (e.data.size > 0) recChunks.push(e.data); };
       mediaRecorder.onstop = async () => {
         const chunks = recChunks;

@@ -41,6 +41,7 @@ class MemberProfile(models.Model):
 class Story(models.Model):
     author = models.ForeignKey(User, on_delete=models.CASCADE, related_name="stories")
     image = models.ImageField(upload_to="stories/", blank=True, null=True)
+    image_url = models.URLField(blank=True, default="")
     caption = models.CharField(max_length=200, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 

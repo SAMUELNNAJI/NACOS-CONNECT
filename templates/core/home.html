@@ -11,8 +11,8 @@
   <link rel="apple-touch-icon" href="{% static 'images/nacos-app-icon-192.png' %}">
   <!-- Apply saved theme BEFORE any paint — prevents flash on refresh -->
   <script>try{var t=localStorage.getItem('nacos-theme');if(t==='dark')document.documentElement.dataset.theme='dark';}catch(e){}</script>
-  <!-- Block first paint until local stylesheets are ready (prevents FOUC) -->
-  <style>html:not(.ready){visibility:hidden}</style>
+  <!-- Keep the app shell visible while assets load, Facebook-style. -->
+  <style>.page-loading-shell{min-height:100vh}header .search{max-width:520px}</style>
   <title>NACOS Connect</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -608,7 +608,13 @@
       const story = group.stories[svStoryIdx];
       if(!story){ advanceGroup(1); return; }
 
-      svImage.src   = story.image_url;
+      if (story.image_url) {
+        svImage.src = story.image_url;
+        svImage.style.display = 'block';
+      } else {
+        svImage.removeAttribute('src');
+        svImage.style.display = 'none';
+      }
       svName.textContent  = group.author_name;
       svAvatar.src  = group.author_avatar||story.image_url||'';
       svTime.textContent  = story.created_at;
