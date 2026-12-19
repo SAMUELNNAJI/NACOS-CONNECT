@@ -12,8 +12,7 @@
   <link rel="apple-touch-icon" href="{% static 'images/nacos-app-icon-192.png' %}">
   <!-- Apply saved theme BEFORE any paint — prevents flash on refresh -->
   <script>try{var t=localStorage.getItem('nacos-theme');if(t==='dark')document.documentElement.dataset.theme='dark';}catch(e){}</script>
-  <!-- Block first paint until local stylesheets are ready (prevents FOUC) -->
-  <style>html:not(.ready){visibility:hidden}</style>
+  <style>.page-loading-shell{min-height:100vh}</style>
   <title>{% block title %}NACOS Connect{% endblock %}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

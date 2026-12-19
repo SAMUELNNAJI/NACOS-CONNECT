@@ -4,7 +4,7 @@
   bar.id = 'nav-bar';
   bar.style.cssText = [
     'position:fixed', 'z-index:9999', 'top:0', 'left:0',
-    'height:3px', 'width:0', 'background:linear-gradient(90deg,#076e22,#caff34)',
+    'height:2px', 'width:0', 'background:#1877f2',
     'transition:width .25s ease,opacity .3s ease', 'pointer-events:none'
   ].join(';');
   document.documentElement.appendChild(bar);

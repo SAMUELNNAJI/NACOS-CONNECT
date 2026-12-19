@@ -1870,13 +1870,13 @@ def get_stories(request):
                 "author_id": a.id,
                 "author_name": a.get_full_name() or a.username,
                 "author_avatar": author_profile.get_avatar_url(),
-                "latest_image": s.image.url if s.image else "",
+                "latest_image": (s.image.url if s.image else s.image_url),
                 "is_me": a == request.user,
                 "stories": [],
             }
         groups[a.id]["stories"].append({
             "id": s.id,
-            "image_url": s.image.url if s.image else "",
+            "image_url": s.image.url if s.image else s.image_url,
             "caption": s.caption,
             "created_at": _format_local_time(s.created_at, "%H:%M"),
         })
@@ -1929,13 +1929,10 @@ def comment_story(request, story_id):
 def share_post_to_story(request, post_id):
     from authentication.models import Story
     post = get_object_or_404(Post, id=post_id)
-    if not post.image and not post.image_url:
-        return JsonResponse({"error": "Only posts with an image can be shared to stories."}, status=400)
     story = Story(author=request.user, caption=(post.content or "Shared a post")[:200])
     if post.image:
         story.image.name = post.image.name
-    else:
-        # URL-only posts cannot be stored as an ImageField; use the post caption as a text story.
-        story.caption = (post.content or "Shared a post")[:200]
+    elif post.image_url:
+        story.image_url = post.image_url
     story.save()
     return JsonResponse({"ok": True, "story_id": story.id})

@@ -542,26 +542,35 @@
       const voiceBtn = e.target.closest('.js-comment-voice');
       if (voiceBtn) {
         const form = voiceBtn.closest('.feed-comment-form');
+        if (form._commentRecorder?.state === 'recording') {
+          form._commentRecorder.stop();
+          return;
+        }
         if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
           showToast('Voice comments are not supported in this browser.');
           return;
         }
         try {
           const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-          const recorder = new MediaRecorder(stream);
+          const preferredMime = ['audio/webm;codecs=opus','audio/mp4','audio/ogg;codecs=opus'].find(type => MediaRecorder.isTypeSupported?.(type));
+          const recorder = preferredMime ? new MediaRecorder(stream, { mimeType: preferredMime }) : new MediaRecorder(stream);
           const chunks = [];
           recorder.ondataavailable = ev => { if (ev.data.size) chunks.push(ev.data); };
           recorder.onstop = () => {
             stream.getTracks().forEach(track => track.stop());
             form._voiceBlob = new Blob(chunks, { type: recorder.mimeType || 'audio/webm' });
+            form._commentRecorder = null;
+            clearTimeout(form._commentTimer);
+            voiceBtn.classList.remove('recording');
             voiceBtn.style.color = '#087832';
             showToast('Voice note ready (max 2 minutes).');
           };
+          form._commentRecorder = recorder;
+          form._commentStream = stream;
           recorder.start();
           voiceBtn.classList.add('recording');
-          setTimeout(() => { if (recorder.state === 'recording') recorder.stop(); }, 120000);
-          showToast('Recording… tap again to stop.');
-          voiceBtn.onclick = () => { if (recorder.state === 'recording') recorder.stop(); };
+          form._commentTimer = setTimeout(() => { if (recorder.state === 'recording') recorder.stop(); }, 120000);
+          showToast('Recording… tap the microphone again to stop.');
         } catch (_) {
           showToast('Microphone permission is required.');
         }
@@ -762,7 +771,7 @@
       const content = (input?.value || '').trim();
       if (!postId || (!content && !form._voiceBlob)) return;
 
-      const btn = form.querySelector('button');
+      const btn = form.querySelector('button[type="submit"]');
       const parentId = form.dataset.parentId ? parseInt(form.dataset.parentId, 10) : null;
       if (btn) btn.disabled = true;
       try {
