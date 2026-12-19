@@ -491,6 +491,16 @@
           storyRow.appendChild(tile);
         });
         if(window.lucide) lucide.createIcons({attrs:{'stroke-width':2.5,width:null,height:null}});
+        const requestedStoryId = new URL(location.href).searchParams.get('story');
+        if (requestedStoryId) {
+          for (const group of (data.groups || [])) {
+            const storyIndex = (group.stories || []).findIndex(story => String(story.id) === requestedStoryId);
+            if (storyIndex >= 0) {
+              openViewer(group, storyIndex);
+              break;
+            }
+          }
+        }
       } catch(e){ console.warn('Could not load stories', e); }
     }
 

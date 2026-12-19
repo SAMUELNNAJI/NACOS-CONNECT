@@ -112,6 +112,12 @@ def _serialize_comment(comment, viewer=None):
     parent_author = ""
     if comment.parent_id and comment.parent:
         parent_author = comment.parent.author.get_full_name() or comment.parent.author.username
+    story = None
+    if m.story_id:
+        story = {
+            "id": m.story_id,
+            "url": f"{reverse('core:home')}?story={m.story_id}",
+        }
     return {
         "id": comment.id,
         "author": comment.author.get_full_name() or comment.author.username,
@@ -857,6 +863,7 @@ def _serialize_message(m, viewer):
         "voice_url": m.voice_note.url if m.voice_note else "",
         "product": _serialize_product_brief(m.product),
         "shared_post": shared_post,
+        "story": story,
         "timestamp": _format_local_time(m.timestamp, "%I:%M %p"),
         "edited": bool(m.edited_at),
         "reaction": m.reaction,
@@ -1958,6 +1965,7 @@ def comment_story(request, story_id):
             sender=request.user,
             recipient=story.author,
             content=f'Replied to your story: "{content}"',
+            story=story,
         )
         _create_notification(
             story.author,

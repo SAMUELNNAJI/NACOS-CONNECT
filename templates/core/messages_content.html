@@ -220,6 +220,7 @@
         ${sharedPostHtml}
         ${mediaHtml}
         ${voiceHtml}
+        ${m.story ? `<a class="msg-story-reply" href="${esc(m.story.url)}"><i data-lucide="circle-play"></i><span>View replied story</span></a>` : ''}
         ${textHtml}${m.edited ? ' <small>(edited)</small>' : ''}
       </div>
       ${m.reaction ? `<span class="msg-reaction-badge">${m.reaction === 'like' ? '👍' : m.reaction === 'love' ? '❤️' : m.reaction === 'haha' ? '😂' : m.reaction === 'wow' ? '😮' : m.reaction === 'sad' ? '😢' : m.reaction === 'angry' ? '😠' : esc(m.reaction)}</span>` : ''}
