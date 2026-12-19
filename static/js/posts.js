@@ -293,7 +293,7 @@
         <form class="feed-comment-form">
           ${renderAvatar(window.CURRENT_USER_AVATAR || '', window.CURRENT_USER_NAME || 'You', 'feed-comment-me')}
           <div class="feed-comment-input-wrap">
-            <input type="text" placeholder="Write a comment…" maxlength="1000" required>
+            <input type="text" placeholder="Write a comment…" maxlength="1000">
             <button type="button" class="js-comment-voice" aria-label="Record voice comment" title="Record up to 2 minutes"><i data-lucide="mic"></i></button>
             <button type="submit" aria-label="Post comment"><i data-lucide="send"></i></button>
           </div>
