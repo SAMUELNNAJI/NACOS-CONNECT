@@ -321,7 +321,47 @@
 
   function ensureShareModal() {
     let modal = document.getElementById('nacosShareModal');
-    if (modal) return modal;
+    if (modal) {
+      if (!modal.querySelector('#nacosShareStoryBtn')) {
+        const submit = modal.querySelector('#nacosShareNowBtn');
+        if (submit) {
+          let actions = submit.closest('.nacos-share-primary-actions');
+          if (!actions) {
+            actions = document.createElement('div');
+            actions.className = 'nacos-share-primary-actions';
+            submit.before(actions);
+            actions.append(submit);
+          }
+          const storyButton = document.createElement('button');
+          storyButton.type = 'button';
+          storyButton.id = 'nacosShareStoryBtn';
+          storyButton.className = 'nacos-share-story';
+          storyButton.innerHTML = '<i data-lucide="circle-play"></i> Share to Story';
+          actions.append(storyButton);
+          storyButton.addEventListener('click', async () => {
+            if (!shareCtx) return;
+            storyButton.disabled = true;
+            try {
+              const res = await apiPost(`/posts/${shareCtx.postId}/story/`);
+              if (res.ok) {
+                modal.style.display = 'none';
+                document.body.style.overflow = '';
+                shareCtx = null;
+                showToast('Shared to your story.');
+              } else {
+                showToast(res.error || 'Could not share to story.');
+              }
+            } catch (_) {
+              showToast('Network error while sharing to story.');
+            } finally {
+              storyButton.disabled = false;
+            }
+          });
+          refreshIcons();
+        }
+      }
+      return modal;
+    }
 
     modal = document.createElement('div');
     modal.id = 'nacosShareModal';

@@ -801,6 +801,7 @@ html[data-theme="dark"] .shared-post-embed {
   border-color: var(--line);
 }
 html[data-theme="dark"] .nacos-share-card{background:var(--surface);border:1px solid var(--line);color:var(--text)}
+html[data-theme="dark"] .nacos-share-backdrop{background:rgba(3,7,18,.78)}
 html[data-theme="dark"] .nacos-share-head{background:var(--surface);border-bottom-color:var(--line)}
 html[data-theme="dark"] .nacos-share-body{background:var(--surface)}
 html[data-theme="dark"] .shared-post-embed-head strong,
@@ -809,6 +810,8 @@ html[data-theme="dark"] .nacos-share-head h3,
 html[data-theme="dark"] .nacos-share-me strong,
 html[data-theme="dark"] .nacos-share-preview-meta strong,
 html[data-theme="dark"] .nacos-share-friend span,
+html[data-theme="dark"] .nacos-share-chat-head span,
+html[data-theme="dark"] .nacos-share-label,
 html[data-theme="dark"] .nacos-share-body textarea {
   color: var(--text);
 }

@@ -208,13 +208,13 @@
 
     wrap.innerHTML = `
       <div class="msg-bubble">
-        ${m.reply_preview ? `<div class="msg-reply-preview">Replying: ${esc(m.reply_preview)}</div>` : ''}
+        ${m.reply_preview ? `<div class="msg-quoted-reply"><span>Reply</span><strong>${esc(m.reply_preview)}</strong></div>` : ''}
         ${productHtml}
         ${mediaHtml}
         ${voiceHtml}
         ${textHtml}${m.edited ? ' <small>(edited)</small>' : ''}
-        ${m.reaction ? `<span class="msg-reaction">${esc(m.reaction)}</span>` : ''}
       </div>
+      ${m.reaction ? `<span class="msg-reaction-badge">${m.reaction === 'like' ? '👍' : m.reaction === 'love' ? '❤️' : m.reaction === 'haha' ? '😂' : m.reaction === 'wow' ? '😮' : m.reaction === 'sad' ? '😢' : m.reaction === 'angry' ? '😠' : esc(m.reaction)}</span>` : ''}
       <div class="msg-time">${esc(m.timestamp)}</div>`;
 
     function closeMessageMenu() {
@@ -274,9 +274,9 @@
           if (r.ok) {
             const updated = await r.json();
             m.reaction = updated.reaction;
-            wrap.querySelector('.msg-reaction')?.remove();
+            wrap.querySelector('.msg-reaction-badge')?.remove();
             const icons = {like:'👍',love:'❤️',haha:'😂',wow:'😮',sad:'😢',angry:'😠'};
-            if(updated.reaction) wrap.querySelector('.msg-bubble')?.insertAdjacentHTML('beforeend', `<span class="msg-reaction">${icons[updated.reaction] || esc(updated.reaction)}</span>`);
+            if(updated.reaction) wrap.querySelector('.msg-bubble')?.insertAdjacentHTML('afterend', `<span class="msg-reaction-badge">${icons[updated.reaction] || esc(updated.reaction)}</span>`);
           }
           closeChatModal();
         }));
