@@ -53,21 +53,78 @@ html[data-theme="dark"] .elibrary-search,html[data-theme="dark"] .elibrary-categ
 html[data-theme="dark"] .elibrary-search input,html[data-theme="dark"] .elibrary-form-grid input,html[data-theme="dark"] .elibrary-form-grid textarea,html[data-theme="dark"] .elibrary-form-grid select{background:#27312c;color:#edf7f1;border-color:rgba(183,216,195,.22)}
 html[data-theme="dark"] .elibrary-categories a{color:#afc1b5}
 html[data-theme="dark"] .elibrary-card-copy p,html[data-theme="dark"] .elibrary-card-copy small,html[data-theme="dark"] .elibrary-empty p{color:#afc1b5}
+
+/* ── Base fixes that apply at all sizes ───────────────────────── */
+.elibrary-page{box-sizing:border-box;width:100%}
+.elibrary-search{box-sizing:border-box;width:100%}
+.elibrary-card-copy h3{overflow-wrap:break-word;word-break:break-word}
+.elibrary-card-copy p{overflow-wrap:break-word}
+
+/* ── Tablet: 601px – 860px ────────────────────────────────────── */
 @media(max-width:860px){
-  html[data-theme="dark"] .elibrary-categories a{background:#27312c;border-color:rgba(183,216,195,.18);color:#afc1b5}
-  html[data-theme="dark"] .elibrary-categories a.active{background:#087832;border-color:#087832;color:#fff}
-}
-@media(max-width:860px){
-  .elibrary-layout{grid-template-columns:1fr}
-  .elibrary-categories{display:flex;flex-direction:column;gap:4px;padding:10px 12px;border-radius:14px}
-  .elibrary-categories h2{display:block;font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:.1em;color:#087832;margin:0 0 6px}
-  .elibrary-categories-scroll{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin;scrollbar-color:#c8dece transparent}
+  .elibrary-page{padding:8px 10px 60px}
+  .elibrary-hero{min-height:160px;padding:26px 28px;border-radius:20px}
+  .elibrary-hero h1{font-size:28px}
+  .elibrary-hero p{font-size:13px}
+  /* layout: stack sidebar above content */
+  .elibrary-layout{grid-template-columns:1fr;gap:14px}
+  /* categories: horizontal pill strip */
+  .elibrary-categories{padding:10px 12px;border-radius:14px}
+  .elibrary-categories h2{font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:.1em;color:#087832;margin:0 0 8px}
+  .elibrary-categories-scroll{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin;scrollbar-color:#c8dece transparent;-webkit-overflow-scrolling:touch}
   .elibrary-categories-scroll::-webkit-scrollbar{height:3px}
   .elibrary-categories-scroll::-webkit-scrollbar-thumb{background:#c8dece;border-radius:999px}
-  .elibrary-categories a{display:inline-flex;align-items:center;white-space:nowrap;padding:7px 13px;border-radius:999px;border:1.5px solid #dfe7e1;background:#f5faf6;font-size:12px;font-weight:800;color:#3a5244;text-decoration:none;flex-shrink:0}
+  .elibrary-categories a{display:inline-flex;align-items:center;white-space:nowrap;padding:8px 14px;border-radius:999px;border:1.5px solid #dfe7e1;background:#f5faf6;font-size:13px;font-weight:800;color:#3a5244;text-decoration:none;flex-shrink:0}
   .elibrary-categories a.active{background:#087832;border-color:#087832;color:#fff}
-  .elibrary-categories a:not(.active):hover{background:#eaf7ed;border-color:#a3cdb0;color:#087832}
-  .elibrary-grid{grid-template-columns:1fr}
-  .elibrary-hero h1{font-size:28px}
+  .elibrary-categories a:hover:not(.active){background:#eaf7ed;border-color:#a3cdb0;color:#087832}
+  /* 2-column card grid on tablet */
+  .elibrary-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .elibrary-list-heading{flex-wrap:wrap;gap:10px}
+  .elibrary-list-heading h2{font-size:19px}
 }
-@media(max-width:560px){.elibrary-page{padding:4px 3px 30px}.elibrary-hero{min-height:180px;padding:24px 18px;border-radius:20px}.elibrary-hero h1{font-size:25px}.elibrary-list-heading{align-items:flex-start}.elibrary-upload-trigger{font-size:12px}.elibrary-form-grid{grid-template-columns:1fr}.elibrary-full{grid-column:auto}}
+
+/* ── Mobile: up to 600px ──────────────────────────────────────── */
+@media(max-width:600px){
+  .elibrary-page{padding:6px 8px 70px}
+  .elibrary-hero{min-height:0;padding:20px 18px;border-radius:18px}
+  .elibrary-hero h1{font-size:22px;line-height:1.1;letter-spacing:-.02em}
+  .elibrary-hero h1 br{display:none}
+  .elibrary-hero p{font-size:12px;line-height:1.45}
+  /* search bar */
+  .elibrary-search{padding:6px 6px 6px 11px;border-radius:12px}
+  .elibrary-search input{font-size:13px}
+  .elibrary-search button{padding:8px 11px;font-size:12px;border-radius:9px}
+  /* categories pill strip */
+  .elibrary-categories{padding:9px 10px;border-radius:12px}
+  .elibrary-categories h2{font-size:10px;margin:0 0 7px}
+  .elibrary-categories a{padding:7px 12px;font-size:12px}
+  /* list heading: stack vertically */
+  .elibrary-list-heading{flex-direction:column;align-items:flex-start;gap:8px;margin-bottom:12px}
+  .elibrary-list-heading h2{font-size:18px}
+  .elibrary-upload-trigger{width:100%;justify-content:center;font-size:13px;padding:11px 13px}
+  /* 1-column card grid on mobile */
+  .elibrary-grid{grid-template-columns:1fr;gap:10px}
+  /* card layout */
+  .elibrary-card{padding:12px;gap:10px;border-radius:14px}
+  .elibrary-file-icon{width:40px;height:40px;border-radius:11px;flex-shrink:0}
+  .elibrary-file-icon svg{width:20px;height:20px}
+  .elibrary-card-copy h3{font-size:14px}
+  .elibrary-card-copy p{font-size:11px}
+  .elibrary-card-footer{padding-top:8px}
+  /* upload dialog */
+  .elibrary-dialog{width:calc(100vw - 16px);border-radius:16px;max-height:90dvh;overflow-y:auto}
+  .elibrary-dialog form{padding:16px}
+  .elibrary-dialog-head h2{font-size:17px}
+  .elibrary-form-grid{grid-template-columns:1fr;gap:10px}
+  .elibrary-full{grid-column:1/-1}
+  .elibrary-submit{width:100%;justify-content:center}
+  /* empty state */
+  .elibrary-empty{padding:36px 16px;border-radius:14px}
+}
+
+/* ── Dark mode overrides for mobile/tablet pill strip ─────────── */
+@media(max-width:860px){
+  html[data-theme="dark"] .elibrary-categories a{background:#27312c;border-color:rgba(183,216,195,.2);color:#afc1b5}
+  html[data-theme="dark"] .elibrary-categories a.active{background:#087832;border-color:#087832;color:#fff}
+  html[data-theme="dark"] .elibrary-categories a:hover:not(.active){background:#2f3d35;border-color:rgba(183,216,195,.3);color:#edf7f1}
+}
