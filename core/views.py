@@ -133,20 +133,34 @@ def _paginate_academic_blocks(blocks, page_count):
     if not blocks:
         return ["" for _ in range(page_count)]
 
+    # 550 words fills one A4 page at 12pt Times New Roman with standard margins.
+    # Pages must be at least 85% full before breaking, so sections don't leave
+    # a half-empty bottom on the previous page.
+    WORDS_PER_PAGE = 550
+    MIN_FILL = 0.85  # only break when current page is at least this full
+
     plain_lengths = []
     for block in blocks:
         plain = re.sub(r"<[^>]+>", " ", block)
         plain_lengths.append(len(re.findall(r"\S+", plain)))
+
     total_words = sum(plain_lengths)
-    target_words = max(1, (total_words + page_count - 1) // page_count)
+    # Recompute target based on actual word count so content spreads evenly
+    target_words = max(WORDS_PER_PAGE, (total_words + page_count - 1) // page_count)
+
     pages = []
     current = []
     current_words = 0
     for block, word_count in zip(blocks, plain_lengths):
-        if pages and len(pages) >= page_count:
+        # Once we've filled all requested pages, pile remaining content onto last page
+        if len(pages) >= page_count - 1:
             current.append(block)
+            current_words += word_count
             continue
-        if current and current_words + word_count > target_words and len(pages) < page_count - 1:
+        # Only break to a new page when the current page is sufficiently full
+        filled_enough = current_words >= target_words * MIN_FILL
+        would_overflow = current_words + word_count > target_words
+        if current and filled_enough and would_overflow:
             pages.append("".join(current))
             current = [block]
             current_words = word_count
@@ -155,8 +169,6 @@ def _paginate_academic_blocks(blocks, page_count):
             current_words += word_count
     if current:
         pages.append("".join(current))
-    if len(pages) < page_count:
-        pages.extend(["" for _ in range(page_count - len(pages))])
     return pages[:page_count]
 
 
@@ -1590,8 +1602,11 @@ def ai_project_writer(request):
                 prior_context = "\n\n".join(state.get("chunks", []))[-10000:]
                 prompt = (
                     f"Write stage {stage + 1} of {stage_count} for an academic project titled: {state['topic']}.\n"
-                    f"This stage must cover approximately {chunk_pages} pages ({chunk_pages * 400} words) "
-                    f"of a {pages}-page project. Focus: {section}.\n"
+                    f"This stage covers {section} of a {pages}-page project.\n"
+                    f"Target length: {chunk_pages} pages ({chunk_pages * 550} words minimum). "
+                    f"Each printed page holds approximately 550 words — you must write enough to fill every page completely. "
+                    f"Do not start a new subsection heading on a fresh page until the current page has at least 500 words of body text. "
+                    f"Write dense, thorough academic prose; replace short bullet summaries with full explanatory paragraphs wherever possible.\n"
                     f"Department: {state.get('department') or 'Not specified'}; "
                     f"course: {state.get('course') or 'Not specified'}.\n"
                     "Continue coherently from the prior project text. Do not repeat earlier sections. "
@@ -1609,7 +1624,7 @@ def ai_project_writer(request):
                         {"role": "user", "content": prompt},
                     ],
                     temperature=0.35,
-                    max_tokens=7000,
+                    max_tokens=8000,
                 )
                 chunk = response.choices[0].message.content or ""
                 if not chunk:
