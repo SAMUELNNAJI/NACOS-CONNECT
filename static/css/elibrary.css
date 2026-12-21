@@ -93,43 +93,52 @@ html[data-theme="dark"] .elibrary-card-copy p,html[data-theme="dark"] .elibrary-
   .elibrary-list-heading h2{font-size:19px}
 }
 
-/* ── Mobile: up to 600px ──────────────────────────────────────── */
-@media(max-width:600px){
-  .elibrary-page{padding:6px 8px 70px}
-  .elibrary-hero{min-height:0;padding:20px 18px;border-radius:18px}
-  .elibrary-hero h1{font-size:22px;line-height:1.1;letter-spacing:-.02em}
+/* ── Mobile: up to 760px (matches the app shell breakpoint) ──── */
+@media(max-width:760px){
+  .elibrary-page{padding:4px 0 70px}
+  .elibrary-hero{min-height:0;padding:18px 16px;border-radius:16px;margin-bottom:12px}
+  .elibrary-hero h1{font-size:20px;line-height:1.1;letter-spacing:-.02em}
   .elibrary-hero h1 br{display:none}
   .elibrary-hero p{font-size:12px;line-height:1.45}
+  /* toolbar */
+  .elibrary-toolbar{margin-bottom:10px}
   /* search bar */
   .elibrary-search{padding:6px 6px 6px 11px;border-radius:12px}
   .elibrary-search input{font-size:13px}
-  .elibrary-search button{padding:8px 11px;font-size:12px;border-radius:9px}
+  .elibrary-search button{padding:8px 11px;font-size:12px;border-radius:9px;white-space:nowrap;flex-shrink:0}
+  /* layout */
+  .elibrary-layout{gap:10px}
   /* categories pill strip */
   .elibrary-categories{padding:9px 10px;border-radius:12px}
   .elibrary-categories h2{font-size:10px;margin:0 0 7px}
-  .elibrary-categories a{padding:7px 12px;font-size:12px}
+  .elibrary-categories-scroll{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin;scrollbar-color:#c8dece transparent;-webkit-overflow-scrolling:touch}
+  .elibrary-categories-scroll::-webkit-scrollbar{height:3px}
+  .elibrary-categories-scroll::-webkit-scrollbar-thumb{background:#c8dece;border-radius:999px}
+  .elibrary-categories a{display:inline-flex;align-items:center;white-space:nowrap;padding:7px 12px;border-radius:999px;border:1.5px solid #dfe7e1;background:#f5faf6;font-size:12px;font-weight:800;color:#3a5244;text-decoration:none;flex-shrink:0}
+  .elibrary-categories a.active{background:#087832;border-color:#087832;color:#fff}
   /* list heading: stack vertically */
   .elibrary-list-heading{flex-direction:column;align-items:flex-start;gap:8px;margin-bottom:12px}
-  .elibrary-list-heading h2{font-size:18px}
-  .elibrary-upload-trigger{width:100%;justify-content:center;font-size:13px;padding:11px 13px}
-  /* 1-column card grid on mobile */
+  .elibrary-list-heading h2{font-size:17px}
+  .elibrary-upload-trigger{width:100%;justify-content:center;font-size:13px;padding:11px 13px;box-sizing:border-box}
+  /* 1-column card grid */
   .elibrary-grid{grid-template-columns:1fr;gap:10px}
-  /* card layout */
-  .elibrary-card{padding:12px;gap:10px;border-radius:14px}
+  /* card */
+  .elibrary-card{padding:12px;gap:9px;border-radius:14px}
   .elibrary-file-icon{width:40px;height:40px;border-radius:11px;flex-shrink:0}
   .elibrary-file-icon svg{width:20px;height:20px}
   .elibrary-card-copy h3{font-size:14px}
-  .elibrary-card-copy p{font-size:11px}
+  .elibrary-card-copy p{font-size:11px;white-space:normal}
+  .elibrary-card-copy span{white-space:nowrap}
   .elibrary-card-footer{padding-top:8px}
   /* upload dialog */
   .elibrary-dialog{width:calc(100vw - 16px);border-radius:16px;max-height:90dvh;overflow-y:auto}
-  .elibrary-dialog form{padding:16px}
-  .elibrary-dialog-head h2{font-size:17px}
+  .elibrary-dialog form{padding:14px}
+  .elibrary-dialog-head h2{font-size:16px}
   .elibrary-form-grid{grid-template-columns:1fr;gap:10px}
   .elibrary-full{grid-column:1/-1}
-  .elibrary-submit{width:100%;justify-content:center}
+  .elibrary-submit{width:100%;justify-content:center;box-sizing:border-box}
   /* empty state */
-  .elibrary-empty{padding:36px 16px;border-radius:14px}
+  .elibrary-empty{padding:32px 14px;border-radius:14px}
 }
 
 /* ── Dark mode overrides for mobile/tablet pill strip ─────────── */
