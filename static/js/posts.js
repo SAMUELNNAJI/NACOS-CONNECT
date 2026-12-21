@@ -234,8 +234,21 @@
       : '';
 
     const hasMainParagraph = Boolean(post.content || feelingHtml || eventHtml);
+    const group = post.group;
+    const groupContext = group ? `
+      <div class="feed-group-context">
+        ${group.cover_url ? `<img src="${esc(group.cover_url)}" alt="" class="feed-group-context-cover">` : '<span class="feed-group-context-icon"><i data-lucide="users"></i></span>'}
+        <div class="feed-group-context-copy">
+          <small>Posted in</small>
+          <a href="${esc(group.url)}">${esc(group.name)}</a>
+        </div>
+        ${group.is_joined
+          ? `<a class="feed-group-context-action is-joined" href="${esc(group.url)}">Joined</a>`
+          : `<button type="button" class="feed-group-context-action js-group-feed-join" data-group-id="${esc(group.id)}" data-group-url="${esc(group.join_url)}">Join group</button>`}
+      </div>` : '';
 
     article.innerHTML = `
+      ${groupContext}
       <div class="post-header">
         <a href="${esc(authorUrl)}" class="post-author-link">${renderAvatar(post.avatar_url, post.author, 'avatar')}</a>
         <div class="post-author-meta">
@@ -601,6 +614,41 @@
     container.addEventListener('click', async e => {
       const card = e.target.closest('.feed.card');
       if (!card) return;
+      const groupJoinBtn = e.target.closest('.js-group-feed-join');
+      if (groupJoinBtn) {
+        e.preventDefault();
+        groupJoinBtn.disabled = true;
+        try {
+          const res = await apiPost(groupJoinBtn.dataset.groupUrl, {});
+          if (res.ok) {
+            const joined = Boolean(res.joined);
+            card._postData.group.is_joined = joined;
+            groupJoinBtn.className = joined
+              ? 'feed-group-context-action is-joined'
+              : 'feed-group-context-action js-group-feed-join';
+            groupJoinBtn.textContent = joined ? 'Joined' : 'Join group';
+            if (joined) {
+              const url = card._postData.group.url;
+              const link = document.createElement('a');
+              link.className = 'feed-group-context-action is-joined';
+              link.href = url;
+              link.textContent = 'Joined';
+              groupJoinBtn.replaceWith(link);
+            } else {
+              groupJoinBtn.disabled = false;
+            }
+            showToast(joined ? 'Joined group.' : 'Left group.');
+            refreshIcons();
+          } else {
+            showToast(res.error || 'Could not update group membership.');
+            groupJoinBtn.disabled = false;
+          }
+        } catch (_) {
+          showToast('Network error while updating group membership.');
+          groupJoinBtn.disabled = false;
+        }
+        return;
+      }
       const voiceBtn = e.target.closest('.js-comment-voice');
       if (voiceBtn) {
         const form = voiceBtn.closest('.feed-comment-form');

@@ -65,14 +65,14 @@ def pwa_service_worker(request):
 
 
 def _visible_posts_qs(viewer):
-    """Return campus-visible posts plus the viewer's private posts."""
+    """Return campus-visible posts, public group posts, and private group posts for members."""
+    campus_posts = Q(group__isnull=True) & (Q(author=viewer) | ~Q(audience="only_me"))
+    visible_group_posts = Q(group__isnull=False) & (
+        Q(group__privacy="public") | Q(group__memberships__user=viewer)
+    )
     return (
-        Post.objects.filter(group__isnull=True)
-        .filter(
-            Q(author=viewer)
-            | ~Q(audience="only_me")
-        )
-        .select_related("author", "shared_post", "shared_post__author")
+        Post.objects.filter(campus_posts | visible_group_posts)
+        .select_related("author", "group", "shared_post", "shared_post__author")
         .prefetch_related("likes", "comments__author", "comments__parent__author", "comments__likes", "saved_by")
         .distinct()
     )
@@ -166,6 +166,18 @@ def _serialize_post(post, viewer):
         for lk in post.likes.select_related("user").all()
     ]
     viewer_reaction = next((r["reaction"] for r in reactions if r["id"] == viewer.id), "")
+    group_data = None
+    if post.group_id:
+        is_joined = GroupMembership.objects.filter(group=post.group, user=viewer).exists()
+        group_data = {
+            "id": post.group_id,
+            "name": post.group.name,
+            "privacy": post.group.privacy,
+            "cover_url": post.group.get_cover_url(),
+            "url": reverse("core:group_detail", args=[post.group_id]),
+            "join_url": reverse("core:toggle_group_join", args=[post.group_id]),
+            "is_joined": is_joined,
+        }
     return {
         "id": post.id,
         "author": post.author.get_full_name() or post.author.username,
@@ -191,6 +203,7 @@ def _serialize_post(post, viewer):
         "is_saved": any(sv.user_id == viewer.id for sv in post.saved_by.all()),
         "can_edit": post.author_id == viewer.id,
         "shared_post": _serialize_shared_post(post.shared_post),
+        "group": group_data,
     }
 
 
