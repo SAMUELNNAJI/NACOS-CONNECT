@@ -75,6 +75,8 @@
 .ai-writer-chat-form textarea{box-sizing:border-box;width:100%;border:1px solid #d8e3dc;border-radius:12px;padding:11px;background:#f8fbf9;color:#17201a;font:700 13px 'Nunito Sans',Arial,sans-serif;resize:vertical}
 .ai-writer-document h1,.ai-writer-document h2,.ai-writer-document h3,.ai-writer-print-content h1,.ai-writer-print-content h2,.ai-writer-print-content h3{color:inherit;text-align:left}
 .ai-standard-title-page h1{text-align:center!important}
+.ai-output-diagram{margin:12px 0;padding:10px 12px;background:#f4f7f5;border:1px solid #c8d8cc;border-radius:8px;font-family:'Courier New',Courier,monospace;font-size:9.5pt;line-height:1.45;white-space:pre;overflow-x:auto;color:#1a2e20}
+.ai-output-diagram code{font-family:inherit;font-size:inherit;background:none;padding:0}
 .ai-writer-document p,.ai-writer-print-content p{text-align:justify}
 .ai-writer-document ul,.ai-writer-print-content ul{padding-left:22px}
 .ai-academic-table{width:100%;margin:16px 0;border-collapse:collapse;font-family:'Times New Roman',serif;font-size:10pt;background:#fff;color:#17201a}
@@ -166,4 +168,5 @@ html[data-theme="dark"] .ai-writer-aside-tip{background:rgba(223,174,41,.14);col
   .ai-writer-print-content h1,.ai-writer-print-content h2,.ai-writer-print-content h3{break-after:avoid;page-break-after:avoid}
   .ai-writer-print-content .ai-standard-title-page h1,.ai-writer-print-content .ai-standard-toc h1,.ai-writer-print-content .ai-toc-continued{text-align:center!important}
   .ai-writer-print-content table{break-inside:avoid;page-break-inside:avoid}
+  .ai-output-diagram{margin:8pt 0;padding:7pt 9pt;background:#f4f7f5!important;border:1pt solid #aaa;font-family:'Courier New',Courier,monospace;font-size:8pt;line-height:1.4;white-space:pre;break-inside:avoid;page-break-inside:avoid;color:#111}
 }

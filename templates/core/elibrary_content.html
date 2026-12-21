@@ -22,10 +22,12 @@
   <div class="elibrary-layout">
     <aside class="elibrary-categories">
       <h2>Categories</h2>
-      <a href="{% url 'core:elibrary' %}" class="{% if not request.GET.category %}active{% endif %}">All resources</a>
-      {% for category in library_categories %}
-        <a href="?category={{ category|urlencode }}" class="{% if request.GET.category == category %}active{% endif %}">{{ category }}</a>
-      {% endfor %}
+      <div class="elibrary-categories-scroll">
+        <a href="{% url 'core:elibrary' %}" class="{% if not request.GET.category %}active{% endif %}">All resources</a>
+        {% for category in library_categories %}
+          <a href="?category={{ category|urlencode }}" class="{% if request.GET.category == category %}active{% endif %}">{{ category }}</a>
+        {% endfor %}
+      </div>
     </aside>
 
     <main class="elibrary-content">

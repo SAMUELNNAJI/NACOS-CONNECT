@@ -86,6 +86,19 @@ def _academic_document_blocks(text):
         if not line:
             i += 1
             continue
+        # Fenced code blocks (```...```) → rendered as a screen/output diagram box
+        if line.startswith("```"):
+            i += 1
+            code_lines = []
+            while i < len(lines):
+                if lines[i].strip().startswith("```"):
+                    i += 1
+                    break
+                code_lines.append(lines[i])
+                i += 1
+            code_content = html.escape("\n".join(code_lines))
+            blocks.append(f'<pre class="ai-output-diagram"><code>{code_content}</code></pre>')
+            continue
         if "|" in line and re.search(r"\|", line):
             table_lines = []
             while i < len(lines) and "|" in lines[i]:
@@ -120,7 +133,7 @@ def _academic_document_blocks(text):
         i += 1
         while i < len(lines):
             nxt = lines[i].strip()
-            if not nxt or "|" in nxt or re.match(r"^#{1,6}\s+", nxt) or re.match(r"^[-*•]\s+", nxt):
+            if not nxt or "|" in nxt or re.match(r"^#{1,6}\s+", nxt) or re.match(r"^[-*•]\s+", nxt) or nxt.startswith("```"):
                 break
             paragraph.append(nxt)
             i += 1
@@ -1619,7 +1632,13 @@ def ai_project_writer(request):
                 remaining = pages - sum(state.get("chunk_pages", []))
                 chunk_pages = min(5, remaining)  # 5 pages × 550 words = 2750 words, comfortably within token limit
                 if stage_count <= 5:
-                    section_map = ["Title pages, Abstract and Chapter One", "Chapter Two", "Chapter Three", "Chapter Four", "Chapter Five, References and Appendices"]
+                    section_map = [
+                        "Title pages, Abstract and Chapter One: Introduction",
+                        "Chapter Two: Literature Review",
+                        "Chapter Three: Methodology",
+                        "Chapter Four: Results and Discussion",
+                        "Chapter Five: Conclusion, References, Appendix A (Source Code Summary) and Appendix B (System Output Screens)",
+                    ]
                 else:
                     section_map = [
                         "Title pages and Abstract",
@@ -1631,7 +1650,7 @@ def ai_project_writer(request):
                         "Chapter Four: Results and Discussion",
                         "Chapter Four: Results and Discussion (continued)",
                         "Chapter Five: Conclusion and Recommendations",
-                        "References and Appendices",
+                        "References, Appendix A (Source Code Summary) and Appendix B (System Output Screens)",
                     ]
                 section = section_map[min(stage, len(section_map) - 1)]
                 prior_context = "\n\n".join(state.get("chunks", []))[-10000:]
@@ -1650,10 +1669,21 @@ def ai_project_writer(request):
                     "- Chapter headings must use format: ## CHAPTER ONE: INTRODUCTION (all caps, numbered).\n"
                     "- Subsection headings must use format: ### 1.1 Title of Subsection\n"
                     "- Never omit a heading. Never start writing body text without its section heading above it.\n"
+                    "TABLE RULES — mandatory:\n"
+                    "- Include at least one pipe-separated Markdown table per chapter wherever data, comparisons, features, specifications, or results appear.\n"
+                    "- Typical tables: comparison of existing systems (Chapter Two), system requirements table (Chapter Three), "
+                    "test cases and results table (Chapter Four), tools and technologies used.\n"
+                    "- Tables must have a header row, a separator row (---|---|---), and at least three data rows.\n"
+                    "APPENDIX B RULES (apply only when writing the Appendix section):\n"
+                    "- Appendix B must be titled: ### APPENDIX B: SYSTEM OUTPUT SCREENS\n"
+                    "- For each major screen of the system (e.g. Login Page, Dashboard, Registration Form, Main Interface, Report Screen), "
+                    "provide: (1) a one-paragraph description of what the screen does and what the user sees, "
+                    "and (2) an ASCII wireframe diagram of the screen layout inside a fenced code block (``` ... ```).\n"
+                    "- ASCII diagrams must use box-drawing characters (+, -, |) to show the page layout, navigation bar, form fields, buttons, and data areas.\n"
+                    "- Include at least 5 different screens in Appendix B.\n"
                     "Continue coherently from the prior project text. Do not repeat earlier sections. "
                     "Use formal academic language. "
                     "Do not invent authors, publications, statistics or findings. "
-                    "For tables, use pipe-separated Markdown tables only. "
                     "Do not use asterisks for headings or emphasis.\n\n"
                     f"Prior text (for continuity):\n{prior_context}"
                 )
@@ -1661,7 +1691,16 @@ def ai_project_writer(request):
                 response = client.chat.completions.create(
                     model=settings.GROQ_MODEL,
                     messages=[
-                        {"role": "system", "content": "You are an academic project writing assistant. Produce the assigned section only, with deep academic coverage. Every section and subsection must begin with its own Markdown heading (##  or ###). The Abstract must be headed ## ABSTRACT. Chapter headings must follow the format ## CHAPTER ONE: INTRODUCTION. Never write body text without its heading. Never fabricate sources or findings."},
+                        {"role": "system", "content": (
+                            "You are an academic project writing assistant. Produce the assigned section only, with deep academic coverage. "
+                            "Every section and subsection must begin with its own Markdown heading (## or ###). "
+                            "The Abstract must be headed ## ABSTRACT. Chapter headings must follow the format ## CHAPTER ONE: INTRODUCTION. "
+                            "Never write body text without its heading. "
+                            "TABLES: include at least one pipe-separated Markdown table per chapter wherever comparisons, data, features, specifications, or results appear. "
+                            "APPENDIX B: when writing appendices, Appendix B must be titled ### APPENDIX B: SYSTEM OUTPUT SCREENS and must contain "
+                            "at least 5 major system screens, each with a descriptive paragraph and an ASCII wireframe diagram in a fenced code block. "
+                            "Never fabricate sources or findings."
+                        )},
                         {"role": "user", "content": prompt},
                     ],
                     temperature=0.35,
