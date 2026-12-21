@@ -33,12 +33,13 @@
   /* ── Mobile brand (logo + text) ── */
   .mobile-brand {
     display:grid;
-    grid-template-columns:40px 1fr;
-    grid-template-rows:36px 14px;
+    grid-template-columns:42px minmax(0,1fr);
+    grid-template-rows:34px 16px;
     align-items:center;
-    flex:1 1 132px;
+    column-gap:3px;
+    flex:1 1 150px;
     min-width:0;
-    max-width:190px;
+    max-width:205px;
     overflow:visible;
     text-decoration:none;
     color:inherit;
@@ -52,8 +53,8 @@
     font-size:21px;
     border-width:3px;
   }
-  .mobile-brand b { color:#073d20; font-size:18px; line-height:17px; letter-spacing:-.4px; }
-  .mobile-brand small { color:#182018; font-size:9px; font-weight:900; white-space:nowrap; }
+  .mobile-brand b { min-width:0; color:#073d20; font-size:17px; line-height:16px; letter-spacing:-.4px; white-space:nowrap; }
+  .mobile-brand small { min-width:0; color:#182018; font-size:8.5px; line-height:10px; font-weight:900; white-space:nowrap; overflow:visible; }
 
   /* ── Search (icon-only on mobile) ── */
   .search { display:grid !important; flex:0 0 42px!important; width:42px!important; height:42px!important; max-width:none; padding:0!important; place-items:center; background:linear-gradient(145deg,rgba(255,255,255,.78),rgba(235,248,239,.58))!important; border:1px solid rgba(255,255,255,.88)!important; border-radius:14px!important; box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(8,120,50,.06),0 10px 26px rgba(31,71,49,.16); backdrop-filter:blur(18px) saturate(165%); -webkit-backdrop-filter:blur(18px) saturate(165%); }
@@ -213,9 +214,10 @@
 
 /* ── Very small phones ── */
 @media (max-width:380px) {
-  .mobile-brand b { font-size:16px; }
-  .mobile-brand { grid-template-columns:36px 1fr; }
-  .mobile-brand .crest { width:34px; height:44px; }
+  .mobile-brand b { font-size:15px; line-height:15px; }
+  .mobile-brand small { font-size:8px; }
+  .mobile-brand { grid-template-columns:38px minmax(0,1fr); column-gap:2px; max-width:185px; }
+  .mobile-brand .crest { width:36px; height:46px; }
   .header-icons { gap:6px; }
   .hero h1 { font-size:17px; line-height:19px; max-width:60%; }
   .hero-slogan { display:block; right:8px; bottom:18px; max-width:40%; font-size:12px; line-height:13px; }
