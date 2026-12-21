@@ -200,7 +200,7 @@
   /* ── Misc ── */
   .fab { display:none !important; }
   body:has(.more-menu.open){overflow:hidden}
-  .more-menu { display:none; position:fixed!important; z-index:2147483647!important; isolation:isolate!important; right:10px; bottom:calc(88px + env(safe-area-inset-bottom)); width:min(240px,calc(100vw - 20px)); max-height:calc(100dvh - 110px); overflow-y:auto; overscroll-behavior:contain; padding:8px; border:1px solid #e6ece8; border-radius:16px; background:#fff; box-shadow:0 12px 32px rgba(14,31,47,.22); transform:translateZ(2147483647px); }
+  .more-menu { display:none; position:fixed!important; z-index:2147483647!important; isolation:isolate!important; right:10px; bottom:calc(88px + env(safe-area-inset-bottom)); width:min(240px,calc(100vw - 20px)); max-height:calc(100dvh - 110px); overflow-y:auto; overscroll-behavior:contain; padding:8px; border:1px solid #e6ece8; border-radius:16px; background:#fff; box-shadow:0 12px 32px rgba(14,31,47,.22); }
   .more-menu.open { display:grid; gap:3px; }
   .more-menu button,.more-menu a { display:flex; width:100%; min-height:40px; align-items:center; gap:10px; padding:9px 10px; border:0; background:transparent; border-radius:10px; color:#121a2d; font:800 14px 'Nunito Sans',sans-serif; text-align:left; cursor:pointer; text-decoration:none; }
   .more-menu button:hover,.more-menu a:hover,.more-menu button:focus-visible,.more-menu a:focus-visible { background:#eef8f0; }

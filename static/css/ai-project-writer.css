@@ -156,10 +156,10 @@ html[data-theme="dark"] .ai-writer-aside-tip{background:rgba(223,174,41,.14);col
   .ai-writer-page>*{display:none!important}
   .ai-writer-page>.ai-writer-print-document{display:block!important}
   .ai-writer-print-document{display:block!important;background:#fff}
-  .ai-writer-print-page{display:block!important;width:210mm;height:297mm;box-sizing:border-box;margin:0;padding:22mm 18mm 18mm;background:#fff;color:#111;font-family:'Times New Roman',serif;font-size:12pt;line-height:1.5;overflow:hidden;break-after:page;page-break-after:always}
+  .ai-writer-print-page{display:flex!important;flex-direction:column;width:210mm;min-height:297mm;height:297mm;box-sizing:border-box;margin:0;padding:22mm 18mm 18mm;background:#fff;color:#111;font-family:'Times New Roman',serif;font-size:12pt;line-height:1.5;overflow:hidden;break-after:page;page-break-after:always}
   .ai-writer-print-page:last-child{break-after:auto;page-break-after:auto}
-  .ai-writer-print-content{height:257mm;overflow:hidden}
-  .ai-writer-print-content>.ai-standard-title-page,.ai-writer-print-content>.ai-standard-toc{height:257mm}
+  .ai-writer-print-content{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:flex-start;overflow:hidden}
+  .ai-writer-print-content>.ai-standard-title-page,.ai-writer-print-content>.ai-standard-toc{flex:1;min-height:0}
   .ai-writer-print-content p{margin:0 0 8pt;orphans:3;widows:3}
   .ai-writer-print-content h1,.ai-writer-print-content h2,.ai-writer-print-content h3{break-after:avoid;page-break-after:avoid}
   .ai-writer-print-content table{break-inside:avoid;page-break-inside:avoid}

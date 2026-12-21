@@ -1634,8 +1634,9 @@ def ai_project_writer(request):
     content_page_count = max(1, requested_print_pages - len(print_pages))
     content_pages = _paginate_academic_blocks(blocks, content_page_count)
     print_pages.extend(content_pages)
-    if len(print_pages) < requested_print_pages:
-        print_pages.extend(["" for _ in range(requested_print_pages - len(print_pages))])
+    # Drop trailing blank pages — empty pages add no value and look wrong when printed
+    while print_pages and not print_pages[-1].strip():
+        print_pages.pop()
     print_pages = print_pages[:requested_print_pages]
     generated_project_html = "".join(blocks)
     return render(
