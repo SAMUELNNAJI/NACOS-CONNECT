@@ -1366,73 +1366,132 @@ def events(request):
 @login_required
 @require_http_methods(["GET", "POST"])
 def ai_project_writer(request):
-    generated_project = ""
+    session_key = "ai_project_writer_state"
+    state = request.session.get(session_key) or {}
     error = ""
-    topic = ""
-    department = ""
-    course = ""
-    pages = 20
+    action = request.POST.get("action", "start") if request.method == "POST" else "view"
 
-    if request.method == "POST":
-        topic = (request.POST.get("topic") or "").strip()
-        department = (request.POST.get("department") or "").strip()
-        course = (request.POST.get("course") or "").strip()
-        try:
-            pages = int(request.POST.get("pages", 20))
-        except (TypeError, ValueError):
-            pages = 20
-        pages = max(5, min(pages, 100))
-
-        if not topic:
-            error = "Enter a project topic."
+    if action == "chat":
+        message = (request.POST.get("message") or "").strip()
+        if not message:
+            error = "Enter a question or correction request."
+        elif not state:
+            error = "Generate a project before using the AI assistant."
         elif not settings.GROQ_API_KEY:
-            error = "AI Project Writer is unavailable because GROQ_API_KEY has not been configured."
+            error = "GROQ_API_KEY has not been configured."
         else:
             try:
                 from groq import Groq
-            except ImportError:
-                error = "The Groq SDK is not installed."
-            else:
-                prompt = (
-                    "Write an academic project draft for the following request.\n"
-                    f"Topic: {topic}\n"
-                    f"Department: {department or 'Not specified'}\n"
-                    f"Course of study: {course or 'Not specified'}\n"
-                    f"Requested document length: exactly {pages} pages. Produce approximately "
-                    f"{pages * 250} words (about 250 words per page), and do not stop before completing "
-                    f"the full {pages}-page draft.\n\n"
-                    "Use formal academic language and a standard structure with title, abstract, "
-                    "table of contents, chapter 1 to 5, references, and appendices where appropriate. "
-                    "Adapt the methodology to the discipline. Do not invent authors, publications, "
-                    "statistics, or field findings. Clearly mark details that require actual student "
-                    "field research or institution data. Do not use Markdown asterisks for emphasis or "
-                    "lists. Do not show Markdown heading hashes, pipe characters, or separator rows "
-                    "such as |---|. Use numbered headings and plain hyphen bullets. When a table is "
-                    "useful, format it as a pipe-separated Markdown table without explaining the syntax."
+                client = Groq(api_key=settings.GROQ_API_KEY)
+                project_excerpt = "\n\n".join(state.get("chunks", []))[-14000:]
+                response = client.chat.completions.create(
+                    model=settings.GROQ_MODEL,
+                    messages=[
+                        {"role": "system", "content": "You are an academic project editor. Give specific, usable corrections and revised wording. Do not invent sources or findings. Do not use Markdown asterisks or markdown separator symbols."},
+                        {"role": "user", "content": f"Project topic: {state.get('topic', '')}\n\nCurrent project excerpt:\n{project_excerpt}\n\nRequest: {message}"},
+                    ],
+                    temperature=0.3,
+                    max_tokens=3500,
                 )
-                try:
-                    client = Groq(api_key=settings.GROQ_API_KEY)
-                    response = client.chat.completions.create(
-                        model=settings.GROQ_MODEL,
-                        messages=[
-                            {
-                                "role": "system",
-                                "content": "You are an academic project writing assistant. Produce original, "
-                                "well-structured drafts and never fabricate sources or research findings.",
-                            },
-                            {"role": "user", "content": prompt},
-                        ],
-                        temperature=0.4,
-                        max_tokens=min(32768, max(8000, pages * 350)),
-                    )
-                    generated_project = response.choices[0].message.content or ""
-                    if not generated_project:
-                        error = "The AI returned an empty response. Please try again."
-                except Exception as exc:
-                    error = f"Project generation failed: {exc}"
+                reply = response.choices[0].message.content or ""
+                chat = state.setdefault("chat", [])
+                chat.append({"role": "user", "content": message})
+                chat.append({"role": "assistant", "content": reply})
+                state["chat"] = chat[-20:]
+                request.session[session_key] = state
+                if not reply:
+                    error = "The AI returned an empty response."
+            except Exception as exc:
+                error = f"AI assistant request failed: {exc}"
 
+    if action in {"start", "next"}:
+        if action == "start":
+            topic = (request.POST.get("topic") or "").strip()
+            department = (request.POST.get("department") or "").strip()
+            course = (request.POST.get("course") or "").strip()
+            try:
+                pages = int(request.POST.get("pages", 20))
+            except (TypeError, ValueError):
+                pages = 20
+            pages = max(5, min(pages, 100))
+            stage_count = max(1, (pages + 9) // 10)
+            state = {
+                "topic": topic,
+                "department": department,
+                "course": course,
+                "pages": pages,
+                "stage_count": stage_count,
+                "stage": 0,
+                "chunks": [],
+                "chat": [],
+            }
+        else:
+            topic = state.get("topic", "")
+            department = state.get("department", "")
+            course = state.get("course", "")
+            pages = state.get("pages", 20)
+
+        if not state.get("topic"):
+            error = "Enter a project topic."
+        elif not settings.GROQ_API_KEY:
+            error = "AI Project Writer is unavailable because GROQ_API_KEY has not been configured."
+        elif state.get("stage", 0) >= state.get("stage_count", 1):
+            error = "This project has already been generated."
+        else:
+            try:
+                from groq import Groq
+                stage = state["stage"]
+                stage_count = state["stage_count"]
+                remaining = pages - sum(state.get("chunk_pages", []))
+                chunk_pages = min(10, remaining)
+                if stage_count <= 5:
+                    section_map = ["Title pages, Abstract and Chapter One", "Chapter Two", "Chapter Three", "Chapter Four", "Chapter Five, References and Appendices"]
+                else:
+                    section_map = ["Title pages and Abstract", "Chapter One", "Chapter Two", "Chapter Two (continued)", "Chapter Three", "Chapter Three (continued)", "Chapter Four", "Chapter Four (continued)", "Chapter Five", "References and Appendices"]
+                section = section_map[min(stage, len(section_map) - 1)]
+                prior_context = "\n\n".join(state.get("chunks", []))[-10000:]
+                prompt = (
+                    f"Write stage {stage + 1} of {stage_count} for an academic project titled: {state['topic']}.\n"
+                    f"This stage must cover approximately {chunk_pages} pages ({chunk_pages * 250} words) "
+                    f"of a {pages}-page project. Focus: {section}.\n"
+                    f"Department: {state.get('department') or 'Not specified'}; "
+                    f"course: {state.get('course') or 'Not specified'}.\n"
+                    "Continue coherently from the prior project text. Do not repeat earlier sections. "
+                    "Use formal academic language, numbered headings, and plain hyphen bullets. "
+                    "Do not invent authors, publications, statistics or findings. "
+                    "For tables, use pipe-separated Markdown tables only. "
+                    "Do not use asterisks for headings or emphasis.\n\n"
+                    f"Prior text (for continuity):\n{prior_context}"
+                )
+                client = Groq(api_key=settings.GROQ_API_KEY)
+                response = client.chat.completions.create(
+                    model=settings.GROQ_MODEL,
+                    messages=[
+                        {"role": "system", "content": "You are an academic project writing assistant. Produce the assigned section only, with deep but concise academic coverage. Never fabricate sources or findings."},
+                        {"role": "user", "content": prompt},
+                    ],
+                    temperature=0.35,
+                    max_tokens=7000,
+                )
+                chunk = response.choices[0].message.content or ""
+                if not chunk:
+                    error = "The AI returned an empty stage."
+                else:
+                    state.setdefault("chunks", []).append(chunk)
+                    state.setdefault("chunk_pages", []).append(chunk_pages)
+                    state["stage"] = stage + 1
+                    request.session[session_key] = state
+            except Exception as exc:
+                error = f"Project generation failed: {exc}"
+
+    topic = state.get("topic", "")
+    department = state.get("department", "")
+    course = state.get("course", "")
+    pages = state.get("pages", 20)
+    generated_project = "\n\n".join(state.get("chunks", []))
+    generated_pages = sum(state.get("chunk_pages", []))
     blocks = _academic_document_blocks(generated_project)
-    print_pages = _paginate_academic_blocks(blocks, pages)
+    print_pages = _paginate_academic_blocks(blocks, max(generated_pages, 1))
     generated_project_html = "".join(blocks)
     return render(
         request,
@@ -1445,6 +1504,10 @@ def ai_project_writer(request):
             "generated_project_html": generated_project_html,
             "ai_print_pages": print_pages,
             "ai_requested_pages": pages,
+            "ai_generated_pages": generated_pages,
+            "ai_current_stage": state.get("stage", 0),
+            "ai_stage_count": state.get("stage_count", 0),
+            "ai_chat": state.get("chat", []),
             "ai_writer_error": error,
             "ai_writer_topic": topic,
             "ai_writer_department": department,

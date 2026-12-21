@@ -21,6 +21,7 @@
       </div>
       <form class="ai-writer-config" method="post" action="{% url 'core:ai_project_writer' %}">
         {% csrf_token %}
+        <input type="hidden" name="action" value="start">
         <label class="ai-writer-field ai-writer-topic">
           <span>Project topic</span>
           <textarea name="topic" rows="5" maxlength="1000" required placeholder="e.g. Design and Implementation of an Online Student Attendance Management System">{{ ai_writer_topic }}</textarea>
@@ -75,16 +76,50 @@
   {% endif %}
 
   {% if generated_project %}
+    <div class="ai-writer-progress">
+      <div><strong>{{ ai_generated_pages }} of {{ ai_requested_pages }} pages generated</strong><span>Stage {{ ai_current_stage }} of {{ ai_stage_count }}</span></div>
+      <div class="ai-writer-progress-track"><i style="width:{% widthratio ai_generated_pages ai_requested_pages 100 %}%"></i></div>
+    </div>
+    {% if ai_current_stage < ai_stage_count %}
+      <form class="ai-writer-next" method="post" action="{% url 'core:ai_project_writer' %}">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="next">
+        <button class="ai-writer-submit" type="submit"><i data-lucide="layers-3"></i> Generate next stage</button>
+        <span>Continues the project from the previous stage.</span>
+      </form>
+    {% else %}
+      <div class="ai-writer-complete"><i data-lucide="circle-check"></i> All requested stages have been generated.</div>
+    {% endif %}
     <article class="ai-writer-output">
       <div class="ai-writer-output-head">
         <div>
           <span>Generated draft</span>
           <h2>{{ ai_writer_topic }}</h2>
         </div>
-        <button type="button" onclick="window.print()"><i data-lucide="printer"></i> Print {{ ai_requested_pages }} pages</button>
+        <button type="button" onclick="window.print()"><i data-lucide="printer"></i> Print {{ ai_generated_pages }} generated pages</button>
       </div>
       <div class="ai-writer-document">{{ generated_project_html|safe }}</div>
     </article>
+
+    <section class="ai-writer-chat">
+      <div class="ai-writer-chat-head">
+        <div class="ai-writer-panel-icon"><i data-lucide="message-square-text"></i></div>
+        <div><span>Project assistant</span><strong>Ask for corrections or revisions</strong></div>
+      </div>
+      <div class="ai-writer-chat-log">
+        {% for message in ai_chat %}
+          <div class="ai-writer-chat-message {{ message.role }}"><strong>{{ message.role|title }}</strong><p>{{ message.content|linebreaksbr }}</p></div>
+        {% empty %}
+          <p class="ai-writer-chat-empty">Ask to improve a chapter, correct grammar, rewrite a paragraph, or explain a section.</p>
+        {% endfor %}
+      </div>
+      <form class="ai-writer-chat-form" method="post" action="{% url 'core:ai_project_writer' %}">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="chat">
+        <textarea name="message" rows="3" required placeholder="Example: Rewrite Chapter One with clearer academic language and fewer repetitions."></textarea>
+        <button class="ai-writer-submit" type="submit"><i data-lucide="send"></i> Ask assistant</button>
+      </form>
+    </section>
   {% endif %}
   {% if generated_project and ai_print_pages %}
   <div class="ai-writer-print-document" aria-hidden="true">
