@@ -55,10 +55,20 @@ html[data-theme="dark"] .elibrary-categories a{color:#afc1b5}
 html[data-theme="dark"] .elibrary-card-copy p,html[data-theme="dark"] .elibrary-card-copy small,html[data-theme="dark"] .elibrary-empty p{color:#afc1b5}
 
 /* ── Base fixes that apply at all sizes ───────────────────────── */
-.elibrary-page{box-sizing:border-box;width:100%}
-.elibrary-search{box-sizing:border-box;width:100%}
-.elibrary-card-copy h3{overflow-wrap:break-word;word-break:break-word}
-.elibrary-card-copy p{overflow-wrap:break-word}
+.elibrary-page{box-sizing:border-box;width:100%;min-width:0;overflow-x:hidden}
+.elibrary-hero{box-sizing:border-box;width:100%;min-width:0}
+.elibrary-toolbar{box-sizing:border-box;width:100%;min-width:0}
+.elibrary-search{box-sizing:border-box;width:100%;min-width:0}
+.elibrary-layout{min-width:0}
+.elibrary-categories{min-width:0;box-sizing:border-box}
+.elibrary-categories-scroll{min-width:0}
+.elibrary-content{min-width:0;width:100%}
+.elibrary-grid{min-width:0}
+.elibrary-card{min-width:0;box-sizing:border-box}
+.elibrary-card-copy{min-width:0;overflow:hidden}
+.elibrary-card-copy h3{overflow-wrap:break-word;word-break:break-word;min-width:0}
+.elibrary-card-copy p{overflow-wrap:break-word;min-width:0}
+.elibrary-card-copy span,.elibrary-card-copy small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 
 /* ── Tablet: 601px – 860px ────────────────────────────────────── */
 @media(max-width:860px){
