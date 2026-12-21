@@ -141,4 +141,4 @@ LOGOUT_REDIRECT_URL = "core:home"
 EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 
 GROQ_API_KEY = os.environ.get("GROQ_API_KEY", "")
-GROQ_MODEL = os.environ.get("GROQ_MODEL", "llama-3.3-70b-versatile")
+GROQ_MODEL = os.environ.get("GROQ_MODEL", "openai/gpt-oss-20b")
