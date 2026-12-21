@@ -119,6 +119,32 @@ html[data-theme="dark"] .ai-writer-chat-form textarea{background:#27312c;border-
 html[data-theme="dark"] .ai-writer-aside-tip{background:rgba(223,174,41,.14);color:#eccb70}
 @media(max-width:860px){.ai-writer-hero{padding:28px 24px}.ai-writer-heading h1{font-size:32px}.ai-writer-badge{display:none}.ai-writer-workspace{grid-template-columns:1fr}.ai-writer-aside{grid-template-columns:1fr 1fr}.ai-writer-aside-tip{grid-column:1/-1}.ai-writer-fields{grid-template-columns:1fr 1fr}.ai-writer-pages-field{grid-column:1/-1}.ai-writer-document{padding:24px 20px}}
 @media(max-width:560px){.ai-writer-page{padding:4px 3px 30px}.ai-writer-hero{min-height:190px;border-radius:21px;padding:24px 18px}.ai-writer-heading h1{font-size:28px}.ai-writer-heading p{font-size:13px}.ai-writer-config-wrap{padding:15px;border-radius:20px}.ai-writer-fields,.ai-writer-aside{grid-template-columns:1fr}.ai-writer-pages-field,.ai-writer-aside-tip{grid-column:auto}.ai-writer-submit{width:100%;justify-content:center}.ai-writer-output-head{align-items:flex-start}.ai-writer-output-head h2{font-size:15px}}
+@media(max-width:760px){
+  .ai-writer-page{width:100%;max-width:100%;box-sizing:border-box;padding:6px 10px 100px}
+  .ai-writer-hero{min-height:0;padding:22px 18px;border-radius:20px}
+  .ai-writer-heading h1{font-size:27px;line-height:1.05}
+  .ai-writer-heading h1 br{display:none}
+  .ai-writer-heading p{font-size:13px;line-height:1.45}
+  .ai-writer-workspace{grid-template-columns:minmax(0,1fr);gap:12px}
+  .ai-writer-config-wrap{width:100%;box-sizing:border-box;border-radius:18px;padding:14px}
+  .ai-writer-fields{grid-template-columns:minmax(0,1fr)!important}
+  .ai-writer-field,.ai-writer-field input,.ai-writer-field textarea,.ai-writer-field select{min-width:0}
+  .ai-writer-field textarea{min-height:105px}
+  .ai-writer-pages-field{grid-column:auto!important}
+  .ai-writer-submit{width:100%;box-sizing:border-box;justify-content:center}
+  .ai-writer-aside{grid-template-columns:1fr}
+  .ai-writer-next{display:grid;grid-template-columns:1fr;align-items:stretch}
+  .ai-writer-next span{line-height:1.35}
+  .ai-writer-progress>div:first-child{align-items:flex-start;flex-direction:column}
+  .ai-writer-output{border-radius:18px}
+  .ai-writer-output-head{align-items:flex-start;flex-direction:column;padding:14px}
+  .ai-writer-output-head button{width:100%;justify-content:center}
+  .ai-writer-document{padding:20px 16px;font-size:11pt;overflow-wrap:anywhere}
+  .ai-writer-chat{padding:14px;border-radius:18px}
+  .ai-writer-chat-form{grid-template-columns:minmax(0,1fr)}
+  .ai-writer-chat-form textarea{min-width:0}
+  .ai-academic-table{display:block;max-width:100%;overflow-x:auto;white-space:nowrap}
+}
 @media print{
   @page{size:A4 portrait;margin:0}
   html,body{width:210mm!important;height:auto!important;margin:0!important;background:#fff!important}
