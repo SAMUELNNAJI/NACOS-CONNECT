@@ -81,9 +81,16 @@
           <span>Generated draft</span>
           <h2>{{ ai_writer_topic }}</h2>
         </div>
-        <button type="button" onclick="window.print()"><i data-lucide="printer"></i> Print</button>
+        <button type="button" onclick="window.print()"><i data-lucide="printer"></i> Print {{ ai_requested_pages }} pages</button>
       </div>
-      <div class="ai-writer-document">{{ generated_project|linebreaksbr }}</div>
+      <div class="ai-writer-document">{{ generated_project_html|safe }}</div>
     </article>
+  {% endif %}
+  {% if generated_project and ai_print_pages %}
+  <div class="ai-writer-print-document" aria-hidden="true">
+    {% for page_html in ai_print_pages %}
+      <section class="ai-writer-print-page"><div class="ai-writer-print-content">{{ page_html|safe }}</div></section>
+    {% endfor %}
+  </div>
   {% endif %}
 </section>

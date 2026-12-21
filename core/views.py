@@ -1,5 +1,7 @@
 import json
 import datetime
+import html
+import re
 from pathlib import Path
 
 from django.conf import settings
@@ -32,6 +34,108 @@ from .models import (
     Product,
     SavedPost,
 )
+
+
+def _academic_inline_html(text):
+    text = html.escape(text or "")
+    text = re.sub(r"^#{1,6}\s*", "", text)
+    text = re.sub(r"^[\-*•]+\s*", "", text)
+    text = text.replace("|", " ")
+    text = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", text)
+    text = text.replace("*", "")
+    text = re.sub(r"`(.+?)`", r"<code>\1</code>", text)
+    return text
+
+
+def _markdown_table_html(lines):
+    rows = [line.strip().strip("|").split("|") for line in lines]
+    rows = [[cell.strip() for cell in row] for row in rows if row]
+    if len(rows) < 2:
+        return ""
+    separator_index = next(
+        (
+            i for i, row in enumerate(rows)
+            if row and all(re.fullmatch(r"\s*:?-{3,}:?\s*", cell) for cell in row)
+        ),
+        None,
+    )
+    if separator_index is None:
+        head = rows[0]
+        body = rows[1:]
+    else:
+        head = rows[separator_index - 1] if separator_index else rows[0]
+        body = rows[separator_index + 1:]
+    if not head or len(head) < 2:
+        return ""
+    thead = "<thead><tr>" + "".join(f"<th>{_academic_inline_html(cell)}</th>" for cell in head) + "</tr></thead>"
+    tbody = "<tbody>" + "".join(
+        "<tr>" + "".join(f"<td>{_academic_inline_html(cell)}</td>" for cell in row) + "</tr>"
+        for row in body
+    ) + "</tbody>"
+    return f'<table class="ai-academic-table">{thead}{tbody}</table>'
+
+
+def _academic_document_blocks(text):
+    text = (text or "").replace("\r\n", "\n").replace("\r", "\n")
+    lines = text.split("\n")
+    blocks = []
+    i = 0
+    while i < len(lines):
+        line = lines[i].strip()
+        if not line:
+            i += 1
+            continue
+        if "|" in line and re.search(r"\|", line):
+            table_lines = []
+            while i < len(lines) and "|" in lines[i]:
+                candidate = lines[i].strip()
+                if candidate and not re.match(r"^#{1,6}\s", candidate):
+                    table_lines.append(candidate)
+                i += 1
+            table = _markdown_table_html(table_lines)
+            if table:
+                blocks.append(table)
+            elif table_lines:
+                blocks.append("<p>" + _academic_inline_html(" ".join(table_lines)) + "</p>")
+            continue
+        heading_match = re.match(r"^(#{1,6})\s*(.+)$", line)
+        if heading_match:
+            level = min(len(heading_match.group(1)) + 1, 3)
+            heading_text = re.sub(r"\|[\s:-]+\|", " ", heading_match.group(2))
+            blocks.append(f"<h{level}>{_academic_inline_html(heading_text)}</h{level}>")
+            i += 1
+            continue
+        if re.match(r"^[-*•]\s+", line):
+            items = []
+            while i < len(lines):
+                item = lines[i].strip()
+                if not re.match(r"^[-*•]\s+", item):
+                    break
+                items.append(re.sub(r"^[-*•]\s+", "", item))
+                i += 1
+            blocks.append("<ul>" + "".join(f"<li>{_academic_inline_html(item)}</li>" for item in items) + "</ul>")
+            continue
+        paragraph = [line]
+        i += 1
+        while i < len(lines):
+            nxt = lines[i].strip()
+            if not nxt or "|" in nxt or re.match(r"^#{1,6}\s+", nxt) or re.match(r"^[-*•]\s+", nxt):
+                break
+            paragraph.append(nxt)
+            i += 1
+        blocks.append(f"<p>{_academic_inline_html(' '.join(paragraph))}</p>")
+    return blocks
+
+
+def _paginate_academic_blocks(blocks, page_count):
+    if not blocks:
+        return ["" for _ in range(page_count)]
+    pages = []
+    for page_index in range(page_count):
+        start = page_index * len(blocks) // page_count
+        end = (page_index + 1) * len(blocks) // page_count
+        pages.append("".join(blocks[start:end]))
+    return pages
 
 
 @login_required
@@ -1294,12 +1398,17 @@ def ai_project_writer(request):
                     f"Topic: {topic}\n"
                     f"Department: {department or 'Not specified'}\n"
                     f"Course of study: {course or 'Not specified'}\n"
-                    f"Requested length: approximately {pages} pages.\n\n"
+                    f"Requested document length: exactly {pages} pages. Produce approximately "
+                    f"{pages * 250} words (about 250 words per page), and do not stop before completing "
+                    f"the full {pages}-page draft.\n\n"
                     "Use formal academic language and a standard structure with title, abstract, "
                     "table of contents, chapter 1 to 5, references, and appendices where appropriate. "
                     "Adapt the methodology to the discipline. Do not invent authors, publications, "
                     "statistics, or field findings. Clearly mark details that require actual student "
-                    "field research or institution data."
+                    "field research or institution data. Do not use Markdown asterisks for emphasis or "
+                    "lists. Do not show Markdown heading hashes, pipe characters, or separator rows "
+                    "such as |---|. Use numbered headings and plain hyphen bullets. When a table is "
+                    "useful, format it as a pipe-separated Markdown table without explaining the syntax."
                 )
                 try:
                     client = Groq(api_key=settings.GROQ_API_KEY)
@@ -1314,7 +1423,7 @@ def ai_project_writer(request):
                             {"role": "user", "content": prompt},
                         ],
                         temperature=0.4,
-                        max_tokens=min(12000, max(3000, pages * 180)),
+                        max_tokens=min(32768, max(8000, pages * 350)),
                     )
                     generated_project = response.choices[0].message.content or ""
                     if not generated_project:
@@ -1322,6 +1431,9 @@ def ai_project_writer(request):
                 except Exception as exc:
                     error = f"Project generation failed: {exc}"
 
+    blocks = _academic_document_blocks(generated_project)
+    print_pages = _paginate_academic_blocks(blocks, pages)
+    generated_project_html = "".join(blocks)
     return render(
         request,
         "core/home.html",
@@ -1330,6 +1442,9 @@ def ai_project_writer(request):
             "page_styles": "css/ai-project-writer.css",
             "active_page": "ai_project_writer",
             "generated_project": generated_project,
+            "generated_project_html": generated_project_html,
+            "ai_print_pages": print_pages,
+            "ai_requested_pages": pages,
             "ai_writer_error": error,
             "ai_writer_topic": topic,
             "ai_writer_department": department,
