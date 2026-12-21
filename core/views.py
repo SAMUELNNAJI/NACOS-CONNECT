@@ -133,31 +133,44 @@ def _paginate_academic_blocks(blocks, page_count):
     if not blocks:
         return ["" for _ in range(page_count)]
 
-    # 550 words fills one A4 page at 12pt Times New Roman with standard margins.
-    # Pages must be at least 85% full before breaking, so sections don't leave
-    # a half-empty bottom on the previous page.
-    WORDS_PER_PAGE = 550
-    MIN_FILL = 0.85  # only break when current page is at least this full
+    # 500 words per page (slightly under 550 max) gives breathing room at the bottom
+    # before the page break — pages won't look stuffed to the edge.
+    WORDS_PER_PAGE = 500
+    MIN_FILL = 0.80  # break only when page is at least 80% full
+
+    # Chapter-level headings (<h2>) always start on a fresh page.
+    # This regex matches blocks that are a standalone <h2> tag (chapter headings).
+    import re as _re
+    def _is_chapter_heading(block):
+        return bool(_re.match(r"^\s*<h2[^>]*>", block.strip(), _re.IGNORECASE))
 
     plain_lengths = []
     for block in blocks:
-        plain = re.sub(r"<[^>]+>", " ", block)
-        plain_lengths.append(len(re.findall(r"\S+", plain)))
+        plain = _re.sub(r"<[^>]+>", " ", block)
+        plain_lengths.append(len(_re.findall(r"\S+", plain)))
 
     total_words = sum(plain_lengths)
-    # Recompute target based on actual word count so content spreads evenly
     target_words = max(WORDS_PER_PAGE, (total_words + page_count - 1) // page_count)
 
     pages = []
     current = []
     current_words = 0
+
     for block, word_count in zip(blocks, plain_lengths):
-        # Once we've filled all requested pages, pile remaining content onto last page
+        # Once we've filled all requested pages, pile remaining onto last page
         if len(pages) >= page_count - 1:
             current.append(block)
             current_words += word_count
             continue
-        # Only break to a new page when the current page is sufficiently full
+
+        # Chapter heading → always break to a new page (unless nothing is on the current page yet)
+        if _is_chapter_heading(block) and current:
+            pages.append("".join(current))
+            current = [block]
+            current_words = word_count
+            continue
+
+        # Normal block: break when page is sufficiently full and next block would overflow
         filled_enough = current_words >= target_words * MIN_FILL
         would_overflow = current_words + word_count > target_words
         if current and filled_enough and would_overflow:
@@ -167,6 +180,7 @@ def _paginate_academic_blocks(blocks, page_count):
         else:
             current.append(block)
             current_words += word_count
+
     if current:
         pages.append("".join(current))
     return pages[:page_count]
@@ -1574,7 +1588,7 @@ def ai_project_writer(request):
             except (TypeError, ValueError):
                 pages = 20
             pages = max(5, min(pages, 100))
-            stage_count = max(1, (pages + 6) // 7)  # ~7 content pages per stage
+            stage_count = max(1, (pages + 4) // 5)  # 5 content pages per stage
             state = {
                 "topic": topic,
                 "department": department,
@@ -1603,7 +1617,7 @@ def ai_project_writer(request):
                 stage = state["stage"]
                 stage_count = state["stage_count"]
                 remaining = pages - sum(state.get("chunk_pages", []))
-                chunk_pages = min(7, remaining)  # 7 pages × 550 words = 3850 words, well within token limit
+                chunk_pages = min(5, remaining)  # 5 pages × 550 words = 2750 words, comfortably within token limit
                 if stage_count <= 5:
                     section_map = ["Title pages, Abstract and Chapter One", "Chapter Two", "Chapter Three", "Chapter Four", "Chapter Five, References and Appendices"]
                 else:

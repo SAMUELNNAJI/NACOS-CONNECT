@@ -158,7 +158,7 @@ html[data-theme="dark"] .ai-writer-aside-tip{background:rgba(223,174,41,.14);col
   .ai-writer-page>*{display:none!important}
   .ai-writer-page>.ai-writer-print-document{display:block!important}
   .ai-writer-print-document{display:block!important;background:#fff}
-  .ai-writer-print-page{display:flex!important;flex-direction:column;width:210mm;min-height:297mm;height:297mm;box-sizing:border-box;margin:0;padding:22mm 18mm 18mm;background:#fff;color:#111;font-family:'Times New Roman',serif;font-size:12pt;line-height:1.5;overflow:hidden;break-after:page;page-break-after:always}
+  .ai-writer-print-page{display:flex!important;flex-direction:column;width:210mm;min-height:297mm;height:297mm;box-sizing:border-box;margin:0;padding:22mm 18mm 25mm;background:#fff;color:#111;font-family:'Times New Roman',serif;font-size:12pt;line-height:1.5;overflow:hidden;break-after:page;page-break-after:always}
   .ai-writer-print-page:last-child{break-after:auto;page-break-after:auto}
   .ai-writer-print-content{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:flex-start;overflow:visible}
   .ai-writer-print-content>.ai-standard-title-page,.ai-writer-print-content>.ai-standard-toc{flex:1;min-height:0}
