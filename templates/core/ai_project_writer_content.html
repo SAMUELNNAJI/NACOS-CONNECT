@@ -96,7 +96,7 @@
           <span>Generated draft</span>
           <h2>{{ ai_writer_topic }}</h2>
         </div>
-        <button type="button" onclick="window.print()"><i data-lucide="printer"></i> Print {{ ai_generated_pages }} generated pages</button>
+        <button type="button" onclick="window.print()"><i data-lucide="printer"></i> Print {{ ai_requested_pages }} pages</button>
       </div>
       <div class="ai-writer-document">{{ generated_project_html|safe }}</div>
     </article>

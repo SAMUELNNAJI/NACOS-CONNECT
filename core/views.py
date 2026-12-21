@@ -129,14 +129,83 @@ def _academic_document_blocks(text):
 
 
 def _paginate_academic_blocks(blocks, page_count):
+    page_count = max(1, page_count)
     if not blocks:
         return ["" for _ in range(page_count)]
+
+    plain_lengths = []
+    for block in blocks:
+        plain = re.sub(r"<[^>]+>", " ", block)
+        plain_lengths.append(len(re.findall(r"\S+", plain)))
+    total_words = sum(plain_lengths)
+    target_words = max(1, (total_words + page_count - 1) // page_count)
     pages = []
-    for page_index in range(page_count):
-        start = page_index * len(blocks) // page_count
-        end = (page_index + 1) * len(blocks) // page_count
-        pages.append("".join(blocks[start:end]))
-    return pages
+    current = []
+    current_words = 0
+    for block, word_count in zip(blocks, plain_lengths):
+        if pages and len(pages) >= page_count:
+            current.append(block)
+            continue
+        if current and current_words + word_count > target_words and len(pages) < page_count - 1:
+            pages.append("".join(current))
+            current = [block]
+            current_words = word_count
+        else:
+            current.append(block)
+            current_words += word_count
+    if current:
+        pages.append("".join(current))
+    if len(pages) < page_count:
+        pages.extend(["" for _ in range(page_count - len(pages))])
+    return pages[:page_count]
+
+
+def _extract_academic_headings(text):
+    headings = []
+    for line in (text or "").splitlines():
+        match = re.match(r"^(#{1,6})\s*(.+)$", line.strip())
+        if match:
+            title = _academic_inline_html(match.group(2))
+            headings.append(title)
+    return headings[:30]
+
+
+def _title_page_html(topic, department, course):
+    def esc(value):
+        return html.escape(value or "")
+    return (
+        '<div class="ai-standard-title-page">'
+        '<p class="ai-title-kind">A PROJECT REPORT</p>'
+        f'<h1>{esc(topic or "Academic Project")}</h1>'
+        '<p class="ai-title-submission">A Research Project Submitted</p>'
+        '<p>in partial fulfilment of the requirements for the award of the appropriate academic qualification</p>'
+        f'<p class="ai-title-department"><strong>Department:</strong> {esc(department or "Department")}</p>'
+        f'<p><strong>Course of Study:</strong> {esc(course or "Course of Study")}</p>'
+        '<div class="ai-title-byline">BY<br><strong>STUDENT NAME</strong><br>MATRICULATION NUMBER</div>'
+        '<p class="ai-title-institution">KENULE BEESON SARO-WIWA POLYTECHNIC</p>'
+        '<p class="ai-title-year">Year 2026</p>'
+        '</div>'
+    )
+
+
+def _table_of_contents_html(headings):
+    standard = [
+        "Title Page",
+        "Declaration",
+        "Certification",
+        "Dedication",
+        "Acknowledgements",
+        "Abstract",
+        "Table of Contents",
+    ]
+    combined = standard + (headings or [])
+    rows = []
+    for index, title in enumerate(combined):
+        page_number = 1 if index < 7 else 8 + index
+        rows.append(
+            f'<div class="ai-toc-row"><span>{title}</span><i></i><b>{page_number}</b></div>'
+        )
+    return '<div class="ai-standard-toc"><h1>TABLE OF CONTENTS</h1>' + "".join(rows) + "</div>"
 
 
 @login_required
@@ -1521,7 +1590,7 @@ def ai_project_writer(request):
                 prior_context = "\n\n".join(state.get("chunks", []))[-10000:]
                 prompt = (
                     f"Write stage {stage + 1} of {stage_count} for an academic project titled: {state['topic']}.\n"
-                    f"This stage must cover approximately {chunk_pages} pages ({chunk_pages * 250} words) "
+                    f"This stage must cover approximately {chunk_pages} pages ({chunk_pages * 400} words) "
                     f"of a {pages}-page project. Focus: {section}.\n"
                     f"Department: {state.get('department') or 'Not specified'}; "
                     f"course: {state.get('course') or 'Not specified'}.\n"
@@ -1560,7 +1629,14 @@ def ai_project_writer(request):
     generated_project = "\n\n".join(state.get("chunks", []))
     generated_pages = sum(state.get("chunk_pages", []))
     blocks = _academic_document_blocks(generated_project)
-    print_pages = _paginate_academic_blocks(blocks, max(generated_pages, 1))
+    requested_print_pages = pages if pages >= 5 else 5
+    print_pages = [_title_page_html(topic, department, course), _table_of_contents_html(_extract_academic_headings(generated_project))]
+    content_page_count = max(1, requested_print_pages - len(print_pages))
+    content_pages = _paginate_academic_blocks(blocks, content_page_count)
+    print_pages.extend(content_pages)
+    if len(print_pages) < requested_print_pages:
+        print_pages.extend(["" for _ in range(requested_print_pages - len(print_pages))])
+    print_pages = print_pages[:requested_print_pages]
     generated_project_html = "".join(blocks)
     return render(
         request,
@@ -1572,7 +1648,7 @@ def ai_project_writer(request):
             "generated_project": generated_project,
             "generated_project_html": generated_project_html,
             "ai_print_pages": print_pages,
-            "ai_requested_pages": pages,
+            "ai_requested_pages": requested_print_pages,
             "ai_generated_pages": generated_pages,
             "ai_current_stage": state.get("stage", 0),
             "ai_stage_count": state.get("stage_count", 0),

@@ -80,6 +80,20 @@
 .ai-academic-table th,.ai-academic-table td{border:1px solid #6b746e;padding:7px 9px;text-align:left;vertical-align:top}
 .ai-academic-table th{background:#edf4ef;font-weight:700}
 .ai-writer-print-document{display:none}
+.ai-standard-title-page{height:100%;display:flex;flex-direction:column;align-items:center;text-align:center;padding:15mm 12mm 0;box-sizing:border-box}
+.ai-standard-title-page .ai-title-kind{margin:0 0 24mm;font-size:14pt;font-weight:700;letter-spacing:.08em}
+.ai-standard-title-page h1{max-width:150mm;margin:0 0 18mm;font-size:19pt;line-height:1.25;text-transform:uppercase}
+.ai-standard-title-page p{margin:4mm 0;font-size:11pt}
+.ai-standard-title-page .ai-title-submission{font-weight:700}
+.ai-standard-title-page .ai-title-department{margin-top:18mm}
+.ai-title-byline{margin-top:auto;margin-bottom:12mm;font-size:11pt;line-height:1.8}
+.ai-title-institution{margin-top:auto!important;font-size:12pt!important;font-weight:700}
+.ai-title-year{margin-bottom:0!important}
+.ai-standard-toc{height:100%;padding:8mm 4mm}
+.ai-standard-toc h1{text-align:center;font-size:16pt;margin:0 0 18mm}
+.ai-toc-row{display:grid;grid-template-columns:minmax(0,1fr) 1fr auto;align-items:end;gap:5px;margin:0 0 8px;font-size:11pt}
+.ai-toc-row i{height:1px;border-bottom:1px dotted #555;margin-bottom:3px}
+.ai-toc-row b{font-weight:400}
 html[data-theme="dark"] .ai-project-writer-css-placeholder{}
 html[data-theme="dark"] .ai-writer-page{--ai-ink:#edf7f1;--ai-muted:#afc1b5;--ai-glass:rgba(27,35,31,.78);--ai-border:rgba(183,216,195,.14);--ai-field:rgba(18,25,21,.72)}
 html[data-theme="dark"] .ai-writer-config-wrap{background:#1d2521;border-color:rgba(183,216,195,.18);box-shadow:0 16px 44px rgba(0,0,0,.28)}
@@ -119,6 +133,7 @@ html[data-theme="dark"] .ai-writer-aside-tip{background:rgba(223,174,41,.14);col
   .ai-writer-print-page{display:block!important;width:210mm;height:297mm;box-sizing:border-box;margin:0;padding:22mm 18mm 18mm;background:#fff;color:#111;font-family:'Times New Roman',serif;font-size:12pt;line-height:1.5;overflow:hidden;break-after:page;page-break-after:always}
   .ai-writer-print-page:last-child{break-after:auto;page-break-after:auto}
   .ai-writer-print-content{height:257mm;overflow:hidden}
+  .ai-writer-print-content>.ai-standard-title-page,.ai-writer-print-content>.ai-standard-toc{height:257mm}
   .ai-writer-print-content p{margin:0 0 8pt;orphans:3;widows:3}
   .ai-writer-print-content h1,.ai-writer-print-content h2,.ai-writer-print-content h3{break-after:avoid;page-break-after:avoid}
   .ai-writer-print-content table{break-inside:avoid;page-break-inside:avoid}
