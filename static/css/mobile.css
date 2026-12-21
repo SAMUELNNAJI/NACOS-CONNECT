@@ -56,9 +56,9 @@
   .mobile-brand small { color:#182018; font-size:9px; font-weight:900; white-space:nowrap; }
 
   /* ── Search (icon-only on mobile) ── */
-  .search { display:grid !important; flex:0 0 36px!important; width:36px!important; height:36px!important; max-width:none; padding:0!important; place-items:center; background:rgba(255,255,255,.64)!important; border:1px solid rgba(255,255,255,.82)!important; border-radius:12px!important; box-shadow:inset 0 1px 0 rgba(255,255,255,.88),0 8px 22px rgba(31,71,49,.12); backdrop-filter:blur(16px) saturate(150%); -webkit-backdrop-filter:blur(16px) saturate(150%); }
+  .search { display:grid !important; flex:0 0 42px!important; width:42px!important; height:42px!important; max-width:none; padding:0!important; place-items:center; background:linear-gradient(145deg,rgba(255,255,255,.78),rgba(235,248,239,.58))!important; border:1px solid rgba(255,255,255,.88)!important; border-radius:14px!important; box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(8,120,50,.06),0 10px 26px rgba(31,71,49,.16); backdrop-filter:blur(18px) saturate(165%); -webkit-backdrop-filter:blur(18px) saturate(165%); }
   .search span,.search input { display:none; }
-  .search .header-search-icon{display:grid!important;width:34px;height:34px;border:0;border-radius:9px;place-items:center;background:#087832!important;color:#fff!important;box-shadow:0 3px 8px rgba(8,120,50,.22)}
+  .search .header-search-icon{display:grid!important;width:38px;height:38px;border:1px solid rgba(255,255,255,.28);border-radius:11px;place-items:center;background:linear-gradient(145deg,#159848,#07672a)!important;color:#fff!important;box-shadow:0 7px 18px rgba(8,120,50,.32)}
   .search svg { width:17px; height:17px; stroke-width:2.3; }
   header .search.search-expanded{
     position:absolute;
@@ -67,18 +67,26 @@
     right:58px;
     top:8px;
     width:auto!important;
-    height:42px!important;
+    height:48px!important;
     display:flex!important;
     gap:8px;
-    padding:0 12px!important;
-    border-radius:12px!important;
-    background:rgba(255,255,255,.82)!important;
-    backdrop-filter:blur(18px) saturate(150%);
-    -webkit-backdrop-filter:blur(18px) saturate(150%);
+    align-items:center;
+    padding:0 7px 0 13px!important;
+    border:1px solid rgba(255,255,255,.88)!important;
+    border-radius:16px!important;
+    background:linear-gradient(115deg,rgba(255,255,255,.86),rgba(235,248,239,.70))!important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.96),0 14px 34px rgba(31,71,49,.20)!important;
+    backdrop-filter:blur(22px) saturate(165%);
+    -webkit-backdrop-filter:blur(22px) saturate(165%);
   }
-  header .search.search-expanded input{display:block!important;width:100%;height:40px;border:0;outline:0;background:transparent}
+  header .search.search-expanded input{display:block!important;width:100%;height:46px;border:0!important;outline:0!important;background:transparent!important;color:#183126!important;font-size:14px!important}
+  header .search.search-expanded input::placeholder{color:#718078!important}
   header .search.search-expanded .search-shortcut{display:none}
-  header .search.search-expanded .header-search-icon{order:2;flex:0 0 34px}
+  header .search.search-expanded .header-search-icon{order:2;width:38px!important;height:38px!important;flex:0 0 38px!important;border-radius:11px!important}
+  html[data-theme="dark"] .search{background:linear-gradient(145deg,rgba(40,47,54,.90),rgba(25,58,40,.68))!important;border-color:rgba(143,177,158,.28)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 10px 26px rgba(0,0,0,.36)!important}
+  html[data-theme="dark"] header .search.search-expanded{background:linear-gradient(115deg,rgba(40,47,54,.94),rgba(25,58,40,.78))!important;border-color:rgba(143,177,158,.30)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 14px 34px rgba(0,0,0,.42)!important}
+  html[data-theme="dark"] header .search.search-expanded input{color:#edf7f1!important}
+  html[data-theme="dark"] header .search.search-expanded input::placeholder{color:#b7c5bb!important}
 
   /* ── Header icons — hide most, keep bell + profile ── */
   .header-icons { display:flex; align-items:center; flex:0 0 auto; gap:8px; font-size:0; }

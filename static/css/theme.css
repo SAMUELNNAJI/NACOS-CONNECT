@@ -448,6 +448,19 @@ html[data-theme="dark"] header .search .header-search-icon{background:#087832!im
 html[data-theme="dark"] header .search.search-expanded{background:#22272f!important;border-color:#343b46!important}
 html[data-theme="dark"] header .search.search-expanded input{color:var(--text)}
 
+@media(max-width:760px){
+  html[data-theme="dark"] .search{
+    background:linear-gradient(145deg,rgba(40,47,54,.92),rgba(25,58,40,.70))!important;
+    border-color:rgba(143,177,158,.28)!important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 10px 26px rgba(0,0,0,.36)!important;
+  }
+  html[data-theme="dark"] header .search.search-expanded{
+    background:linear-gradient(115deg,rgba(40,47,54,.94),rgba(25,58,40,.78))!important;
+    border-color:rgba(143,177,158,.30)!important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 14px 34px rgba(0,0,0,.42)!important;
+  }
+}
+
 html[data-theme="dark"] .search input::placeholder,
 html[data-theme="dark"] .prompt::placeholder {
   color: #b7c5bb;

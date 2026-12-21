@@ -718,7 +718,14 @@
       if (e.target.closest('.js-share-story')) {
         card.querySelector('.post-more-menu')?.classList.remove('open');
         const res = await apiPost(`/posts/${postId}/story/`);
-        showToast(res.ok ? 'Post shared to your story.' : (res.error || 'Could not share post.'));
+        if (res.ok) {
+          if (typeof window.refreshStoryBar === 'function') {
+            await window.refreshStoryBar();
+          }
+          showToast('Post shared to your story.');
+        } else {
+          showToast(res.error || 'Could not share post.');
+        }
         return;
       }
 

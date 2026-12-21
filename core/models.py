@@ -305,3 +305,31 @@ class GroupPost(models.Model):
 
     def __str__(self):
         return f"{self.author.username} in {self.group.name}: {self.content[:30]}"
+
+
+class LibraryResource(models.Model):
+    RESOURCE_TYPES = [
+        ("pdf", "PDF"),
+        ("document", "Document"),
+        ("presentation", "Presentation"),
+        ("video", "Video"),
+        ("link", "External link"),
+        ("other", "Other"),
+    ]
+
+    uploader = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="library_resources")
+    title = models.CharField(max_length=180)
+    description = models.TextField(max_length=1000, blank=True)
+    category = models.CharField(max_length=80, blank=True)
+    author = models.CharField(max_length=120, blank=True)
+    resource_type = models.CharField(max_length=20, choices=RESOURCE_TYPES, default="pdf")
+    file = models.FileField(upload_to="elibrary/", blank=True, null=True)
+    external_url = models.URLField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    downloads = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return self.title

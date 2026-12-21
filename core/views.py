@@ -26,6 +26,7 @@ from .models import (
     Friend,
     GroupMembership,
     GroupPost,
+    LibraryResource,
     Message,
     Notification,
     Post,
@@ -1361,6 +1362,74 @@ def create_group_post(request, group_id):
 @login_required
 def events(request):
     return render(request, "core/home.html", {"page_template": "core/events_content.html", "page_styles": "css/events.css", "active_page": "events"})
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def elibrary(request):
+    error = ""
+    if request.method == "POST":
+        title = (request.POST.get("title") or "").strip()
+        external_url = (request.POST.get("external_url") or "").strip()
+        uploaded_file = request.FILES.get("file")
+        if not title:
+            error = "A title is required."
+        elif not uploaded_file and not external_url:
+            error = "Upload a file or provide an external link."
+        else:
+            resource_type = (request.POST.get("resource_type") or "other").strip()
+            valid_types = {choice[0] for choice in LibraryResource.RESOURCE_TYPES}
+            if resource_type not in valid_types:
+                resource_type = "other"
+            LibraryResource.objects.create(
+                uploader=request.user,
+                title=title[:180],
+                description=(request.POST.get("description") or "").strip()[:1000],
+                category=(request.POST.get("category") or "").strip()[:80],
+                author=(request.POST.get("author") or "").strip()[:120],
+                resource_type=resource_type,
+                file=uploaded_file,
+                external_url=external_url,
+            )
+            return redirect("core:elibrary")
+
+    resources = LibraryResource.objects.select_related("uploader").all()
+    query = (request.GET.get("q") or "").strip()
+    category = (request.GET.get("category") or "").strip()
+    if query:
+        resources = resources.filter(Q(title__icontains=query) | Q(description__icontains=query) | Q(author__icontains=query))
+    if category:
+        resources = resources.filter(category__iexact=category)
+    categories = (
+        LibraryResource.objects.exclude(category="")
+        .values_list("category", flat=True)
+        .distinct()
+        .order_by("category")
+    )
+    return render(
+        request,
+        "core/home.html",
+        {
+            "page_template": "core/elibrary_content.html",
+            "page_styles": "css/elibrary.css",
+            "active_page": "elibrary",
+            "library_resources": resources,
+            "library_categories": categories,
+            "elibrary_error": error,
+        },
+    )
+
+
+@login_required
+def open_library_resource(request, resource_id):
+    resource = get_object_or_404(LibraryResource, id=resource_id)
+    resource.downloads += 1
+    resource.save(update_fields=["downloads"])
+    if resource.external_url:
+        return redirect(resource.external_url)
+    if not resource.file:
+        return redirect("core:elibrary")
+    return redirect(resource.file.url)
 
 
 @login_required

@@ -1,0 +1,77 @@
+<section class="elibrary-page">
+  <header class="elibrary-hero">
+    <div>
+      <span><i data-lucide="library-big"></i> NACOS eLibrary</span>
+      <h1>Learn from resources<br>shared by your community.</h1>
+      <p>Upload study materials or share PDFs, documents, presentations and Google Drive links.</p>
+    </div>
+  </header>
+
+  {% if elibrary_error %}
+    <div class="elibrary-alert" role="alert">{{ elibrary_error }}</div>
+  {% endif %}
+
+  <div class="elibrary-toolbar">
+    <form method="get" action="{% url 'core:elibrary' %}" class="elibrary-search">
+      <i data-lucide="search"></i>
+      <input type="search" name="q" value="{{ request.GET.q }}" placeholder="Search title, author or description">
+      <button type="submit">Search</button>
+    </form>
+  </div>
+
+  <div class="elibrary-layout">
+    <aside class="elibrary-categories">
+      <h2>Categories</h2>
+      <a href="{% url 'core:elibrary' %}" class="{% if not request.GET.category %}active{% endif %}">All resources</a>
+      {% for category in library_categories %}
+        <a href="?category={{ category|urlencode }}" class="{% if request.GET.category == category %}active{% endif %}">{{ category }}</a>
+      {% endfor %}
+    </aside>
+
+    <main class="elibrary-content">
+      <div class="elibrary-list-heading">
+        <div><span>Community collection</span><h2>Educational resources</h2></div>
+        <button type="button" class="elibrary-upload-trigger" onclick="document.getElementById('elibraryUpload').showModal()"><i data-lucide="upload"></i> Upload resource</button>
+      </div>
+
+      {% if library_resources %}
+        <div class="elibrary-grid">
+          {% for resource in library_resources %}
+            <article class="elibrary-card">
+              <div class="elibrary-file-icon"><i data-lucide="{% if resource.resource_type == 'video' %}play{% elif resource.resource_type == 'link' %}link{% else %}file-text{% endif %}"></i></div>
+              <div class="elibrary-card-copy">
+                <span>{{ resource.get_resource_type_display }}{% if resource.category %} · {{ resource.category }}{% endif %}</span>
+                <h3>{{ resource.title }}</h3>
+                {% if resource.description %}<p>{{ resource.description|truncatechars:110 }}</p>{% endif %}
+                {% if resource.author %}<small>By {{ resource.author }}</small>{% endif %}
+              </div>
+              <div class="elibrary-card-footer">
+                <small>{{ resource.downloads }} opens</small>
+                <a href="{% url 'core:open_library_resource' resource.id %}" target="_blank" rel="noopener">Open <i data-lucide="arrow-up-right"></i></a>
+              </div>
+            </article>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="elibrary-empty"><i data-lucide="book-open"></i><h2>No resources yet</h2><p>Upload the first educational resource for the community.</p></div>
+      {% endif %}
+    </main>
+  </div>
+</section>
+
+<dialog id="elibraryUpload" class="elibrary-dialog">
+  <form method="post" enctype="multipart/form-data" action="{% url 'core:elibrary' %}">
+    {% csrf_token %}
+    <div class="elibrary-dialog-head"><div><span>Add to eLibrary</span><h2>Upload a resource</h2></div><button type="button" aria-label="Close" onclick="this.closest('dialog').close()">×</button></div>
+    <div class="elibrary-form-grid">
+      <label><span>Title *</span><input name="title" required maxlength="180"></label>
+      <label><span>Author / source</span><input name="author" maxlength="120"></label>
+      <label><span>Category</span><input name="category" maxlength="80" placeholder="Computer Science, Past Questions..."></label>
+      <label><span>Resource type</span><select name="resource_type"><option value="pdf">PDF</option><option value="document">Document</option><option value="presentation">Presentation</option><option value="video">Video</option><option value="link">External link</option><option value="other">Other</option></select></label>
+      <label class="elibrary-full"><span>Description</span><textarea name="description" rows="3" maxlength="1000"></textarea></label>
+      <label class="elibrary-full"><span>Upload file</span><input type="file" name="file"></label>
+      <label class="elibrary-full"><span>Or external / Google Drive link</span><input type="url" name="external_url" placeholder="https://drive.google.com/..."></label>
+    </div>
+    <button class="elibrary-submit" type="submit"><i data-lucide="upload"></i> Add resource</button>
+  </form>
+</dialog>
