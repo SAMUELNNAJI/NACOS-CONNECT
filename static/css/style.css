@@ -22,25 +22,85 @@ html[data-theme="dark"] .nacos-reactions-head button{background:var(--surface-ra
 
 /* Premium header search */
 header .search{
-  height:44px;
-  max-width:540px;
-  gap:8px;
-  padding:0 8px 0 10px;
-  border:1px solid #e1e5ec;
-  border-radius:12px;
-  background:#f7f8fa;
-  box-shadow:0 1px 2px rgba(16,24,40,.04),0 6px 18px rgba(16,24,40,.035);
-  transition:border-color .18s,box-shadow .18s,background .18s,transform .18s;
+  position:relative;
+  isolation:isolate;
+  height:48px;
+  max-width:560px;
+  gap:9px;
+  padding:0 7px 0 12px;
+  overflow:hidden;
+  border:1px solid rgba(255,255,255,.78);
+  border-radius:17px;
+  background:
+    linear-gradient(115deg,rgba(255,255,255,.78),rgba(240,249,244,.54)),
+    rgba(255,255,255,.48);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.9),
+    inset 0 -1px 0 rgba(8,120,50,.05),
+    0 12px 34px rgba(31,71,49,.12),
+    0 2px 8px rgba(31,71,49,.07);
+  backdrop-filter:blur(18px) saturate(150%);
+  -webkit-backdrop-filter:blur(18px) saturate(150%);
+  transition:border-color .22s,box-shadow .22s,background .22s,transform .22s;
 }
-header .search:focus-within{background:#fff;border-color:#9fcbb1;box-shadow:0 0 0 4px rgba(8,120,50,.10),0 8px 22px rgba(16,24,40,.07)}
-header .search .header-search-icon{order:2;width:32px;height:32px;border:0;border-radius:9px;display:grid;place-items:center;background:#087832;color:#fff;cursor:pointer;box-shadow:0 3px 8px rgba(8,120,50,.22);flex:0 0 32px}
+header .search::before{
+  content:"";
+  position:absolute;
+  z-index:-1;
+  width:180px;
+  height:180px;
+  left:-70px;
+  top:-125px;
+  border-radius:50%;
+  background:rgba(82,210,126,.22);
+  filter:blur(4px);
+  pointer-events:none;
+}
+header .search:focus-within{
+  background:rgba(255,255,255,.82);
+  border-color:rgba(75,170,111,.58);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.95),
+    0 0 0 4px rgba(8,120,50,.10),
+    0 16px 38px rgba(31,71,49,.16);
+  transform:translateY(-1px);
+}
+header .search .search-glass-icon{
+  display:grid;
+  place-items:center;
+  width:32px;
+  height:32px;
+  flex:0 0 32px;
+  border-radius:11px;
+  color:#087832;
+  background:rgba(8,120,50,.09);
+  border:1px solid rgba(8,120,50,.10);
+}
+header .search .search-glass-icon svg{width:17px;height:17px}
+header .search .header-search-icon{order:4;width:34px;height:34px;border:1px solid rgba(255,255,255,.22);border-radius:11px;display:grid;place-items:center;background:linear-gradient(145deg,#159848,#07672a);color:#fff;cursor:pointer;box-shadow:0 7px 16px rgba(8,120,50,.28);flex:0 0 34px;transition:transform .18s,box-shadow .18s}
 header .search .header-search-icon svg{width:17px;height:17px}
-header .search .header-search-icon:hover{background:#066629}
-header .search input{order:1;height:42px;min-width:0;font-size:14px;font-weight:700}
+header .search .header-search-icon:hover{transform:translateX(2px);box-shadow:0 9px 20px rgba(8,120,50,.34)}
+header .search input{order:2;height:46px;min-width:0;font-size:14px;font-weight:750;letter-spacing:.01em;color:#183126}
+header .search input::placeholder{color:#718078;font-weight:650}
+header .search .search-shortcut{
+  order:3;
+  display:inline-flex;
+  align-items:center;
+  height:23px;
+  padding:0 7px;
+  border:1px solid rgba(75,94,83,.13);
+  border-radius:7px;
+  background:rgba(255,255,255,.58);
+  color:#718078;
+  box-shadow:inset 0 -1px 0 rgba(31,71,49,.08);
+  font:800 10px 'Nunito Sans',Arial,sans-serif;
+  white-space:nowrap;
+}
 @media(max-width:1024px){
-  header .search{display:flex!important;flex:0 0 36px!important;width:36px!important;height:36px!important;padding:0!important;border-radius:10px!important;justify-content:center}
+  header .search{display:flex!important;flex:0 0 36px!important;width:36px!important;height:36px!important;padding:0!important;border-radius:12px!important;justify-content:center}
   header .search input{display:none}
-  header .search .header-search-icon{order:0;width:34px;height:34px;border-radius:9px;flex-basis:34px}
+  header .search .search-glass-icon,header .search .search-shortcut{display:none}
+  header .search .header-search-icon{order:0;width:34px;height:34px;border-radius:10px;flex-basis:34px}
 }
 /* Lucide injects width/height="24" inline — cap every SVG at 24px by default, then override per context */
 svg[width="24"]{width:24px;height:24px}

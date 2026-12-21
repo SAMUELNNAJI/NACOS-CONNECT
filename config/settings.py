@@ -11,6 +11,28 @@ except ImportError:
 HAS_WHITENOISE = importlib.util.find_spec("whitenoise") is not None
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+
+def _load_render_env():
+    """Load ignored local Render environment exports for local development."""
+    env_file = BASE_DIR / ".env.render"
+    if not env_file.exists():
+        return
+    for raw_line in env_file.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key = key.strip()
+        value = value.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in {"'", '"'}:
+            value = value[1:-1]
+        if key and key not in os.environ:
+            os.environ[key] = value
+
+
+_load_render_env()
+
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "dev-only-change-this-secret-key")
 DEBUG = os.environ.get("DJANGO_DEBUG", "True").lower() == "true"
 ALLOWED_HOSTS = [
@@ -117,3 +139,6 @@ LOGIN_URL = "authentication:login"
 LOGIN_REDIRECT_URL = "core:home"
 LOGOUT_REDIRECT_URL = "core:home"
 EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+
+GROQ_API_KEY = os.environ.get("GROQ_API_KEY", "")
+GROQ_MODEL = os.environ.get("GROQ_MODEL", "llama-3.3-70b-versatile")

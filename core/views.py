@@ -2,6 +2,7 @@ import json
 import datetime
 from pathlib import Path
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
@@ -1256,6 +1257,86 @@ def create_group_post(request, group_id):
 @login_required
 def events(request):
     return render(request, "core/home.html", {"page_template": "core/events_content.html", "page_styles": "css/events.css", "active_page": "events"})
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def ai_project_writer(request):
+    generated_project = ""
+    error = ""
+    topic = ""
+    department = ""
+    course = ""
+    pages = 20
+
+    if request.method == "POST":
+        topic = (request.POST.get("topic") or "").strip()
+        department = (request.POST.get("department") or "").strip()
+        course = (request.POST.get("course") or "").strip()
+        try:
+            pages = int(request.POST.get("pages", 20))
+        except (TypeError, ValueError):
+            pages = 20
+        pages = max(5, min(pages, 100))
+
+        if not topic:
+            error = "Enter a project topic."
+        elif not settings.GROQ_API_KEY:
+            error = "AI Project Writer is unavailable because GROQ_API_KEY has not been configured."
+        else:
+            try:
+                from groq import Groq
+            except ImportError:
+                error = "The Groq SDK is not installed."
+            else:
+                prompt = (
+                    "Write an academic project draft for the following request.\n"
+                    f"Topic: {topic}\n"
+                    f"Department: {department or 'Not specified'}\n"
+                    f"Course of study: {course or 'Not specified'}\n"
+                    f"Requested length: approximately {pages} pages.\n\n"
+                    "Use formal academic language and a standard structure with title, abstract, "
+                    "table of contents, chapter 1 to 5, references, and appendices where appropriate. "
+                    "Adapt the methodology to the discipline. Do not invent authors, publications, "
+                    "statistics, or field findings. Clearly mark details that require actual student "
+                    "field research or institution data."
+                )
+                try:
+                    client = Groq(api_key=settings.GROQ_API_KEY)
+                    response = client.chat.completions.create(
+                        model=settings.GROQ_MODEL,
+                        messages=[
+                            {
+                                "role": "system",
+                                "content": "You are an academic project writing assistant. Produce original, "
+                                "well-structured drafts and never fabricate sources or research findings.",
+                            },
+                            {"role": "user", "content": prompt},
+                        ],
+                        temperature=0.4,
+                        max_tokens=min(12000, max(3000, pages * 180)),
+                    )
+                    generated_project = response.choices[0].message.content or ""
+                    if not generated_project:
+                        error = "The AI returned an empty response. Please try again."
+                except Exception as exc:
+                    error = f"Project generation failed: {exc}"
+
+    return render(
+        request,
+        "core/home.html",
+        {
+            "page_template": "core/ai_project_writer_content.html",
+            "page_styles": "css/ai-project-writer.css",
+            "active_page": "ai_project_writer",
+            "generated_project": generated_project,
+            "ai_writer_error": error,
+            "ai_writer_topic": topic,
+            "ai_writer_department": department,
+            "ai_writer_course": course,
+            "ai_writer_pages": pages,
+        },
+    )
 
 
 @login_required

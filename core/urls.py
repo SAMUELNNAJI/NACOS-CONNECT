@@ -23,6 +23,7 @@ urlpatterns = [
     path("groups/<int:group_id>/toggle-join/", views.toggle_group_join, name="toggle_group_join"),
     path("groups/<int:group_id>/post/", views.create_group_post, name="create_group_post"),
     path("events/", views.events, name="events"),
+    path("ai-project-writer/", views.ai_project_writer, name="ai_project_writer"),
     path("settings/", views.settings_page, name="settings"),
     path("help/", views.help_support, name="help_support"),
     path("profile/", views.profile, name="profile"),

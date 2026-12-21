@@ -1,0 +1,89 @@
+<section class="ai-writer-page">
+  <div class="ai-writer-hero">
+    <div class="ai-writer-orb ai-writer-orb-one"></div>
+    <div class="ai-writer-orb ai-writer-orb-two"></div>
+    <div class="ai-writer-heading">
+      <span class="ai-writer-kicker"><i data-lucide="sparkles"></i> AI Academic Assistant</span>
+      <h1>Transform your idea into<br><em>a polished project.</em></h1>
+      <p>Configure your academic requirements and let Groq AI create a structured draft.</p>
+    </div>
+    <div class="ai-writer-badge">
+      <i data-lucide="brain-circuit"></i>
+      <div><strong>Groq Powered</strong><span>Academic drafting</span></div>
+    </div>
+  </div>
+
+  <div class="ai-writer-workspace">
+    <div class="ai-writer-config-wrap">
+      <div class="ai-writer-panel-title">
+        <div class="ai-writer-panel-icon"><i data-lucide="sliders-horizontal"></i></div>
+        <div><span>Project setup</span><strong>Tell us what you're writing</strong></div>
+      </div>
+      <form class="ai-writer-config" method="post" action="{% url 'core:ai_project_writer' %}">
+        {% csrf_token %}
+        <label class="ai-writer-field ai-writer-topic">
+          <span>Project topic</span>
+          <textarea name="topic" rows="5" maxlength="1000" required placeholder="e.g. Design and Implementation of an Online Student Attendance Management System">{{ ai_writer_topic }}</textarea>
+        </label>
+        <div class="ai-writer-fields">
+          <label class="ai-writer-field">
+            <span>Department</span>
+            <input name="department" maxlength="120" value="{{ ai_writer_department }}" placeholder="e.g. Computer Science">
+          </label>
+          <label class="ai-writer-field">
+            <span>Course of study</span>
+            <input name="course" maxlength="120" value="{{ ai_writer_course }}" placeholder="e.g. Software Engineering">
+          </label>
+          <label class="ai-writer-field ai-writer-pages-field">
+            <span>Number of pages</span>
+            <select name="pages" aria-label="Number of pages">
+              <option value="5" {% if ai_writer_pages == 5 %}selected{% endif %}>5 pages</option>
+              <option value="10" {% if ai_writer_pages == 10 %}selected{% endif %}>10 pages</option>
+              <option value="15" {% if ai_writer_pages == 15 %}selected{% endif %}>15 pages</option>
+              <option value="20" {% if ai_writer_pages == 20 %}selected{% endif %}>20 pages</option>
+              <option value="25" {% if ai_writer_pages == 25 %}selected{% endif %}>25 pages</option>
+              <option value="30" {% if ai_writer_pages == 30 %}selected{% endif %}>30 pages</option>
+              <option value="40" {% if ai_writer_pages == 40 %}selected{% endif %}>40 pages</option>
+              <option value="50" {% if ai_writer_pages == 50 %}selected{% endif %}>50 pages</option>
+              <option value="60" {% if ai_writer_pages == 60 %}selected{% endif %}>60 pages</option>
+              <option value="80" {% if ai_writer_pages == 80 %}selected{% endif %}>80 pages</option>
+              <option value="100" {% if ai_writer_pages == 100 %}selected{% endif %}>100 pages</option>
+            </select>
+          </label>
+        </div>
+        <button class="ai-writer-submit" type="submit"><i data-lucide="wand-sparkles"></i><span>Generate project draft</span><i data-lucide="arrow-right"></i></button>
+      </form>
+    </div>
+
+    <aside class="ai-writer-aside">
+      <div class="ai-writer-aside-card">
+        <i data-lucide="file-check-2"></i>
+        <strong>Structured drafting</strong>
+        <p>Organized chapters, methodology and references.</p>
+      </div>
+      <div class="ai-writer-aside-card">
+        <i data-lucide="shield-check"></i>
+        <strong>Academic integrity</strong>
+        <p>Sources and findings are not invented.</p>
+      </div>
+      <div class="ai-writer-aside-tip"><i data-lucide="lightbulb"></i><span>Add a clear topic and discipline for better results.</span></div>
+    </aside>
+  </div>
+
+  {% if ai_writer_error %}
+    <div class="ai-writer-alert" role="alert">{{ ai_writer_error }}</div>
+  {% endif %}
+
+  {% if generated_project %}
+    <article class="ai-writer-output">
+      <div class="ai-writer-output-head">
+        <div>
+          <span>Generated draft</span>
+          <h2>{{ ai_writer_topic }}</h2>
+        </div>
+        <button type="button" onclick="window.print()"><i data-lucide="printer"></i> Print</button>
+      </div>
+      <div class="ai-writer-document">{{ generated_project|linebreaksbr }}</div>
+    </article>
+  {% endif %}
+</section>

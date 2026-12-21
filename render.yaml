@@ -22,3 +22,7 @@ services:
         sync: false
       - key: IMAGEKIT_FOLDER
         value: "/nacos-connect"
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_MODEL
+        value: "llama-3.3-70b-versatile"
