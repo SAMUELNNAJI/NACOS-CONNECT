@@ -864,7 +864,44 @@ def explore(request):
 
 @login_required
 def marketplace(request):
-    return render(request, "core/home.html", {"products": Product.objects.select_related("seller"), "page_template": "core/marketplace_content.html", "page_styles": "css/marketplace.css", "active_page": "marketplace"})
+    PAGE_SIZE = 12
+    page = max(1, int(request.GET.get("page", 1)))
+    offset = (page - 1) * PAGE_SIZE
+    qs = Product.objects.select_related("seller").order_by("-created_at")
+    total = qs.count()
+    has_more = (offset + PAGE_SIZE) < total
+    products_page = qs[offset: offset + PAGE_SIZE]
+    if request.GET.get("format") == "json":
+        items = [
+            {
+                "id": p.id,
+                "title": p.title,
+                "description": p.description[:105] if p.description else "",
+                "price": str(p.price),
+                "category": p.category,
+                "category_display": p.get_category_display(),
+                "image_url": p.image_url or "",
+                "contact": p.contact,
+                "created_at": p.created_at.isoformat(),
+                "seller_id": p.seller_id,
+                "seller_name": p.seller.get_full_name() or p.seller.username,
+                "seller_username": p.seller.username,
+                "seller_avatar": _get_profile(p.seller).get_avatar_url(),
+                "chat_url": reverse("core:chat", args=[p.seller_id]),
+                "edit_url": reverse("core:edit_product", args=[p.id]),
+                "delete_url": reverse("core:delete_product", args=[p.id]),
+            }
+            for p in products_page
+        ]
+        return JsonResponse({"products": items, "has_more": has_more, "next_page": page + 1})
+    return render(request, "core/home.html", {
+        "products": products_page,
+        "market_has_more": has_more,
+        "market_next_page": page + 1,
+        "page_template": "core/marketplace_content.html",
+        "page_styles": "css/marketplace.css",
+        "active_page": "marketplace",
+    })
 
 
 @login_required
@@ -932,16 +969,24 @@ def saved_posts(request):
 @login_required
 def notifications(request):
     from django.utils.timesince import timesince
+    PAGE_SIZE = 15
+    page = max(1, int(request.GET.get("page", 1)))
+    offset = (page - 1) * PAGE_SIZE
+
     notifs_qs = (
         Notification.objects.filter(recipient=request.user)
-        .select_related("actor", "post")[:50]
+        .select_related("actor", "post")
+        .order_by("-created_at")
     )
+    total = notifs_qs.count()
+    notifs_page = notifs_qs[offset: offset + PAGE_SIZE]
+
     pending_reqs = {
         fr.from_user_id: fr.id
         for fr in Friend.objects.filter(to_user=request.user, status="pending")
     }
     notif_items = []
-    for n in notifs_qs:
+    for n in notifs_page:
         actor_profile = _get_profile(n.actor)
         post_img = ""
         if n.post:
@@ -966,8 +1011,14 @@ def notifications(request):
             "friend_request_id": friend_req_id,
         })
     unread = Notification.objects.filter(recipient=request.user, is_read=False).count()
+    has_more = (offset + PAGE_SIZE) < total
     if request.GET.get("format") == "json":
-        return JsonResponse({"notifications": notif_items, "unread_count": unread})
+        return JsonResponse({
+            "notifications": notif_items,
+            "unread_count": unread,
+            "has_more": has_more,
+            "next_page": page + 1,
+        })
     return render(
         request,
         "core/home.html",
@@ -976,6 +1027,8 @@ def notifications(request):
             "page_styles": "css/notifications.css",
             "active_page": "notifications",
             "notifications_list": notif_items,
+            "notif_has_more": has_more,
+            "notif_next_page": page + 1,
         },
     )
 
@@ -1347,11 +1400,20 @@ def _serialize_group_post(gp):
 @login_required
 def groups(request):
     _ensure_default_groups()
-    all_groups = list(
-        CommunityGroup.objects.prefetch_related("memberships__user", "posts").all()
-    )
-    serialized = [_serialize_group(g, request.user) for g in all_groups]
-    my_groups = [g for g in serialized if g["is_joined"]]
+    PAGE_SIZE = 12
+    page = max(1, int(request.GET.get("page", 1)))
+    offset = (page - 1) * PAGE_SIZE
+    all_groups_qs = CommunityGroup.objects.prefetch_related("memberships__user", "posts").all()
+    total = all_groups_qs.count()
+    has_more = (offset + PAGE_SIZE) < total
+    groups_page = list(all_groups_qs[offset: offset + PAGE_SIZE])
+    serialized = [_serialize_group(g, request.user) for g in groups_page]
+    if request.GET.get("format") == "json":
+        return JsonResponse({"groups": serialized, "has_more": has_more, "next_page": page + 1})
+    # For the initial page load give all groups so the JS can show "my groups" strip
+    all_groups = list(all_groups_qs)
+    all_serialized = [_serialize_group(g, request.user) for g in all_groups]
+    my_groups = [g for g in all_serialized if g["is_joined"]]
     return render(
         request,
         "core/home.html",
@@ -1359,9 +1421,10 @@ def groups(request):
             "page_template": "core/groups_content.html",
             "page_styles": "css/groups.css",
             "active_page": "groups",
-            "groups_json": json.dumps(serialized),
+            "groups_json": json.dumps(all_serialized[:PAGE_SIZE]),
+            "groups_has_more": has_more,
             "my_groups_count": len(my_groups),
-            "total_groups_count": len(serialized),
+            "total_groups_count": total,
         },
     )
 
@@ -1524,6 +1587,30 @@ def elibrary(request):
         .distinct()
         .order_by("category")
     )
+    PAGE_SIZE = 12
+    page = max(1, int(request.GET.get("page", 1)))
+    offset = (page - 1) * PAGE_SIZE
+    total = resources.count()
+    has_more = (offset + PAGE_SIZE) < total
+    resources_page = resources[offset: offset + PAGE_SIZE]
+
+    if request.GET.get("format") == "json":
+        items = [
+            {
+                "id": r.id,
+                "title": r.title,
+                "description": r.description[:110] if r.description else "",
+                "category": r.category,
+                "author": r.author,
+                "resource_type": r.resource_type,
+                "resource_type_display": r.get_resource_type_display(),
+                "downloads": r.downloads,
+                "open_url": reverse("core:open_library_resource", args=[r.id]),
+            }
+            for r in resources_page
+        ]
+        return JsonResponse({"resources": items, "has_more": has_more, "next_page": page + 1})
+
     return render(
         request,
         "core/home.html",
@@ -1531,9 +1618,11 @@ def elibrary(request):
             "page_template": "core/elibrary_content.html",
             "page_styles": "css/elibrary.css",
             "active_page": "elibrary",
-            "library_resources": resources,
+            "library_resources": resources_page,
             "library_categories": categories,
             "elibrary_error": error,
+            "elib_has_more": has_more,
+            "elib_next_page": page + 1,
         },
     )
 

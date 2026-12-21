@@ -468,5 +468,49 @@
 
   renderMyGroups();
   renderGrid();
+
+  // ── See More for Discover grid ──
+  let grpNextPage = {{ groups_has_more|yesno:"2,0" }};
+  let grpLoadingMore = false;
+  const grpSeeMoreWrap = document.createElement("div");
+  grpSeeMoreWrap.id = "grpSeeMoreWrap";
+  grpSeeMoreWrap.className = "see-more-wrap";
+  grpSeeMoreWrap.style.display = grpNextPage ? "" : "none";
+  grpSeeMoreWrap.innerHTML = '<button type="button" class="see-more-btn" id="grpSeeMoreBtn"><i data-lucide="chevron-down"></i> See more groups</button>';
+  grid.after(grpSeeMoreWrap);
+  refreshIcons();
+
+  document.getElementById("grpSeeMoreBtn")?.addEventListener("click", async () => {
+    if (grpLoadingMore || !grpNextPage) return;
+    grpLoadingMore = true;
+    const btn = document.getElementById("grpSeeMoreBtn");
+    btn.disabled = true;
+    btn.innerHTML = '<i data-lucide="loader"></i> Loading…';
+    refreshIcons();
+    try {
+      const r = await fetch(`/groups/?format=json&page=${grpNextPage}`, {
+        cache: "no-store", headers: { "X-Requested-With": "XMLHttpRequest" }
+      });
+      const data = await r.json();
+      (data.groups || []).forEach(g => { groupsData.push(g); });
+      renderMyGroups();
+      renderGrid();
+      if (data.has_more) {
+        grpNextPage = data.next_page;
+        btn.disabled = false;
+        btn.innerHTML = '<i data-lucide="chevron-down"></i> See more groups';
+        refreshIcons();
+      } else {
+        grpNextPage = 0;
+        grpSeeMoreWrap.style.display = "none";
+      }
+    } catch(_) {
+      btn.disabled = false;
+      btn.innerHTML = '<i data-lucide="chevron-down"></i> See more groups';
+    } finally {
+      grpLoadingMore = false;
+    }
+  });
+
 })();
 </script>

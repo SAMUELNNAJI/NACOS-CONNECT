@@ -67,6 +67,7 @@
       window.CSRF_TOKEN          = "{{ csrf_token }}";
       window.CURRENT_USER_NAME   = "{{ request.user.get_full_name|default:request.user.username|escapejs }}";
       window.CURRENT_USER_AVATAR = "{{ request.user.profile.get_avatar_url|escapejs }}";
+      window.CURRENT_USER_ID     = {{ request.user.id }};
     </script>
     {% if page_template %}{% include page_template %}<script>document.querySelectorAll('.page-carousel').forEach(carousel=>{const slides=carousel.querySelectorAll('.page-slide'),dots=carousel.querySelectorAll('.page-dot');let current=0;const show=index=>{slides[current].classList.remove('is-active');dots[current]?.classList.remove('is-active');current=index;slides[current].classList.add('is-active');dots[current]?.classList.add('is-active')};dots.forEach((dot,index)=>dot.addEventListener('click',()=>show(index)));setInterval(()=>show((current+1)%slides.length),5000)});</script>{% else %}
     <section class="hero" aria-label="NACOS campus highlights" aria-roledescription="carousel">

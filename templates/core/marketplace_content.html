@@ -107,6 +107,14 @@
     </article>
     {% endfor %}
   </section>
+  {% if market_has_more %}
+  <div class="see-more-wrap" id="marketSeeMoreWrap">
+    <button type="button" class="see-more-btn" id="marketSeeMoreBtn" data-next="{{ market_next_page }}">
+      <i data-lucide="chevron-down"></i> See more listings
+    </button>
+  </div>
+  {% endif %}
+
   {% else %}
   <section class="empty-market">
     <div class="empty-icon"><i data-lucide="shopping-bag"></i></div>
@@ -139,6 +147,71 @@
       activeCat = btn.dataset.cat || 'all';
       applyFilter();
     });
+  });
+})();
+</script>
+
+<!-- market load-more script -->
+
+<script>
+(function(){
+  const btn = document.getElementById("marketSeeMoreBtn");
+  if (!btn) return;
+  const grid = document.getElementById("productGrid");
+  btn.addEventListener("click", async () => {
+    const page = btn.dataset.next || 2;
+    btn.disabled = true;
+    btn.innerHTML = '<i data-lucide="loader"></i> Loading…';
+    window.lucide?.createIcons({ attrs: { "stroke-width": 2.5, width: null, height: null } });
+    try {
+      const r = await fetch(`/marketplace/?format=json&page=${page}`, {
+        cache: "no-store", headers: { "X-Requested-With": "XMLHttpRequest" }
+      });
+      const data = await r.json();
+      const me = window._currentUserId || 0;
+      (data.products || []).forEach(p => {
+        const card = document.createElement("article");
+        card.className = "product-card";
+        card.dataset.category = p.category;
+        card.dataset.search = (p.title + " " + p.description + " " + p.seller_name).toLowerCase();
+        const img = p.image_url
+          ? `<img src="${p.image_url}" alt="${p.title}" loading="lazy">`
+          : `<div class="product-placeholder"><i data-lucide="shopping-bag"></i></div>`;
+        const price = parseFloat(p.price).toLocaleString("en-NG", {minimumFractionDigits:2});
+        const isMine = String(p.seller_id) === String(window.CURRENT_USER_ID || "");
+        const actions = isMine
+          ? `<div class="product-owner-actions"><a class="product-edit-btn" href="${p.edit_url}"><i data-lucide="pencil"></i> Edit Product</a></div>`
+          : `<a class="product-msg-btn" href="${p.chat_url}"><i data-lucide="message-circle"></i> Message Seller</a>`;
+        card.innerHTML = `
+          <div class="product-media">${img}<span class="product-cat-pill">${p.category_display}</span></div>
+          <div class="product-details">
+            <div class="product-price-row"><strong class="product-price">₦${price}</strong></div>
+            <h3 class="product-title">${p.title}</h3>
+            <p class="product-desc">${p.description}</p>
+            <div class="product-seller-bar">
+              <a class="product-seller-link" href="/profile/${p.seller_username}/">
+                ${p.seller_avatar ? `<img class="product-seller-av" src="${p.seller_avatar}" alt="${p.seller_name}">` : `<span class="product-seller-av ph profile-icon"><i data-lucide="user-round"></i></span>`}
+                <span class="product-seller-name">${p.seller_name}</span>
+              </a>
+              <span class="product-contact-chip"><i data-lucide="phone"></i> ${p.contact.substring(0,18)}</span>
+            </div>
+            ${actions}
+          </div>`;
+        if (grid) grid.appendChild(card);
+      });
+      window.lucide?.createIcons({ attrs: { "stroke-width": 2.5, width: null, height: null } });
+      if (data.has_more) {
+        btn.dataset.next = data.next_page;
+        btn.disabled = false;
+        btn.innerHTML = '<i data-lucide="chevron-down"></i> See more listings';
+        window.lucide?.createIcons({ attrs: { "stroke-width": 2.5, width: null, height: null } });
+      } else {
+        document.getElementById("marketSeeMoreWrap")?.remove();
+      }
+    } catch(_) {
+      btn.disabled = false;
+      btn.innerHTML = '<i data-lucide="chevron-down"></i> See more listings';
+    }
   });
 })();
 </script>

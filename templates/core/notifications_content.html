@@ -126,6 +126,14 @@ html[data-theme="dark"] .notif-act-btn.decline{background:var(--surface-raised);
   {% endif %}
 </div>
 
+{% if notif_has_more %}
+<div class="see-more-wrap" id="notifSeeMoreWrap">
+  <button type="button" class="see-more-btn" id="notifSeeMoreBtn" data-next="{{ notif_next_page }}">
+    <i data-lucide="chevron-down"></i> See more notifications
+  </button>
+</div>
+{% endif %}
+
 <script>
 (() => {
   window.lucide?.createIcons({ attrs: { 'stroke-width': 2.5, width: null, height: null } });
