@@ -74,6 +74,7 @@
 .ai-writer-chat-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end}
 .ai-writer-chat-form textarea{box-sizing:border-box;width:100%;border:1px solid #d8e3dc;border-radius:12px;padding:11px;background:#f8fbf9;color:#17201a;font:700 13px 'Nunito Sans',Arial,sans-serif;resize:vertical}
 .ai-writer-document h1,.ai-writer-document h2,.ai-writer-document h3,.ai-writer-print-content h1,.ai-writer-print-content h2,.ai-writer-print-content h3{color:inherit;text-align:left}
+.ai-standard-title-page h1{text-align:center!important}
 .ai-writer-document p,.ai-writer-print-content p{text-align:justify}
 .ai-writer-document ul,.ai-writer-print-content ul{padding-left:22px}
 .ai-academic-table{width:100%;margin:16px 0;border-collapse:collapse;font-family:'Times New Roman',serif;font-size:10pt;background:#fff;color:#17201a}
@@ -91,6 +92,7 @@
 .ai-title-year{margin-bottom:0!important}
 .ai-standard-toc{height:100%;padding:8mm 4mm}
 .ai-standard-toc h1{text-align:center;font-size:16pt;margin:0 0 18mm}
+.ai-toc-continued{text-align:center;font-size:14pt;margin:0 0 12mm;font-weight:700}
 .ai-toc-row{display:grid;grid-template-columns:minmax(0,1fr) 1fr auto;align-items:end;gap:5px;margin:0 0 8px;font-size:11pt}
 .ai-toc-row i{height:1px;border-bottom:1px dotted #555;margin-bottom:3px}
 .ai-toc-row b{font-weight:400}
@@ -158,9 +160,10 @@ html[data-theme="dark"] .ai-writer-aside-tip{background:rgba(223,174,41,.14);col
   .ai-writer-print-document{display:block!important;background:#fff}
   .ai-writer-print-page{display:flex!important;flex-direction:column;width:210mm;min-height:297mm;height:297mm;box-sizing:border-box;margin:0;padding:22mm 18mm 18mm;background:#fff;color:#111;font-family:'Times New Roman',serif;font-size:12pt;line-height:1.5;overflow:hidden;break-after:page;page-break-after:always}
   .ai-writer-print-page:last-child{break-after:auto;page-break-after:auto}
-  .ai-writer-print-content{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:flex-start;overflow:hidden}
+  .ai-writer-print-content{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:flex-start;overflow:visible}
   .ai-writer-print-content>.ai-standard-title-page,.ai-writer-print-content>.ai-standard-toc{flex:1;min-height:0}
   .ai-writer-print-content p{margin:0 0 8pt;orphans:3;widows:3}
   .ai-writer-print-content h1,.ai-writer-print-content h2,.ai-writer-print-content h3{break-after:avoid;page-break-after:avoid}
+  .ai-writer-print-content .ai-standard-title-page h1,.ai-writer-print-content .ai-standard-toc h1,.ai-writer-print-content .ai-toc-continued{text-align:center!important}
   .ai-writer-print-content table{break-inside:avoid;page-break-inside:avoid}
 }

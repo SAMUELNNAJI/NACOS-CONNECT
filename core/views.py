@@ -179,7 +179,7 @@ def _extract_academic_headings(text):
         if match:
             title = _academic_inline_html(match.group(2))
             headings.append(title)
-    return headings[:30]
+    return headings[:80]
 
 
 def _title_page_html(topic, department, course):
@@ -202,22 +202,32 @@ def _title_page_html(topic, department, course):
 
 def _table_of_contents_html(headings):
     standard = [
-        "Title Page",
-        "Declaration",
-        "Certification",
-        "Dedication",
-        "Acknowledgements",
-        "Abstract",
-        "Table of Contents",
+        ("Title Page", 1),
+        ("Declaration", 2),
+        ("Certification", 3),
+        ("Dedication", 4),
+        ("Acknowledgements", 5),
+        ("Abstract", 6),
+        ("Table of Contents", 7),
+        ("List of Figures", 8),
+        ("List of Tables", 9),
     ]
-    combined = standard + (headings or [])
+    # Content headings start at page 10 (after title + TOC pages)
+    content_start = 10
     rows = []
-    for index, title in enumerate(combined):
-        page_number = 1 if index < 7 else 8 + index
-        rows.append(
-            f'<div class="ai-toc-row"><span>{title}</span><i></i><b>{page_number}</b></div>'
-        )
-    return '<div class="ai-standard-toc"><h1>TABLE OF CONTENTS</h1>' + "".join(rows) + "</div>"
+    for title, pg in standard:
+        rows.append(f'<div class="ai-toc-row"><span>{title}</span><i></i><b>{pg}</b></div>')
+    for i, title in enumerate(headings or []):
+        rows.append(f'<div class="ai-toc-row"><span>{title}</span><i></i><b>{content_start + i}</b></div>')
+
+    # Split into pages of ~28 rows each so the TOC never overflows a single page
+    ROWS_PER_PAGE = 28
+    pages = []
+    for chunk_start in range(0, max(1, len(rows)), ROWS_PER_PAGE):
+        chunk = rows[chunk_start:chunk_start + ROWS_PER_PAGE]
+        header = '<h1>TABLE OF CONTENTS</h1>' if chunk_start == 0 else '<h2 class="ai-toc-continued">TABLE OF CONTENTS (continued)</h2>'
+        pages.append('<div class="ai-standard-toc">' + header + "".join(chunk) + "</div>")
+    return pages  # list of page HTML strings
 
 
 @login_required
@@ -1564,7 +1574,7 @@ def ai_project_writer(request):
             except (TypeError, ValueError):
                 pages = 20
             pages = max(5, min(pages, 100))
-            stage_count = max(1, (pages + 9) // 10)
+            stage_count = max(1, (pages + 6) // 7)  # ~7 content pages per stage
             state = {
                 "topic": topic,
                 "department": department,
@@ -1593,11 +1603,22 @@ def ai_project_writer(request):
                 stage = state["stage"]
                 stage_count = state["stage_count"]
                 remaining = pages - sum(state.get("chunk_pages", []))
-                chunk_pages = min(10, remaining)
+                chunk_pages = min(7, remaining)  # 7 pages × 550 words = 3850 words, well within token limit
                 if stage_count <= 5:
                     section_map = ["Title pages, Abstract and Chapter One", "Chapter Two", "Chapter Three", "Chapter Four", "Chapter Five, References and Appendices"]
                 else:
-                    section_map = ["Title pages and Abstract", "Chapter One", "Chapter Two", "Chapter Two (continued)", "Chapter Three", "Chapter Three (continued)", "Chapter Four", "Chapter Four (continued)", "Chapter Five", "References and Appendices"]
+                    section_map = [
+                        "Title pages and Abstract",
+                        "Chapter One: Introduction",
+                        "Chapter Two: Literature Review",
+                        "Chapter Two: Literature Review (continued)",
+                        "Chapter Three: Methodology",
+                        "Chapter Three: Methodology (continued)",
+                        "Chapter Four: Results and Discussion",
+                        "Chapter Four: Results and Discussion (continued)",
+                        "Chapter Five: Conclusion and Recommendations",
+                        "References and Appendices",
+                    ]
                 section = section_map[min(stage, len(section_map) - 1)]
                 prior_context = "\n\n".join(state.get("chunks", []))[-10000:]
                 prompt = (
@@ -1609,8 +1630,14 @@ def ai_project_writer(request):
                     f"Write dense, thorough academic prose; replace short bullet summaries with full explanatory paragraphs wherever possible.\n"
                     f"Department: {state.get('department') or 'Not specified'}; "
                     f"course: {state.get('course') or 'Not specified'}.\n"
+                    "STRICT FORMATTING RULES — follow every rule exactly:\n"
+                    "- Every section and subsection MUST start with its own heading line using # marks (e.g. ## ABSTRACT, ## CHAPTER ONE, ### 1.1 Background).\n"
+                    "- The Abstract section MUST begin with the heading line: ## ABSTRACT\n"
+                    "- Chapter headings must use format: ## CHAPTER ONE: INTRODUCTION (all caps, numbered).\n"
+                    "- Subsection headings must use format: ### 1.1 Title of Subsection\n"
+                    "- Never omit a heading. Never start writing body text without its section heading above it.\n"
                     "Continue coherently from the prior project text. Do not repeat earlier sections. "
-                    "Use formal academic language, numbered headings, and plain hyphen bullets. "
+                    "Use formal academic language. "
                     "Do not invent authors, publications, statistics or findings. "
                     "For tables, use pipe-separated Markdown tables only. "
                     "Do not use asterisks for headings or emphasis.\n\n"
@@ -1620,16 +1647,31 @@ def ai_project_writer(request):
                 response = client.chat.completions.create(
                     model=settings.GROQ_MODEL,
                     messages=[
-                        {"role": "system", "content": "You are an academic project writing assistant. Produce the assigned section only, with deep but concise academic coverage. Never fabricate sources or findings."},
+                        {"role": "system", "content": "You are an academic project writing assistant. Produce the assigned section only, with deep academic coverage. Every section and subsection must begin with its own Markdown heading (##  or ###). The Abstract must be headed ## ABSTRACT. Chapter headings must follow the format ## CHAPTER ONE: INTRODUCTION. Never write body text without its heading. Never fabricate sources or findings."},
                         {"role": "user", "content": prompt},
                     ],
                     temperature=0.35,
-                    max_tokens=8000,
+                    max_tokens=9000,
                 )
                 chunk = response.choices[0].message.content or ""
                 if not chunk:
                     error = "The AI returned an empty stage."
                 else:
+                    # If this is the first stage and the abstract heading is missing, insert it.
+                    # The AI sometimes writes abstract body text without the ## ABSTRACT heading.
+                    if stage == 0:
+                        has_abstract_heading = bool(re.search(r"(?i)^#{1,3}\s*ABSTRACT", chunk, re.MULTILINE))
+                        if not has_abstract_heading:
+                            # Insert ## ABSTRACT before the first paragraph that looks like an abstract
+                            # (i.e. the first non-heading paragraph after any "ABSTRACT" keyword line)
+                            abstract_keyword = re.search(r"(?im)^(ABSTRACT\s*[\n\r])", chunk)
+                            if abstract_keyword:
+                                chunk = chunk[:abstract_keyword.start()] + "## ABSTRACT\n\n" + chunk[abstract_keyword.end():]
+                            else:
+                                # No keyword at all — prepend the heading before the first paragraph
+                                first_para = re.search(r"(?m)^[^#\n].{40,}", chunk)
+                                if first_para:
+                                    chunk = chunk[:first_para.start()] + "## ABSTRACT\n\n" + chunk[first_para.start():]
                     state.setdefault("chunks", []).append(chunk)
                     state.setdefault("chunk_pages", []).append(chunk_pages)
                     state["stage"] = stage + 1
@@ -1642,10 +1684,13 @@ def ai_project_writer(request):
     course = state.get("course", "")
     pages = state.get("pages", 20)
     generated_project = "\n\n".join(state.get("chunks", []))
-    generated_pages = sum(state.get("chunk_pages", []))
+    # Count actual words produced so the progress bar reflects reality
+    _raw = re.sub(r"<[^>]+>", " ", generated_project)
+    generated_pages = max(sum(state.get("chunk_pages", [])), len(re.findall(r"\S+", _raw)) // 550)
     blocks = _academic_document_blocks(generated_project)
     requested_print_pages = pages if pages >= 5 else 5
-    print_pages = [_title_page_html(topic, department, course), _table_of_contents_html(_extract_academic_headings(generated_project))]
+    toc_pages = _table_of_contents_html(_extract_academic_headings(generated_project))
+    print_pages = [_title_page_html(topic, department, course)] + toc_pages
     content_page_count = max(1, requested_print_pages - len(print_pages))
     content_pages = _paginate_academic_blocks(blocks, content_page_count)
     print_pages.extend(content_pages)
