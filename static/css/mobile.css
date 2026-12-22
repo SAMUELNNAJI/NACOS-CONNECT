@@ -169,7 +169,7 @@
   main > .feed,
   main > article.feed { order:5; }
   /* Home post modal sits outside main so needs no order, just z-index */
-  #homePostModal { z-index:400; }
+  #homePostModal { z-index:2147483100; }
   .post-header { gap:10px; }
   .post-header .avatar { width:52px; height:52px; }
   .post-header h2 { font-size:17px; }

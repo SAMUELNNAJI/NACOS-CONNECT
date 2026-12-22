@@ -372,6 +372,13 @@ html[data-theme="dark"] .prof-upload-inner p{color:var(--text)}
   .prof-about-grid{grid-template-columns:1fr}
   .prof-about-nav{border-right:0;border-bottom:1px solid #e2ebe2;flex-direction:row;overflow-x:auto}
 }
+@media(max-width:760px){
+  /* Modals slide up as bottom sheets so the submit button is always above the nav bar */
+  .prof-modal-backdrop{align-items:flex-end;padding:0}
+  .prof-modal{border-radius:20px 20px 0 0;max-width:100%;max-height:calc(100dvh - 80px);width:100%}
+  .prof-modal-foot{padding-bottom:max(16px, env(safe-area-inset-bottom))}
+  .prof-upload-zone{cursor:pointer}
+}
 @media(max-width:540px){
   .prof-wrap{padding:0 2px}
   .prof-cover,.prof-cover-placeholder{height:175px}
