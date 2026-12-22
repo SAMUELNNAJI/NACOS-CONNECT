@@ -607,7 +607,7 @@
 </div>
 
 <!-- ── PROFILE STORY VIEWER MODAL ── -->
-<div id="profStoryViewer" style="display:none;position:fixed;inset:0;z-index:600;background:rgba(0,0,0,.92);align-items:center;justify-content:center" role="dialog" aria-modal="true">
+<div id="profStoryViewer" style="display:none;position:fixed;inset:0;z-index:2147483150;background:rgba(0,0,0,.92);align-items:center;justify-content:center" role="dialog" aria-modal="true">
   <div id="psvProgressRow" style="position:absolute;top:16px;left:50%;transform:translateX(-50%);display:flex;gap:4px;width:min(400px,90vw);z-index:2"></div>
   <div style="position:absolute;top:40px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;width:min(400px,90vw);z-index:2">
     <img id="psvAvatar" src="" alt="" style="width:38px;height:38px;border-radius:50%;object-fit:cover;border:2px solid #fff;background:#1a3d2a">
@@ -676,7 +676,7 @@
 
   let activePostFilter = 'all';
 
-  function openModal(el)  { if(el){ el.style.display=''; document.body.style.overflow='hidden'; refreshIcons(); } }
+  function openModal(el)  { if(el){ el.style.display='flex'; document.body.style.overflow='hidden'; refreshIcons(); } }
   function closeModal(el) { if(el){ el.style.display='none'; document.body.style.overflow=''; } }
 
   document.querySelectorAll('.prof-modal-backdrop').forEach(bd => {

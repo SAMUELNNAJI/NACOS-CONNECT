@@ -238,7 +238,7 @@
 .prof-upload-inner small{font-size:12px;font-weight:700;color:#8fa898;text-align:center}
 
 /* Modals shared base */
-.prof-modal-backdrop{position:fixed;inset:0;z-index:350;background:rgba(0,0,0,.58);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:16px;animation:fadeInBd .2s ease}
+.prof-modal-backdrop{position:fixed;inset:0;z-index:2147483100;background:rgba(0,0,0,.58);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:16px;animation:fadeInBd .2s ease}
 @keyframes fadeInBd{from{opacity:0}to{opacity:1}}
 .prof-modal{background:#fff;border-radius:20px;width:100%;max-width:520px;box-shadow:0 24px 64px rgba(0,0,0,.28);animation:slideUpM .22s ease;overflow:hidden;display:flex;flex-direction:column;max-height:90dvh}
 @keyframes slideUpM{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
@@ -281,7 +281,7 @@
 .post-modal-submit:disabled{opacity:.45;cursor:not-allowed}
 
 /* Lightbox */
-.prof-lightbox{display:none;position:fixed;inset:0;z-index:550;background:rgba(0,0,0,.92);align-items:center;justify-content:center;padding:20px}
+.prof-lightbox{display:none;position:fixed;inset:0;z-index:2147483200;background:rgba(0,0,0,.92);align-items:center;justify-content:center;padding:20px}
 .prof-lightbox img{max-width:min(92vw,960px);max-height:84vh;border-radius:14px;object-fit:contain}
 .prof-lightbox-close{position:absolute;top:18px;right:18px;width:40px;height:40px;border:0;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;display:grid;place-items:center;cursor:pointer}
 .prof-lightbox-caption{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);padding:8px 16px;border-radius:10px;background:rgba(0,0,0,.6);color:#fff;font:700 14px 'Nunito Sans',sans-serif;max-width:90vw;text-align:center}
