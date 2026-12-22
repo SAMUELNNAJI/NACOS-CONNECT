@@ -37,6 +37,46 @@ from .models import (
 )
 
 
+def seo_landing(request):
+    return render(request, "core/seo.html")
+
+
+def robots_txt(request):
+    content = (
+        "User-agent: *\n"
+        "Allow: /\n"
+        "Disallow: /admin/\n"
+        "Disallow: /auth/password-reset/\n"
+        f"Sitemap: {request.build_absolute_uri('/sitemap.xml')}\n"
+    )
+    return HttpResponse(content, content_type="text/plain")
+
+
+def sitemap_xml(request):
+    paths = [
+        ("", "1.0", "daily"),
+        ("seo/", "0.9", "weekly"),
+        ("auth/login/", "0.8", "monthly"),
+        ("auth/register/", "0.8", "monthly"),
+        ("help/", "0.6", "monthly"),
+    ]
+    origin = request.build_absolute_uri("/").rstrip("/")
+    urls = "".join(
+        "<url>"
+        f"<loc>{html.escape(origin + '/' + path)}</loc>"
+        f"<changefreq>{changefreq}</changefreq>"
+        f"<priority>{priority}</priority>"
+        "</url>"
+        for path, priority, changefreq in paths
+    )
+    xml = (
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+        f"{urls}</urlset>"
+    )
+    return HttpResponse(xml, content_type="application/xml")
+
+
 def _academic_inline_html(text):
     text = html.escape(text or "")
     text = re.sub(r"^#{1,6}\s*", "", text)
@@ -261,6 +301,48 @@ def _table_of_contents_html(headings):
 def post_detail(request, post_id):
     post = get_object_or_404(Post, id=post_id)
     return redirect(f"{reverse('core:home')}?post={post.id}")
+
+
+def _absolute_share_url(request, url, fallback="/static/images/nacos-app-icon-512.png"):
+    if not url:
+        url = fallback
+    if url.startswith(("http://", "https://")):
+        return url
+    return request.build_absolute_uri(url)
+
+
+def share_post_preview(request, post_id):
+    post = get_object_or_404(Post, id=post_id)
+    author_name = post.author.get_full_name() or post.author.username
+    post_image = post.image.url if post.image else post.image_url
+    if post.audience != "public":
+        post_image = ""
+    image = _absolute_share_url(request, post_image)
+    description = (post.content or f"{author_name} shared an update").strip()
+    if len(description) > 300:
+        description = description[:297] + "..."
+    return render(request, "social/share_preview.html", {
+        "share_title": f"{author_name} on NACOS Connect",
+        "share_description": description,
+        "share_image": image,
+        "share_type": "article",
+        "destination": f"/?post={post.id}",
+    })
+
+
+def share_profile_preview(request, username):
+    profile_user = get_object_or_404(User, username=username)
+    profile_obj = _get_profile(profile_user)
+    display_name = profile_user.get_full_name() or profile_user.username
+    image = _absolute_share_url(request, profile_obj.get_avatar_url())
+    description = profile_obj.bio or f"View {display_name}'s profile on NACOS Connect."
+    return render(request, "social/share_preview.html", {
+        "share_title": f"{display_name} | NACOS Connect",
+        "share_description": description,
+        "share_image": image,
+        "share_type": "profile",
+        "destination": f"/profile/{profile_user.username}/",
+    })
 
 
 def pwa_manifest(request):
@@ -2012,6 +2094,7 @@ def profile(request, username=None):
             "author_id": profile_user.id,
             "author_name": profile_user.get_full_name() or profile_user.username,
             "author_avatar": stories_list[0]["image_url"] if stories_list else profile_obj.get_avatar_url(),
+            "is_me": profile_user.id == request.user.id,
             "stories": stories_list,
         }
         if stories_list
@@ -2541,6 +2624,22 @@ def get_stories(request):
             "created_at": _format_local_time(s.created_at, "%H:%M"),
         })
     return JsonResponse({"groups": list(groups.values())})
+
+
+@login_required
+@require_http_methods(["POST"])
+def delete_story(request, story_id):
+    from authentication.models import Story
+
+    story = get_object_or_404(Story, id=story_id)
+    if story.author_id != request.user.id:
+        return JsonResponse({"error": "You can only delete your own stories."}, status=403)
+
+    cutoff = timezone.now() - datetime.timedelta(hours=24)
+    if story.image:
+        story.image.delete(save=False)
+    story.delete()
+    return JsonResponse({"ok": True, "expired": story.created_at < cutoff})
 
 
 @login_required

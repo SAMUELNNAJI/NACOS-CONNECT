@@ -88,6 +88,7 @@
             <button type="button" class="prof-btn-secondary" id="viewOwnStoryBtn"><i data-lucide="circle-play"></i> Story</button>
           {% endif %}
         {% endif %}
+        <button type="button" class="prof-btn-secondary" id="profShareProfileBtn"><i data-lucide="share-2"></i> Share profile</button>
       </div>
     </div>
   </div>
@@ -614,6 +615,7 @@
       <div id="psvName" style="color:#fff;font-size:14px;font-weight:900;line-height:1.1"></div>
       <div id="psvTime" style="color:rgba(255,255,255,.7);font-size:12px;font-weight:700"></div>
     </div>
+    <button type="button" id="psvDelete" aria-label="Delete story" title="Delete story" style="display:none;margin-left:auto;place-items:center;width:34px;height:34px;border:0;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;cursor:pointer"><i data-lucide="trash-2"></i></button>
     <button type="button" id="psvClose" style="margin-left:auto;display:grid;place-items:center;width:34px;height:34px;border:0;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;cursor:pointer"><i data-lucide="x"></i></button>
   </div>
   <img id="psvImage" src="" alt="" style="max-width:min(420px,92vw);max-height:80vh;border-radius:16px;object-fit:contain;position:relative;z-index:1">
@@ -629,6 +631,22 @@
 (()=>{
   const refreshIcons = () => window.lucide?.createIcons({attrs:{'stroke-width':2.5,width:null,height:null}});
   refreshIcons();
+
+  $('profShareProfileBtn')?.addEventListener('click', async () => {
+    const shareUrl = `${location.origin}/share/profile/{% if profile_user.username %}{{ profile_user.username|urlencode }}{% endif %}/`;
+    const shareData = {
+      title: '{{ profile_user.get_full_name|default:profile_user.username|escapejs }} | NACOS Connect',
+      text: 'View this profile on NACOS Connect',
+      url: shareUrl,
+    };
+    try {
+      if (navigator.share) await navigator.share(shareData);
+      else {
+        await navigator.clipboard.writeText(shareUrl);
+        alert('Profile link copied.');
+      }
+    } catch (_) {}
+  });
 
   const $    = id => document.getElementById(id);
   const show = el => { if(el) el.style.display=''; };
@@ -871,6 +889,11 @@
     $('psvName').textContent = storyGroup.author_name;
     $('psvTime').textContent = s.created_at;
     $('psvAvatar').src = avatarUrl || s.image_url;
+    const deleteButton = $('psvDelete');
+    if (deleteButton) {
+      deleteButton.style.display = storyGroup.is_me ? 'grid' : 'none';
+      deleteButton.style.marginLeft = storyGroup.is_me ? 'auto' : '';
+    }
     if (s.caption) { $('psvCaption').textContent = s.caption; $('psvCaption').style.display = 'block'; }
     else { $('psvCaption').style.display = 'none'; }
 
@@ -890,6 +913,33 @@
     psvTimer = setTimeout(() => { psvIdx += 1; renderProfileStory(); }, 5000);
   }
   $('psvClose')?.addEventListener('click', closeStoryViewer);
+  $('psvDelete')?.addEventListener('click', async () => {
+    if (!storyGroup?.is_me || !storyGroup.stories?.[psvIdx]) return;
+    if (!confirm('Delete this story?')) return;
+    const story = storyGroup.stories[psvIdx];
+    const button = $('psvDelete');
+    button.disabled = true;
+    try {
+      const res = await fetch(`/stories/${story.id}/delete/`, {
+        method: 'POST',
+        headers: {'X-CSRFToken': getCSRF(), 'X-Requested-With': 'XMLHttpRequest'},
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) { alert(data.error || 'Could not delete story.'); return; }
+      storyGroup.stories.splice(psvIdx, 1);
+      if (storyGroup.stories.length) {
+        psvIdx = Math.min(psvIdx, storyGroup.stories.length - 1);
+        renderProfileStory();
+      } else {
+        closeStoryViewer();
+        window.location.reload();
+      }
+    } catch (e) {
+      alert('Network error. Please try again.');
+    } finally {
+      button.disabled = false;
+    }
+  });
   $('psvPrev')?.addEventListener('click', () => { psvIdx = Math.max(0, psvIdx - 1); renderProfileStory(); });
   $('psvNext')?.addEventListener('click', () => { psvIdx += 1; renderProfileStory(); });
   psv?.addEventListener('click', e => { if (e.target === psv) closeStoryViewer(); });

@@ -485,7 +485,7 @@
     modal.querySelector('#nacosShareCopyBtn').addEventListener('click', async () => {
       if (!shareCtx) return;
       const postId = shareCtx.postId;
-      const url = `${location.origin}/posts/${postId}/view/`;
+      const url = `${location.origin}/share/posts/${postId}/`;
       try { await navigator.clipboard.writeText(url); } catch (_) {}
       try {
         const res = await apiPost(`/posts/${postId}/share/`, { mode: 'copy' });
@@ -708,7 +708,7 @@
       }
 
       if (e.target.closest('.js-copy-link')) {
-        const url = `${location.origin}/posts/${postId}/view/`;
+        const url = `${location.origin}/share/posts/${postId}/`;
         try { await navigator.clipboard.writeText(url); } catch (_) {}
         card.querySelector('.post-more-menu')?.classList.remove('open');
         showToast('Post link copied!');

@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}NACOS Connect | Student Community at Kenule Beeson Saro-Wiwa Polytechnic{% endblock %}
+{% block meta_description %}NACOS Connect helps Kenule Beeson Saro-Wiwa Polytechnic students connect, share resources, join groups, discover opportunities and grow together.{% endblock %}
+{% block og_title %}NACOS Connect — Learn, Connect and Grow{% endblock %}
+{% block og_description %}A student community for NACOS members at Kenule Beeson Saro-Wiwa Polytechnic.{% endblock %}
+{% block twitter_title %}NACOS Connect — Learn, Connect and Grow{% endblock %}
+{% block twitter_description %}A student community for NACOS members at Kenule Beeson Saro-Wiwa Polytechnic.{% endblock %}
+
+{% block content %}
+<main style="max-width:980px;margin:0 auto;padding:48px 24px;font-family:'Nunito Sans',Arial,sans-serif;color:#17251c">
+  <a href="{% url 'core:home' %}" style="display:inline-flex;align-items:center;gap:10px;color:#087832;font-weight:900;text-decoration:none">
+    <img src="{% static 'images/nacos-logo-transparent.png' %}" alt="NACOS" width="44" height="44">
+    NACOS Connect
+  </a>
+  <h1 style="font-size:clamp(42px,7vw,72px);line-height:.95;letter-spacing:-.05em;margin:64px 0 24px">The student community built for NACOS.</h1>
+  <p style="font-size:21px;line-height:1.6;max-width:760px">Connect with members of the Nigeria Association of Computing Students at Kenule Beeson Saro-Wiwa Polytechnic, share knowledge and opportunities, discover groups and build lasting campus connections.</p>
+  <div style="display:flex;gap:12px;flex-wrap:wrap;margin:32px 0">
+    <a href="{% url 'authentication:register' %}" style="background:#087832;color:white;border-radius:999px;padding:14px 22px;font-weight:900;text-decoration:none">Join NACOS Connect</a>
+    <a href="{% url 'authentication:login' %}" style="border:2px solid #087832;color:#087832;border-radius:999px;padding:12px 22px;font-weight:900;text-decoration:none">Sign in</a>
+  </div>
+  <section aria-labelledby="features">
+    <h2 id="features">Everything your NACOS community needs</h2>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px">
+      <article style="border:1px solid #dce6df;border-radius:18px;padding:20px"><h3>Connect</h3><p>Meet classmates and NACOS members across departments.</p></article>
+      <article style="border:1px solid #dce6df;border-radius:18px;padding:20px"><h3>Learn</h3><p>Discover posts, resources and opportunities in one place.</p></article>
+      <article style="border:1px solid #dce6df;border-radius:18px;padding:20px"><h3>Collaborate</h3><p>Create groups, exchange ideas and build projects together.</p></article>
+    </div>
+  </section>
+</main>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  "name": "NACOS Connect",
+  "description": "A student community platform for NACOS members at Kenule Beeson Saro-Wiwa Polytechnic.",
+  "url": "{{ request.scheme }}://{{ request.get_host }}",
+  "logo": "{{ request.scheme }}://{{ request.get_host }}{% static 'images/nacos-logo-transparent.png' %}"
+}
+</script>
+{% endblock %}

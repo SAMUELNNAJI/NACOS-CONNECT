@@ -4,7 +4,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="NACOS Connect — learn, connect and grow together.">
+  <meta name="description" content="{% block meta_description %}NACOS Connect — learn, connect and grow together with NACOS students.{% endblock %}">
+  <meta name="robots" content="{% block meta_robots %}index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1{% endblock %}">
+  <link rel="canonical" href="{% block canonical_url %}{{ request.scheme }}://{{ request.get_host }}{{ request.path }}{% endblock %}">
+  <meta property="og:type" content="{% block og_type %}website{% endblock %}">
+  <meta property="og:site_name" content="NACOS Connect">
+  <meta property="og:title" content="{% block og_title %}NACOS Connect{% endblock %}">
+  <meta property="og:description" content="{% block og_description %}Learn, connect and grow together with NACOS students.{% endblock %}">
+  <meta property="og:url" content="{% block og_url %}{{ request.scheme }}://{{ request.get_host }}{{ request.path }}{% endblock %}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{% block twitter_title %}NACOS Connect{% endblock %}">
+  <meta name="twitter:description" content="{% block twitter_description %}Learn, connect and grow together with NACOS students.{% endblock %}">
   <meta name="theme-color" content="#087832">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">

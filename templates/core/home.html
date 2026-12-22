@@ -5,6 +5,21 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#087832">
+  <meta name="description" content="NACOS Connect — learn, connect and grow with students at Kenule Beeson Saro-Wiwa Polytechnic.">
+  <link rel="canonical" href="{{ request.scheme }}://{{ request.get_host }}/">
+  <meta property="og:locale" content="en_NG">
+  <meta property="og:site_name" content="NACOS Connect">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="NACOS Connect">
+  <meta property="og:description" content="Learn, connect and grow with NACOS students.">
+  <meta property="og:url" content="{{ request.scheme }}://{{ request.get_host }}/">
+  <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'images/nacos-app-icon-512.png' %}">
+  <meta property="og:image:secure_url" content="{{ request.scheme }}://{{ request.get_host }}{% static 'images/nacos-app-icon-512.png' %}">
+  <meta property="og:image:alt" content="NACOS Connect">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="NACOS Connect">
+  <meta name="twitter:description" content="Learn, connect and grow with NACOS students.">
+  <meta name="twitter:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'images/nacos-app-icon-512.png' %}">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="manifest" href="{% url 'core:pwa_manifest' %}">
@@ -278,6 +293,7 @@
           <div id="svAuthorName"></div>
           <div id="svStoryTime"></div>
         </div>
+        <button id="svDelete" type="button" aria-label="Delete story" title="Delete story" style="display:none;margin-left:auto;border:0;border-radius:50%;width:34px;height:34px;place-items:center;background:rgba(255,255,255,.18);color:#fff;cursor:pointer"><i data-lucide="trash-2"></i></button>
         <button id="svClose" class="story-close" type="button" aria-label="Close story"><i data-lucide="x"></i></button>
       </div>
       <!-- Image -->
@@ -650,6 +666,10 @@
       svName.textContent  = group.author_name;
       svAvatar.src  = group.author_avatar||story.image_url||'';
       svTime.textContent  = story.created_at;
+      const deleteButton = document.getElementById('svDelete');
+      if (deleteButton) {
+        deleteButton.style.display = group.is_me ? 'grid' : 'none';
+      }
       if(story.caption){ svCaption.textContent=story.caption; svCaption.style.display='block'; }
       else              { svCaption.style.display='none'; }
 
@@ -694,6 +714,23 @@
     document.getElementById('svPrev').addEventListener('click', ()=>advanceStory(-1));
     document.getElementById('svNext').addEventListener('click', ()=>advanceStory(1));
     const storyCsrf = document.querySelector('[name=csrfmiddlewaretoken]')?.value || window.CSRF_TOKEN || '';
+    document.getElementById('svDelete')?.addEventListener('click', async ()=>{
+      const story=svGroups[svGroupIdx]?.stories[svStoryIdx];
+      if(!story || !confirm('Delete this story?')) return;
+      const button=document.getElementById('svDelete');
+      button.disabled=true;
+      try {
+        const res=await fetch(`/stories/${story.id}/delete/`,{method:'POST',headers:{'X-CSRFToken':storyCsrf,'X-Requested-With':'XMLHttpRequest'}});
+        const data=await res.json();
+        if(!res.ok || !data.ok){ alert(data.error||'Could not delete story.'); return; }
+        closeViewer();
+        await loadStories();
+      } catch(e) {
+        alert('Network error. Please try again.');
+      } finally {
+        button.disabled=false;
+      }
+    });
     document.getElementById('svReact')?.addEventListener('click', async ()=>{
       const story=svGroups[svGroupIdx]?.stories[svStoryIdx];
       if(!story) return;
