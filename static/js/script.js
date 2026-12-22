@@ -311,22 +311,6 @@ function initializeSidebarActiveState() {
   });
 }
 
-function initializeOnlinePeople() {
-  const people = document.querySelector('.people');
-  if (!people) return;
-  photoSet.forEach(number => {
-    const person = makeElement('div', 'online-person');
-    const avatar = makeElement('span', 'profile-icon');
-    avatar.setAttribute('aria-label', 'Online NACOSite');
-    const icon = makeElement('i');
-    icon.dataset.lucide = 'user-round';
-    avatar.appendChild(icon);
-    const status = makeElement('i', 'online-status');
-    person.append(avatar, status);
-    people.append(person);
-  });
-}
-
 function initializeStaticFeed() {
   const main = document.querySelector('main');
   const firstPost = document.querySelector('.feed');
@@ -735,7 +719,6 @@ function initializePage() {
 
   initializeMobileHeader();
   initializeNavIcons();
-  initializeOnlinePeople();
   const searchInput = initializeSearch();
   initializeTheme();
   initializeSidebarActiveState();
