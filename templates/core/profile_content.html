@@ -637,6 +637,21 @@
 
 <script>
 (()=>{
+  const $    = id => document.getElementById(id);
+  const show = el => { if(el) el.style.display=''; };
+  const hide = el => { if(el) el.style.display='none'; };
+  const CS   = el => el ? getComputedStyle(el).display !== 'none' : false;
+
+  const esc = s => String(s ?? '')
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
+  const getCSRF = () => {
+    const m = document.cookie.match(/(?:^|; )csrftoken=([^;]*)/);
+    if (m) return decodeURIComponent(m[1]);
+    return document.querySelector('input[name="csrfmiddlewaretoken"]')?.value || window.CSRF_TOKEN || '';
+  };
+
   const refreshIcons = () => window.lucide?.createIcons({attrs:{'stroke-width':2.5,width:null,height:null}});
   refreshIcons();
 
@@ -655,21 +670,6 @@
       }
     } catch (_) {}
   });
-
-  const $    = id => document.getElementById(id);
-  const show = el => { if(el) el.style.display=''; };
-  const hide = el => { if(el) el.style.display='none'; };
-  const CS   = el => el ? getComputedStyle(el).display !== 'none' : false;
-
-  const esc = s => String(s ?? '')
-    .replace(/&/g,'&amp;').replace(/</g,'&lt;')
-    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-
-  const getCSRF = () => {
-    const m = document.cookie.match(/(?:^|; )csrftoken=([^;]*)/);
-    if (m) return decodeURIComponent(m[1]);
-    return document.querySelector('input[name="csrfmiddlewaretoken"]')?.value || '';
-  };
 
   const UPDATE_URL      = "{% url 'core:update_profile' %}";
   const CREATE_POST_URL = "{% url 'core:create_post' %}";
@@ -691,6 +691,7 @@
     bd.addEventListener('click', e => { if(e.target===bd) closeModal(bd); });
   });
   document.addEventListener('keydown', e => {
+    if (lightbox && !document.body.contains(lightbox)) return;
     if(e.key==='Escape') {
       document.querySelectorAll('.prof-modal-backdrop').forEach(closeModal);
       closeLightbox();
@@ -1499,10 +1500,27 @@
     if (res.ok) {
       $('storyProgressText').textContent = 'Story shared! ✓';
       if (!storyGroup) {
-        storyGroup = { author_id: {{ profile_user.id }}, author_name: profileName, author_avatar: res.image_url, stories: [] };
+        storyGroup = { author_id: {{ profile_user.id }}, author_name: profileName, author_avatar: res.image_url, is_me: true, stories: [] };
       }
       storyGroup.stories.unshift({ id: res.story_id, image_url: res.image_url, caption: res.caption || '', created_at: res.created_at });
-      $('profAvatarRing')?.classList.add('has-story');
+      const ring = $('profAvatarRing');
+      if (ring) {
+        ring.classList.add('has-story');
+        ring.title = 'View story';
+      }
+      if (!$('viewOwnStoryBtn')) {
+        const editBtn = $('openEditProfileBtn');
+        if (editBtn) {
+          const viewBtn = document.createElement('button');
+          viewBtn.type = 'button';
+          viewBtn.className = 'prof-btn-secondary';
+          viewBtn.id = 'viewOwnStoryBtn';
+          viewBtn.innerHTML = '<i data-lucide="circle-play"></i> View story';
+          viewBtn.addEventListener('click', openStoryViewer);
+          editBtn.after(viewBtn);
+          refreshIcons();
+        }
+      }
       setTimeout(() => {
         closeModal(storyModal);
         storyZone.reset();
