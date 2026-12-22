@@ -2147,9 +2147,14 @@ def update_profile(request):
     # Handle multipart file uploads (avatar / cover)
     if request.content_type and "multipart" in request.content_type:
         if "avatar" in request.FILES:
+            upload = request.FILES["avatar"]
+            if upload.size > 5 * 1024 * 1024:
+                return JsonResponse({"error": "Profile photo must be 5 MB or smaller."}, status=400)
+            if not (upload.content_type or "").startswith("image/"):
+                return JsonResponse({"error": "Please choose a valid image file."}, status=400)
             if profile.avatar:
                 profile.avatar.delete(save=False)
-            profile.avatar = request.FILES["avatar"]
+            profile.avatar = upload
             profile.avatar_url = ""
             profile.save()
             return JsonResponse({
@@ -2157,9 +2162,14 @@ def update_profile(request):
                 "avatar_url": profile.get_avatar_url(),
             })
         if "cover" in request.FILES:
+            upload = request.FILES["cover"]
+            if upload.size > 5 * 1024 * 1024:
+                return JsonResponse({"error": "Cover photo must be 5 MB or smaller."}, status=400)
+            if not (upload.content_type or "").startswith("image/"):
+                return JsonResponse({"error": "Please choose a valid image file."}, status=400)
             if profile.cover:
                 profile.cover.delete(save=False)
-            profile.cover = request.FILES["cover"]
+            profile.cover = upload
             profile.cover_url = ""
             profile.save()
             return JsonResponse({
