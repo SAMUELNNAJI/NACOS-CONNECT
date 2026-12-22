@@ -106,13 +106,29 @@
       if (Array.isArray(data.online_friends)) {
         const peopleEl = document.getElementById('onlineFriendsPeople');
         if (peopleEl) {
-          peopleEl.innerHTML = data.online_friends.length
-            ? data.online_friends.slice(0, 12).map(f => `
+          if (data.online_friends.length) {
+            peopleEl.innerHTML = data.online_friends.slice(0, 12).map(f => `
                 <a class="online-person-link" href="${esc(f.chat_url || ('/chat/' + f.id + '/'))}" title="Chat with ${esc(f.full_name)}">
                   ${f.avatar_url ? `<img src="${esc(f.avatar_url)}" alt="${esc(f.full_name)}">` : `<span class="online-person-ph profile-icon" aria-label="${esc(f.full_name)}"><i data-lucide="user-round"></i></span>`}
                   ${f.is_online ? '<i class="online-dot"></i>' : ''}
-                </a>`).join('')
-            : '<p style="margin:4px 0;font-size:12.5px;font-weight:700;color:#637168">Add friends to see who\'s online and chat.</p>';
+                </a>`).join('');
+            window.lucide?.createIcons({ attrs: { 'stroke-width': 2.2, width: null, height: null } });
+          } else if (!peopleEl.querySelector('.online-empty-state')) {
+            peopleEl.innerHTML = `
+              <div class="online-empty-state">
+                <div class="online-empty-badge">
+                  <div class="online-empty-icon"><i data-lucide="users-round"></i></div>
+                  <span class="online-empty-pulse" aria-hidden="true"></span>
+                </div>
+                <p class="online-empty-title">No friends online yet</p>
+                <p class="online-empty-sub">Connect with fellow NACOSites to see who’s active and start chatting.</p>
+                <a class="online-empty-cta" href="/friends/" data-ajax>
+                  <i data-lucide="user-plus"></i>
+                  <span>Find Friends</span>
+                </a>
+              </div>`;
+            window.lucide?.createIcons({ attrs: { 'stroke-width': 2.2, width: null, height: null } });
+          }
         }
         const modalList = document.getElementById('onlineFriendsModalList');
         if (modalList) {
@@ -126,7 +142,19 @@
                   </div>
                   <span class="online-chat-pill">Chat</span>
                 </a>`).join('')
-            : '<p style="text-align:center;color:#637168;font-weight:700;padding:18px 0">No friends added yet.</p>';
+            : `<div class="online-empty-state" style="margin:6px 0">
+                <div class="online-empty-badge">
+                  <div class="online-empty-icon"><i data-lucide="users-round"></i></div>
+                  <span class="online-empty-pulse" aria-hidden="true"></span>
+                </div>
+                <p class="online-empty-title">No friends added yet</p>
+                <p class="online-empty-sub">Find classmates and friends to see their online status and message them.</p>
+                <a class="online-empty-cta" href="/friends/" data-ajax>
+                  <i data-lucide="user-plus"></i>
+                  <span>Find Friends</span>
+                </a>
+              </div>`;
+          window.lucide?.createIcons({ attrs: { 'stroke-width': 2.2, width: null, height: null } });
         }
       }
     } catch (_) {}
