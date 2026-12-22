@@ -14,21 +14,24 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 
 def _load_render_env():
-    """Load ignored local Render environment exports for local development."""
-    env_file = BASE_DIR / ".env.render"
-    if not env_file.exists():
-        return
-    for raw_line in env_file.read_text(encoding="utf-8").splitlines():
-        line = raw_line.strip()
-        if not line or line.startswith("#") or "=" not in line:
+    """Load environment variables from .env.render (Render.com) or .env (VPS) for local/server dev."""
+    # Try .env first (VPS production), then .env.render (Render.com local dev)
+    for candidate in [BASE_DIR / ".env", BASE_DIR / ".env.render"]:
+        env_file = candidate
+        if not env_file.exists():
             continue
-        key, value = line.split("=", 1)
-        key = key.strip()
-        value = value.strip()
-        if len(value) >= 2 and value[0] == value[-1] and value[0] in {"'", '"'}:
-            value = value[1:-1]
-        if key and key not in os.environ:
-            os.environ[key] = value
+        for raw_line in env_file.read_text(encoding="utf-8").splitlines():
+            line = raw_line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, value = line.split("=", 1)
+            key = key.strip()
+            value = value.strip()
+            if len(value) >= 2 and value[0] == value[-1] and value[0] in {"'", '"'}:
+                value = value[1:-1]
+            if key and key not in os.environ:
+                os.environ[key] = value
+        break  # stop after the first file found
 
 
 _load_render_env()

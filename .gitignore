@@ -3,5 +3,7 @@ __pycache__/
 .env
 .env.render
 .env.local
+.env.production
 db.sqlite3
 staticfiles/
+*.sock
