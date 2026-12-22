@@ -5,7 +5,7 @@ from . import views
 
 app_name = "authentication"
 urlpatterns = [
-    path("login/", auth_views.LoginView.as_view(template_name="authentication/login.html"), name="login"),
+    path("login/", views.SiteLoginView.as_view(), name="login"),
     path("register/", views.register, name="register"),
     path("password-reset/", auth_views.PasswordResetView.as_view(template_name="authentication/password_reset.html"), name="password_reset"),
     path("password-reset/done/", auth_views.PasswordResetDoneView.as_view(template_name="authentication/password_reset_done.html"), name="password_reset_done"),

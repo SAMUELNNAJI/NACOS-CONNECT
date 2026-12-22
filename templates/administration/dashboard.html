@@ -1,5 +1,1364 @@
+{% load static %}
 <!doctype html>
-<html lang="en">
-<head><meta charset="utf-8"><title>Administration | NACOS Connect</title></head>
-<body><main><h1>NACOS Connect Administration</h1><p>Use the <a href="{% url 'admin:index' %}">Django admin</a> to manage the site.</p></main></body>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Command Center | NACOS Connect</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #070c09;
+      --bg-elevated: #0d1611;
+      --card: #111c16;
+      --card-hover: #16251d;
+      --border: rgba(118, 220, 60, 0.14);
+      --border-strong: rgba(118, 220, 60, 0.30);
+      --text: #eef6f0;
+      --text-muted: #8ea596;
+      --text-dim: #5e7466;
+      --primary: #10b981;
+      --primary-bright: #76dc3c;
+      --primary-deep: #065f46;
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.14);
+      --warning: #f59e0b;
+      --warning-soft: rgba(245, 158, 11, 0.14);
+      --info: #38bdf8;
+      --info-soft: rgba(56, 189, 248, 0.14);
+      --success-soft: rgba(16, 185, 129, 0.15);
+      --shadow: 0 18px 45px rgba(0, 0, 0, 0.45);
+      --radius: 18px;
+    }
+    [data-theme="light"] {
+      --bg: #f2f6f3;
+      --bg-elevated: #ffffff;
+      --card: #ffffff;
+      --card-hover: #f7fbf8;
+      --border: rgba(8, 120, 50, 0.12);
+      --border-strong: rgba(8, 120, 50, 0.28);
+      --text: #0f1b14;
+      --text-muted: #54685b;
+      --text-dim: #819488;
+      --shadow: 0 12px 30px rgba(8, 40, 20, 0.08);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(900px 420px at 15% -5%, rgba(16, 185, 129, 0.16), transparent 65%),
+        radial-gradient(700px 380px at 90% 5%, rgba(118, 220, 60, 0.10), transparent 60%);
+      z-index: 0;
+    }
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: 270px 1fr;
+      min-height: 100vh;
+    }
+
+    /* ── Sidebar ── */
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      padding: 22px 16px;
+      background: var(--bg-elevated);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      overflow-y: auto;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 4px 8px;
+      text-decoration: none;
+      color: inherit;
+    }
+    .brand-mark {
+      width: 42px; height: 42px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #087832, #76dc3c);
+      display: grid; place-items: center;
+      color: #04130a;
+      font-weight: 800;
+      box-shadow: 0 8px 24px rgba(118, 220, 60, 0.25);
+      flex-shrink: 0;
+    }
+    .brand-text strong { display: block; font-size: 16px; font-weight: 800; letter-spacing: -0.02em; }
+    .brand-text span { font-size: 11px; font-weight: 700; color: var(--primary-bright); text-transform: uppercase; letter-spacing: 0.08em; }
+
+    .nav-group-label {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--text-dim);
+      padding: 0 12px;
+      margin: 6px 0 4px;
+    }
+    .nav-list { display: flex; flex-direction: column; gap: 4px; }
+    .nav-btn {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      padding: 11px 14px;
+      border: 1px solid transparent;
+      border-radius: 13px;
+      background: transparent;
+      color: var(--text-muted);
+      font: 600 14px 'Plus Jakarta Sans', sans-serif;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      text-align: left;
+    }
+    .nav-btn svg { width: 18px; height: 18px; flex-shrink: 0; }
+    .nav-btn:hover { background: var(--card); color: var(--text); }
+    .nav-btn.active {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.18), rgba(118, 220, 60, 0.10));
+      border-color: var(--border-strong);
+      color: var(--text);
+      font-weight: 700;
+    }
+    .nav-btn.active svg { color: var(--primary-bright); }
+    .nav-badge {
+      margin-left: auto;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      font-family: 'JetBrains Mono', monospace;
+      background: var(--danger-soft);
+      color: #fca5a5;
+    }
+    [data-theme="light"] .nav-badge { color: #b91c1c; }
+    .nav-badge.zero { display: none; }
+
+    .sidebar-foot {
+      margin-top: auto;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .back-site-link {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 14px; border-radius: 12px;
+      background: var(--card); border: 1px solid var(--border);
+      color: var(--text); text-decoration: none;
+      font-size: 13px; font-weight: 700;
+      transition: border-color 0.15s;
+    }
+    .back-site-link:hover { border-color: var(--border-strong); }
+
+    /* ── Main Content ── */
+    .main { padding: 24px 30px 60px; max-width: 1480px; width: 100%; margin: 0 auto; }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 12px; }
+    .mobile-menu-btn {
+      display: none;
+      width: 40px; height: 40px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      place-items: center;
+      cursor: pointer;
+    }
+    .page-title h1 { margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -0.03em; }
+    .page-title p { margin: 3px 0 0; font-size: 13px; color: var(--text-muted); }
+
+    .topbar-actions { display: flex; align-items: center; gap: 10px; }
+    .live-pill {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 7px 13px; border-radius: 999px;
+      background: var(--success-soft);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      font-size: 12px; font-weight: 700; color: var(--primary-bright);
+    }
+    .live-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--primary-bright);
+      box-shadow: 0 0 0 0 rgba(118, 220, 60, 0.7);
+      animation: pulse 1.8s infinite;
+    }
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(118, 220, 60, 0.7); }
+      70% { box-shadow: 0 0 0 8px rgba(118, 220, 60, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(118, 220, 60, 0); }
+    }
+    .icon-btn {
+      width: 40px; height: 40px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      display: grid; place-items: center;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .icon-btn:hover { border-color: var(--border-strong); background: var(--card-hover); }
+
+    /* ── Panels ── */
+    .tab-panel { display: none; animation: fadeIn 0.2s ease; }
+    .tab-panel.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* ── KPI Bento Grid ── */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+    .kpi-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.18s ease, border-color 0.18s ease;
+    }
+    .kpi-card:hover { transform: translateY(-2px); border-color: var(--border-strong); }
+    .kpi-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .kpi-label { font-size: 12px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; }
+    .kpi-icon {
+      width: 36px; height: 36px; border-radius: 11px;
+      display: grid; place-items: center;
+      background: var(--success-soft); color: var(--primary-bright);
+    }
+    .kpi-icon.warn { background: var(--warning-soft); color: var(--warning); }
+    .kpi-icon.danger { background: var(--danger-soft); color: var(--danger); }
+    .kpi-icon.info { background: var(--info-soft); color: var(--info); }
+    .kpi-val {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 30px; font-weight: 700; letter-spacing: -0.03em;
+      line-height: 1.1;
+    }
+    .kpi-sub { margin-top: 8px; font-size: 12px; color: var(--text-muted); font-weight: 600; }
+    .kpi-sub b { color: var(--primary-bright); }
+
+    /* ── Charts Grid ── */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 1.6fr 1fr;
+      gap: 18px;
+      margin-bottom: 22px;
+    }
+    .panel-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+    .panel-head {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; margin-bottom: 16px; flex-wrap: wrap;
+    }
+    .panel-head h3 { margin: 0; font-size: 16px; font-weight: 800; letter-spacing: -0.01em; }
+    .panel-head small { color: var(--text-muted); font-size: 12px; font-weight: 600; }
+
+    .range-pills { display: flex; gap: 6px; background: var(--bg-elevated); padding: 4px; border-radius: 10px; border: 1px solid var(--border); }
+    .range-pill {
+      padding: 5px 10px; border: 0; border-radius: 7px;
+      background: transparent; color: var(--text-muted);
+      font: 700 12px 'Plus Jakarta Sans', sans-serif; cursor: pointer;
+    }
+    .range-pill.active { background: var(--primary); color: #fff; }
+    .chart-box { position: relative; height: 280px; width: 100%; }
+
+    .bottom-overview-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.25fr;
+      gap: 18px;
+    }
+
+    /* ── Activity Timeline ── */
+    .activity-list { display: flex; flex-direction: column; gap: 10px; max-height: 360px; overflow-y: auto; padding-right: 4px; }
+    .activity-item {
+      display: flex; align-items: flex-start; gap: 12px;
+      padding: 11px 13px; border-radius: 13px;
+      background: var(--bg-elevated); border: 1px solid var(--border);
+    }
+    .act-dot {
+      width: 32px; height: 32px; border-radius: 10px;
+      display: grid; place-items: center; flex-shrink: 0;
+      background: var(--success-soft); color: var(--primary-bright);
+    }
+    .act-dot.takedown, .act-dot.appeal { background: var(--danger-soft); color: var(--danger); }
+    .act-dot.product { background: var(--warning-soft); color: var(--warning); }
+    .act-dot.library, .act-dot.admin { background: var(--info-soft); color: var(--info); }
+    .act-dot svg { width: 16px; height: 16px; }
+    .act-body { flex: 1; min-width: 0; }
+    .act-title { font-size: 13px; font-weight: 600; line-height: 1.35; word-break: break-word; }
+    .act-meta { margin-top: 3px; font-size: 11px; color: var(--text-muted); font-weight: 600; display: flex; gap: 8px; flex-wrap: wrap; }
+
+    /* ── Toolbar & Filters ── */
+    .toolbar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; margin-bottom: 18px; flex-wrap: wrap;
+    }
+    .search-box {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 14px; border-radius: 13px;
+      background: var(--card); border: 1px solid var(--border);
+      min-width: 260px; flex: 1; max-width: 420px;
+    }
+    .search-box svg { width: 17px; height: 17px; color: var(--text-muted); }
+    .search-box input {
+      border: 0; background: transparent; color: var(--text);
+      font: 600 14px 'Plus Jakarta Sans', sans-serif; width: 100%; outline: none;
+    }
+    .filter-pills { display: flex; gap: 8px; flex-wrap: wrap; }
+    .filter-pill {
+      padding: 8px 14px; border-radius: 11px;
+      border: 1px solid var(--border); background: var(--card);
+      color: var(--text-muted); font: 700 13px 'Plus Jakarta Sans', sans-serif;
+      cursor: pointer; transition: all 0.15s;
+    }
+    .filter-pill.active {
+      background: linear-gradient(135deg, #087832, #10b981);
+      border-color: transparent; color: #fff;
+    }
+
+    /* ── Tables & Moderation Cards ── */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; }
+    th {
+      text-align: left; padding: 12px 14px;
+      font-size: 11px; font-weight: 800; text-transform: uppercase;
+      letter-spacing: 0.08em; color: var(--text-dim);
+      border-bottom: 1px solid var(--border);
+    }
+    td {
+      padding: 14px; font-size: 13px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    tr:hover td { background: rgba(118, 220, 60, 0.03); }
+
+    .user-cell { display: flex; align-items: center; gap: 11px; }
+    .avatar-sm {
+      width: 38px; height: 38px; border-radius: 50%;
+      object-fit: cover; background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      display: grid; place-items: center; font-weight: 800; font-size: 13px; color: var(--primary-bright);
+      flex-shrink: 0;
+    }
+    .status-badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 10px; border-radius: 999px;
+      font-size: 11px; font-weight: 800;
+    }
+    .status-active { background: var(--success-soft); color: var(--primary-bright); }
+    .status-suspended, .status-removed, .status-rejected { background: var(--danger-soft); color: #fca5a5; }
+    [data-theme="light"] .status-suspended, [data-theme="light"] .status-removed, [data-theme="light"] .status-rejected { color: #b91c1c; }
+    .status-pending { background: var(--warning-soft); color: var(--warning); }
+    .status-staff { background: var(--info-soft); color: var(--info); }
+
+    .btn-row { display: flex; gap: 7px; flex-wrap: wrap; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 7px 12px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--bg-elevated); color: var(--text);
+      font: 700 12px 'Plus Jakarta Sans', sans-serif;
+      cursor: pointer; transition: all 0.15s;
+    }
+    .btn svg { width: 14px; height: 14px; }
+    .btn:hover { border-color: var(--border-strong); }
+    .btn-danger { background: var(--danger-soft); border-color: rgba(239, 68, 68, 0.35); color: #fca5a5; }
+    [data-theme="light"] .btn-danger { color: #b91c1c; }
+    .btn-danger:hover { background: var(--danger); color: #fff; }
+    .btn-success { background: var(--success-soft); border-color: rgba(16, 185, 129, 0.35); color: var(--primary-bright); }
+    .btn-success:hover { background: var(--primary); color: #fff; }
+
+    .mod-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 16px;
+    }
+    .mod-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .mod-card.is-removed { border-color: rgba(239, 68, 68, 0.35); }
+    .mod-media {
+      width: 100%; height: 170px; object-fit: cover;
+      border-radius: 12px; background: var(--bg-elevated);
+    }
+    .mod-reason-box {
+      padding: 9px 12px; border-radius: 10px;
+      background: var(--danger-soft);
+      font-size: 12px; font-weight: 600; color: #fca5a5;
+    }
+    [data-theme="light"] .mod-reason-box { color: #991b1b; }
+
+    .empty-state {
+      text-align: center; padding: 48px 20px;
+      color: var(--text-muted); font-size: 14px; font-weight: 600;
+    }
+
+    /* ── Modal ── */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 1000;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(6px);
+      display: none; align-items: center; justify-content: center;
+      padding: 20px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      width: 100%; max-width: 480px;
+      background: var(--card); border: 1px solid var(--border-strong);
+      border-radius: 20px; padding: 22px;
+      box-shadow: var(--shadow);
+    }
+    .modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .modal-head h3 { margin: 0; font-size: 18px; font-weight: 800; }
+    .preset-chips { display: flex; flex-wrap: wrap; gap: 7px; margin: 12px 0; }
+    .preset-chip {
+      padding: 6px 11px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--bg-elevated);
+      color: var(--text-muted); font: 600 12px 'Plus Jakarta Sans', sans-serif;
+      cursor: pointer;
+    }
+    .preset-chip:hover, .preset-chip.active { border-color: var(--primary-bright); color: var(--primary-bright); }
+    .modal-textarea {
+      width: 100%; min-height: 92px; padding: 12px;
+      border-radius: 12px; border: 1px solid var(--border);
+      background: var(--bg-elevated); color: var(--text);
+      font: 600 13px 'Plus Jakarta Sans', sans-serif; resize: vertical; outline: none;
+    }
+    .modal-foot { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+
+    /* ── Toast ── */
+    .toast-wrap { position: fixed; bottom: 22px; right: 22px; z-index: 1200; display: flex; flex-direction: column; gap: 8px; }
+    .toast {
+      padding: 12px 16px; border-radius: 12px;
+      background: #0f2419; border: 1px solid var(--border-strong);
+      color: #fff; font-size: 13px; font-weight: 700;
+      box-shadow: var(--shadow);
+      animation: fadeIn 0.2s ease;
+    }
+    .toast.err { background: #3b1111; border-color: rgba(239, 68, 68, 0.5); }
+
+    @media (max-width: 1060px) {
+      .charts-grid, .bottom-overview-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 860px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar {
+        position: fixed; left: -290px; top: 0; bottom: 0; z-index: 900;
+        width: 270px; transition: left 0.22s ease;
+      }
+      .sidebar.open { left: 0; }
+      .mobile-menu-btn { display: grid; }
+      .main { padding: 18px 16px 50px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="adminSidebar">
+      <a class="brand" href="{% url 'administration:dashboard' %}">
+        <div class="brand-mark"><i data-lucide="shield-check"></i></div>
+        <div class="brand-text">
+          <strong>NACOS Admin</strong>
+          <span>Command Center</span>
+        </div>
+      </a>
+
+      <div>
+        <div class="nav-group-label">Monitor</div>
+        <div class="nav-list">
+          <button class="nav-btn active" data-tab="overview"><i data-lucide="layout-dashboard"></i> Overview &amp; Graphs</button>
+          <button class="nav-btn" data-tab="users"><i data-lucide="users"></i> NACOSites <span class="nav-badge zero" id="badgeSuspended">0</span></button>
+          <button class="nav-btn" data-tab="appeals"><i data-lucide="message-square-warning"></i> Appeals &amp; Complaints <span class="nav-badge zero" id="badgeAppeals">0</span></button>
+        </div>
+      </div>
+
+      <div>
+        <div class="nav-group-label">Moderation</div>
+        <div class="nav-list">
+          <button class="nav-btn" data-tab="posts"><i data-lucide="newspaper"></i> Posts Feed</button>
+          <button class="nav-btn" data-tab="marketplace"><i data-lucide="shopping-bag"></i> Marketplace</button>
+          <button class="nav-btn" data-tab="elibrary"><i data-lucide="library-big"></i> eLibrary</button>
+          <button class="nav-btn" data-tab="community"><i data-lucide="sparkles"></i> Stories &amp; Groups</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="nav-group-label">Governance</div>
+        <div class="nav-list">
+          <button class="nav-btn" data-tab="logs"><i data-lucide="scroll-text"></i> Audit Log</button>
+        </div>
+      </div>
+
+      <div class="sidebar-foot">
+        <a class="back-site-link" href="{% url 'core:home' %}"><i data-lucide="arrow-left"></i> Back to NACOS Connect</a>
+        <a class="back-site-link" href="{% url 'admin:index' %}"><i data-lucide="database"></i> Django Raw Admin</a>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Menu"><i data-lucide="menu"></i></button>
+          <div class="page-title">
+            <h1 id="pageHeading">Site Overview &amp; Analytics</h1>
+            <p id="pageSubheading">Real-time monitoring, member growth, and content moderation for NACOS Connect.</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <span class="live-pill"><span class="live-dot"></span> <span id="onlineNowPill">0</span> online now</span>
+          <button class="icon-btn" id="refreshAllBtn" title="Refresh data"><i data-lucide="refresh-cw"></i></button>
+          <button class="icon-btn" id="themeToggleBtn" title="Toggle Light/Dark mode"><i data-lucide="sun"></i></button>
+        </div>
+      </header>
+
+      <!-- ═══════════════ OVERVIEW ═══════════════ -->
+      <section class="tab-panel active" id="tab-overview">
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-head"><span class="kpi-label">Total NACOSites</span><div class="kpi-icon"><i data-lucide="user-check"></i></div></div>
+            <div class="kpi-val" id="kpiTotalUsers">0</div>
+            <div class="kpi-sub"><b id="kpiNewToday">+0</b> today · <b id="kpiNew7d">+0</b> this week</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-head"><span class="kpi-label">Pending Appeals</span><div class="kpi-icon warn"><i data-lucide="inbox"></i></div></div>
+            <div class="kpi-val" id="kpiPendingAppeals">0</div>
+            <div class="kpi-sub"><b id="kpiSuspendedUsers">0</b> suspended accounts</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-head"><span class="kpi-label">Posts &amp; Engagement</span><div class="kpi-icon info"><i data-lucide="activity"></i></div></div>
+            <div class="kpi-val" id="kpiActivePosts">0</div>
+            <div class="kpi-sub"><b id="kpiTotalLikes">0</b> likes · <b id="kpiRemovedPosts">0</b> taken down</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-head"><span class="kpi-label">Marketplace &amp; eLibrary</span><div class="kpi-icon"><i data-lucide="layers"></i></div></div>
+            <div class="kpi-val" id="kpiMarketLib">0</div>
+            <div class="kpi-sub"><b id="kpiActiveProducts">0</b> listings · <b id="kpiActiveResources">0</b> resources</div>
+          </div>
+        </div>
+
+        <div class="charts-grid">
+          <div class="panel-card">
+            <div class="panel-head">
+              <div>
+                <h3>Growth &amp; Content Velocity</h3>
+                <small>Daily signups, posts, marketplace listings &amp; eLibrary uploads</small>
+              </div>
+              <div class="range-pills">
+                <button class="range-pill" data-days="7">7D</button>
+                <button class="range-pill active" data-days="14">14D</button>
+                <button class="range-pill" data-days="30">30D</button>
+              </div>
+            </div>
+            <div class="chart-box"><canvas id="growthChart"></canvas></div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-head">
+              <div>
+                <h3>NACOSites by Department</h3>
+                <small>Registered student distribution</small>
+              </div>
+            </div>
+            <div class="chart-box"><canvas id="deptChart"></canvas></div>
+          </div>
+        </div>
+
+        <div class="bottom-overview-grid">
+          <div class="panel-card">
+            <div class="panel-head">
+              <div>
+                <h3>Platform Activity Breakdown</h3>
+                <small>Active content &amp; interactions across modules</small>
+              </div>
+            </div>
+            <div class="chart-box"><canvas id="engagementChart"></canvas></div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-head">
+              <div>
+                <h3>Recent Site Activities</h3>
+                <small>Live stream of signups, uploads, appeals &amp; moderation</small>
+              </div>
+            </div>
+            <div class="activity-list" id="activityFeed"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ═══════════════ USERS ═══════════════ -->
+      <section class="tab-panel" id="tab-users">
+        <div class="toolbar">
+          <div class="search-box"><i data-lucide="search"></i><input id="usersSearch" type="search" placeholder="Search name, @username, or email…"></div>
+          <div class="filter-pills" id="usersFilterPills">
+            <button class="filter-pill active" data-filter="all">All</button>
+            <button class="filter-pill" data-filter="active">Active</button>
+            <button class="filter-pill" data-filter="suspended">Suspended</button>
+            <button class="filter-pill" data-filter="staff">Admins</button>
+          </div>
+        </div>
+        <div class="panel-card table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Member</th>
+                <th>Department</th>
+                <th>Joined</th>
+                <th>Activity</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="usersTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ═══════════════ APPEALS ═══════════════ -->
+      <section class="tab-panel" id="tab-appeals">
+        <div class="toolbar">
+          <div class="filter-pills" id="appealsFilterPills">
+            <button class="filter-pill active" data-status="pending">Pending Review</button>
+            <button class="filter-pill" data-status="approved">Approved</button>
+            <button class="filter-pill" data-status="rejected">Declined</button>
+            <button class="filter-pill" data-status="all">All</button>
+          </div>
+        </div>
+        <div class="mod-grid" id="appealsGrid"></div>
+      </section>
+
+      <!-- ═══════════════ POSTS ═══════════════ -->
+      <section class="tab-panel" id="tab-posts">
+        <div class="toolbar">
+          <div class="search-box"><i data-lucide="search"></i><input id="postsSearch" type="search" placeholder="Search post content or @author…"></div>
+          <div class="filter-pills" id="postsFilterPills">
+            <button class="filter-pill active" data-status="all">All</button>
+            <button class="filter-pill" data-status="active">Live</button>
+            <button class="filter-pill" data-status="removed">Taken Down</button>
+          </div>
+        </div>
+        <div class="mod-grid" id="postsGrid"></div>
+      </section>
+
+      <!-- ═══════════════ MARKETPLACE ═══════════════ -->
+      <section class="tab-panel" id="tab-marketplace">
+        <div class="toolbar">
+          <div class="search-box"><i data-lucide="search"></i><input id="productsSearch" type="search" placeholder="Search product title or @seller…"></div>
+          <div class="filter-pills" id="productsFilterPills">
+            <button class="filter-pill active" data-status="all">All</button>
+            <button class="filter-pill" data-status="active">Live</button>
+            <button class="filter-pill" data-status="removed">Taken Down</button>
+          </div>
+        </div>
+        <div class="mod-grid" id="productsGrid"></div>
+      </section>
+
+      <!-- ═══════════════ ELIBRARY ═══════════════ -->
+      <section class="tab-panel" id="tab-elibrary">
+        <div class="toolbar">
+          <div class="search-box"><i data-lucide="search"></i><input id="resourcesSearch" type="search" placeholder="Search resource title, category, or @uploader…"></div>
+          <div class="filter-pills" id="resourcesFilterPills">
+            <button class="filter-pill active" data-status="all">All</button>
+            <button class="filter-pill" data-status="active">Live</button>
+            <button class="filter-pill" data-status="removed">Taken Down</button>
+          </div>
+        </div>
+        <div class="mod-grid" id="resourcesGrid"></div>
+      </section>
+
+      <!-- ═══════════════ STORIES & GROUPS ═══════════════ -->
+      <section class="tab-panel" id="tab-community">
+        <div class="panel-card" style="margin-bottom:18px">
+          <div class="panel-head"><h3>Active 24h Stories</h3><small>Remove inappropriate stories immediately</small></div>
+          <div class="mod-grid" id="storiesGrid"></div>
+        </div>
+        <div class="panel-card table-wrap">
+          <div class="panel-head"><h3>Community Groups</h3><small>Monitor student groups</small></div>
+          <table>
+            <thead><tr><th>Group</th><th>Category</th><th>Privacy</th><th>Members</th><th>Creator</th><th>Action</th></tr></thead>
+            <tbody id="groupsTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ═══════════════ AUDIT LOG ═══════════════ -->
+      <section class="tab-panel" id="tab-logs">
+        <div class="panel-card table-wrap">
+          <div class="panel-head"><h3>Admin Audit Log</h3><small>Complete history of moderation &amp; account actions</small></div>
+          <table>
+            <thead><tr><th>Admin</th><th>Action</th><th>Target</th><th>Reason / Note</th><th>Timestamp</th></tr></thead>
+            <tbody id="logsTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ── Reason / Moderation Modal ── -->
+  <div class="modal-backdrop" id="reasonModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="reasonModalTitle">Confirm Moderation Action</h3>
+        <button class="icon-btn" id="closeReasonModal"><i data-lucide="x"></i></button>
+      </div>
+      <p id="reasonModalDesc" style="margin:0;font-size:13px;color:var(--text-muted)"></p>
+      <div class="preset-chips" id="presetChips">
+        <button type="button" class="preset-chip">Spam or misleading content</button>
+        <button type="button" class="preset-chip">Harassment or hate speech</button>
+        <button type="button" class="preset-chip">Prohibited or scam listing</button>
+        <button type="button" class="preset-chip">Violates NACOS standards</button>
+        <button type="button" class="preset-chip">Copyright / invalid material</button>
+      </div>
+      <textarea class="modal-textarea" id="reasonInput" placeholder="Enter reason or note for the user…"></textarea>
+      <div class="modal-foot">
+        <button type="button" class="btn" id="cancelReasonBtn">Cancel</button>
+        <button type="button" class="btn btn-danger" id="confirmReasonBtn">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-wrap" id="toastWrap"></div>
+
+  <script id="initialStatsData" type="application/json">{{ initial_stats_json|safe }}</script>
+  <script>
+  (() => {
+    const $ = id => document.getElementById(id);
+    const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    const getCSRF = () => {
+      const m = document.cookie.match(/(?:^|; )csrftoken=([^;]*)/);
+      return m ? decodeURIComponent(m[1]) : '';
+    };
+    const refreshIcons = () => window.lucide?.createIcons({ attrs: { 'stroke-width': 2.2, width: null, height: null } });
+
+    function toast(msg, isErr = false) {
+      const el = document.createElement('div');
+      el.className = 'toast' + (isErr ? ' err' : '');
+      el.textContent = msg;
+      $('toastWrap').appendChild(el);
+      setTimeout(() => el.remove(), 3500);
+    }
+
+    async function apiGet(url) {
+      const r = await fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+      return r.json();
+    }
+    async function apiPost(url, body = {}) {
+      const r = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCSRF(), 'X-Requested-With': 'XMLHttpRequest' },
+        body: JSON.stringify(body),
+      });
+      return r.json();
+    }
+
+    /* ── Theme Toggle ── */
+    $('themeToggleBtn').addEventListener('click', () => {
+      const html = document.documentElement;
+      const next = html.dataset.theme === 'dark' ? 'light' : 'dark';
+      html.dataset.theme = next;
+      $('themeToggleBtn').innerHTML = `<i data-lucide="${next === 'dark' ? 'sun' : 'moon'}"></i>`;
+      refreshIcons();
+      renderCharts(currentStats);
+    });
+
+    /* ── Mobile Sidebar ── */
+    $('mobileMenuBtn').addEventListener('click', () => $('adminSidebar').classList.toggle('open'));
+
+    /* ── Tabs ── */
+    const tabMeta = {
+      overview: ['Site Overview & Analytics', 'Real-time monitoring, member growth, and content moderation for NACOS Connect.'],
+      users: ['NACOSites Directory', 'Monitor signed-up students, suspend accounts, or reactivate members.'],
+      appeals: ['Appeals & Complaints', 'Review complaints from suspended accounts and restore access like Facebook.'],
+      posts: ['Posts Moderation', 'Inspect feed posts and bring down content that violates community standards.'],
+      marketplace: ['Marketplace Standards', 'Review student listings and bring down products that break marketplace rules.'],
+      elibrary: ['eLibrary Moderation', 'Audit academic PDFs and resources; bring down invalid or non-compliant uploads.'],
+      community: ['Stories & Groups', 'Monitor active 24h stories and student community groups.'],
+      logs: ['Admin Audit Log', 'Every moderation and account decision recorded with timestamps.'],
+    };
+
+    let activeTab = 'overview';
+    function switchTab(tab) {
+      activeTab = tab;
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === `tab-${tab}`));
+      const [h, s] = tabMeta[tab] || ['Admin', ''];
+      $('pageHeading').textContent = h;
+      $('pageSubheading').textContent = s;
+      $('adminSidebar').classList.remove('open');
+      loadTab(tab);
+    }
+    document.querySelectorAll('.nav-btn').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+
+    /* ── Charts ── */
+    let currentStats = JSON.parse($('initialStatsData').textContent || '{}');
+    let growthChart = null, deptChart = null, engagementChart = null;
+
+    function renderOverview(stats) {
+      currentStats = stats;
+      const k = stats.kpis;
+      $('kpiTotalUsers').textContent = k.total_users.toLocaleString();
+      $('kpiNewToday').textContent = `+${k.new_today}`;
+      $('kpiNew7d').textContent = `+${k.new_7d}`;
+      $('kpiPendingAppeals').textContent = k.pending_appeals;
+      $('kpiSuspendedUsers').textContent = k.suspended_count;
+      $('kpiActivePosts').textContent = k.active_posts.toLocaleString();
+      $('kpiTotalLikes').textContent = k.total_likes.toLocaleString();
+      $('kpiRemovedPosts').textContent = k.removed_posts;
+      $('kpiMarketLib').textContent = (k.active_products + k.active_resources).toLocaleString();
+      $('kpiActiveProducts').textContent = k.active_products;
+      $('kpiActiveResources').textContent = k.active_resources;
+      $('onlineNowPill').textContent = k.online_now;
+
+      const bApp = $('badgeAppeals');
+      bApp.textContent = k.pending_appeals;
+      bApp.classList.toggle('zero', k.pending_appeals === 0);
+
+      const bSus = $('badgeSuspended');
+      bSus.textContent = k.suspended_count;
+      bSus.classList.toggle('zero', k.suspended_count === 0);
+
+      // Activities
+      const actEl = $('activityFeed');
+      if (!stats.activities.length) {
+        actEl.innerHTML = '<div class="empty-state">No recent activity yet.</div>';
+      } else {
+        const iconMap = { signup: 'user-plus', post: 'file-text', product: 'shopping-bag', library: 'book-open', appeal: 'alert-triangle', takedown: 'shield-alert', admin: 'shield' };
+        actEl.innerHTML = stats.activities.map(a => `
+          <div class="activity-item">
+            <div class="act-dot ${esc(a.kind)}"><i data-lucide="${iconMap[a.kind] || 'activity'}"></i></div>
+            <div class="act-body">
+              <div class="act-title">${esc(a.title)}</div>
+              <div class="act-meta"><span>${esc(a.meta)}</span><span>•</span><span>${esc(a.time)}</span></div>
+            </div>
+          </div>
+        `).join('');
+      }
+      renderCharts(stats);
+      refreshIcons();
+    }
+
+    function renderCharts(stats) {
+      if (!window.Chart || !stats?.charts) return;
+      const isDark = document.documentElement.dataset.theme !== 'light';
+      const gridColor = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)';
+      const tickColor = isDark ? '#8ea596' : '#54685b';
+      const c = stats.charts;
+
+      growthChart?.destroy();
+      growthChart = new Chart($('growthChart'), {
+        type: 'line',
+        data: {
+          labels: c.labels,
+          datasets: [
+            { label: 'Signups', data: c.signups, borderColor: '#76dc3c', backgroundColor: 'rgba(118,220,60,0.14)', fill: true, tension: 0.35, borderWidth: 2.5 },
+            { label: 'Posts', data: c.posts, borderColor: '#38bdf8', backgroundColor: 'rgba(56,189,248,0.10)', fill: true, tension: 0.35, borderWidth: 2.2 },
+            { label: 'Marketplace', data: c.products, borderColor: '#f59e0b', tension: 0.35, borderWidth: 2 },
+            { label: 'eLibrary', data: c.resources, borderColor: '#a78bfa', tension: 0.35, borderWidth: 2 },
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: tickColor, usePointStyle: true, boxWidth: 8 } } },
+          scales: {
+            x: { grid: { color: gridColor }, ticks: { color: tickColor } },
+            y: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: tickColor, precision: 0 } }
+          }
+        }
+      });
+
+      deptChart?.destroy();
+      deptChart = new Chart($('deptChart'), {
+        type: 'doughnut',
+        data: {
+          labels: c.dept_labels.length ? c.dept_labels : ['No members yet'],
+          datasets: [{
+            data: c.dept_values.length ? c.dept_values : [1],
+            backgroundColor: ['#76dc3c', '#10b981', '#38bdf8', '#f59e0b', '#a78bfa'],
+            borderWidth: 0,
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false, cutout: '66%',
+          plugins: { legend: { position: 'bottom', labels: { color: tickColor, boxWidth: 10, padding: 12 } } }
+        }
+      });
+
+      engagementChart?.destroy();
+      engagementChart = new Chart($('engagementChart'), {
+        type: 'bar',
+        data: {
+          labels: c.engagement.labels,
+          datasets: [{
+            label: 'Count',
+            data: c.engagement.values,
+            backgroundColor: ['#10b981', '#76dc3c', '#38bdf8', '#f59e0b', '#a78bfa', '#34d399', '#fb7185'],
+            borderRadius: 8,
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: tickColor } },
+            y: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: tickColor, precision: 0 } }
+          }
+        }
+      });
+    }
+
+    document.querySelectorAll('.range-pill').forEach(pill => {
+      pill.addEventListener('click', async () => {
+        document.querySelectorAll('.range-pill').forEach(p => p.classList.remove('active'));
+        pill.classList.add('active');
+        const res = await apiGet(`/administration/api/stats/?days=${pill.dataset.days}`);
+        if (res.ok) renderOverview(res);
+      });
+    });
+
+    /* ── Reason Modal Helper ── */
+    let reasonCallback = null;
+    function askReason({ title, desc, confirmText = 'Confirm', confirmClass = 'btn-danger', defaultReason = '', onConfirm }) {
+      $('reasonModalTitle').textContent = title;
+      $('reasonModalDesc').textContent = desc;
+      $('reasonInput').value = defaultReason;
+      const btn = $('confirmReasonBtn');
+      btn.textContent = confirmText;
+      btn.className = `btn ${confirmClass}`;
+      document.querySelectorAll('.preset-chip').forEach(c => c.classList.remove('active'));
+      reasonCallback = onConfirm;
+      $('reasonModal').classList.add('open');
+      $('reasonInput').focus();
+    }
+    const closeReason = () => { $('reasonModal').classList.remove('open'); reasonCallback = null; };
+    $('closeReasonModal').addEventListener('click', closeReason);
+    $('cancelReasonBtn').addEventListener('click', closeReason);
+    $('reasonModal').addEventListener('click', e => { if (e.target === $('reasonModal')) closeReason(); });
+    document.querySelectorAll('.preset-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        document.querySelectorAll('.preset-chip').forEach(c => c.classList.remove('active'));
+        chip.classList.add('active');
+        $('reasonInput').value = chip.textContent;
+      });
+    });
+    $('confirmReasonBtn').addEventListener('click', async () => {
+      if (!reasonCallback) return;
+      const cb = reasonCallback;
+      const reason = $('reasonInput').value.trim();
+      closeReason();
+      await cb(reason);
+    });
+
+    /* ── Users Tab ── */
+    let userFilter = 'all';
+    async function loadUsers() {
+      const q = encodeURIComponent($('usersSearch').value.trim());
+      const res = await apiGet(`/administration/api/users/?q=${q}&filter=${userFilter}`);
+      const tb = $('usersTableBody');
+      if (!res.users?.length) { tb.innerHTML = '<tr><td colspan="6" class="empty-state">No matching NACOSites found.</td></tr>'; return; }
+      tb.innerHTML = res.users.map(u => `
+        <tr>
+          <td>
+            <div class="user-cell">
+              ${u.avatar_url ? `<img class="avatar-sm" src="${esc(u.avatar_url)}" alt="">` : `<div class="avatar-sm">${esc(u.full_name.slice(0,2).toUpperCase())}</div>`}
+              <div>
+                <div style="font-weight:700">${esc(u.full_name)} ${u.is_online ? '<span style="color:#76dc3c">●</span>' : ''}</div>
+                <div style="font-size:12px;color:var(--text-muted)">@${esc(u.username)} · ${esc(u.email || 'No email')}</div>
+              </div>
+            </div>
+          </td>
+          <td>${esc(u.department)}</td>
+          <td>${esc(u.date_joined)}</td>
+          <td>${u.posts_count} posts · ${u.products_count} items</td>
+          <td>
+            ${u.is_suspended ? `<span class="status-badge status-suspended" title="${esc(u.suspension_reason)}">Suspended</span>` : `<span class="status-badge status-active">Active</span>`}
+            ${u.is_staff ? `<span class="status-badge status-staff" style="margin-left:4px">Admin</span>` : ''}
+          </td>
+          <td>
+            <div class="btn-row">
+              ${!u.is_self ? (
+                u.is_suspended
+                  ? `<button class="btn btn-success" data-uact="activate" data-uid="${u.id}" data-uname="${esc(u.username)}"><i data-lucide="check-circle"></i> Reactivate</button>`
+                  : `<button class="btn btn-danger" data-uact="suspend" data-uid="${u.id}" data-uname="${esc(u.username)}"><i data-lucide="ban"></i> Suspend</button>`
+              ) : '<span style="color:var(--text-dim);font-size:12px">You</span>'}
+              ${!u.is_self ? `<button class="btn" data-uact="toggle_staff" data-uid="${u.id}" data-uname="${esc(u.username)}">${u.is_staff ? 'Remove Admin' : 'Make Admin'}</button>` : ''}
+            </div>
+          </td>
+        </tr>
+      `).join('');
+      refreshIcons();
+      tb.querySelectorAll('[data-uact]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const { uact, uid, uname } = btn.dataset;
+          if (uact === 'suspend') {
+            askReason({
+              title: `Suspend @${uname}`,
+              desc: 'The user will be locked at the Facebook-style suspension checkpoint until they submit a complaint and you reactivate them.',
+              confirmText: 'Suspend Account',
+              onConfirm: async (reason) => {
+                const r = await apiPost(`/administration/api/users/${uid}/action/`, { action: 'suspend', reason });
+                toast(r.message || r.error, !r.ok);
+                loadUsers(); refreshStats();
+              }
+            });
+          } else {
+            apiPost(`/administration/api/users/${uid}/action/`, { action: uact }).then(r => {
+              toast(r.message || r.error, !r.ok);
+              loadUsers(); refreshStats();
+            });
+          }
+        });
+      });
+    }
+    $('usersSearch').addEventListener('input', loadUsers);
+    $('usersFilterPills').querySelectorAll('.filter-pill').forEach(p => {
+      p.addEventListener('click', () => {
+        $('usersFilterPills').querySelectorAll('.filter-pill').forEach(x => x.classList.remove('active'));
+        p.classList.add('active'); userFilter = p.dataset.filter; loadUsers();
+      });
+    });
+
+    /* ── Appeals Tab ── */
+    let appealStatus = 'pending';
+    async function loadAppeals() {
+      const res = await apiGet(`/administration/api/appeals/?status=${appealStatus}`);
+      const grid = $('appealsGrid');
+      if (!res.appeals?.length) { grid.innerHTML = '<div class="panel-card empty-state" style="grid-column:1/-1">No appeals in this queue.</div>'; return; }
+      grid.innerHTML = res.appeals.map(a => `
+        <div class="mod-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+            <div class="user-cell">
+              ${a.avatar_url ? `<img class="avatar-sm" src="${esc(a.avatar_url)}">` : `<div class="avatar-sm">${esc(a.full_name.slice(0,2).toUpperCase())}</div>`}
+              <div><strong>${esc(a.full_name)}</strong><div style="font-size:12px;color:var(--text-muted)">@${esc(a.username)} · ${esc(a.created_at)}</div></div>
+            </div>
+            <span class="status-badge status-${a.status === 'approved' ? 'active' : (a.status === 'rejected' ? 'rejected' : 'pending')}">${esc(a.status_display)}</span>
+          </div>
+          <div class="mod-reason-box"><strong>Suspension reason:</strong> ${esc(a.suspension_reason || 'Policy violation')}</div>
+          <div style="font-size:13px;line-height:1.5;background:var(--bg-elevated);padding:12px;border-radius:12px;border:1px solid var(--border)">
+            <div style="font-size:11px;font-weight:800;color:var(--text-dim);margin-bottom:4px">USER COMPLAINT / APPEAL</div>
+            ${esc(a.message)}
+          </div>
+          ${a.evidence_url ? `<img class="mod-media" src="${esc(a.evidence_url)}" alt="Appeal evidence">` : ''}
+          ${a.admin_note ? `<div style="font-size:12px;color:var(--text-muted)"><strong>Admin note:</strong> ${esc(a.admin_note)}</div>` : ''}
+          ${a.status === 'pending' ? `
+            <div class="btn-row" style="margin-top:auto">
+              <button class="btn btn-success" data-aact="approve" data-aid="${a.id}" data-uname="${esc(a.username)}"><i data-lucide="check-circle"></i> Approve &amp; Reactivate</button>
+              <button class="btn btn-danger" data-aact="reject" data-aid="${a.id}" data-uname="${esc(a.username)}"><i data-lucide="x-circle"></i> Decline</button>
+            </div>
+          ` : ''}
+        </div>
+      `).join('');
+      refreshIcons();
+      grid.querySelectorAll('[data-aact]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const { aact, aid, uname } = btn.dataset;
+          askReason({
+            title: aact === 'approve' ? `Approve Appeal & Reactivate @${uname}` : `Decline Appeal from @${uname}`,
+            desc: aact === 'approve' ? 'This will immediately lift the suspension and restore full access.' : 'Provide a short note explaining why the suspension remains.',
+            confirmText: aact === 'approve' ? 'Approve & Reactivate' : 'Decline Appeal',
+            confirmClass: aact === 'approve' ? 'btn-success' : 'btn-danger',
+            defaultReason: aact === 'approve' ? 'Appeal accepted. Welcome back to NACOS Connect.' : '',
+            onConfirm: async (note) => {
+              const r = await apiPost(`/administration/api/appeals/${aid}/action/`, { action: aact, note });
+              toast(r.message || r.error, !r.ok);
+              loadAppeals(); refreshStats();
+            }
+          });
+        });
+      });
+    }
+    $('appealsFilterPills').querySelectorAll('.filter-pill').forEach(p => {
+      p.addEventListener('click', () => {
+        $('appealsFilterPills').querySelectorAll('.filter-pill').forEach(x => x.classList.remove('active'));
+        p.classList.add('active'); appealStatus = p.dataset.status; loadAppeals();
+      });
+    });
+
+    /* ── Posts Tab ── */
+    let postStatus = 'all';
+    async function loadPosts() {
+      const q = encodeURIComponent($('postsSearch').value.trim());
+      const res = await apiGet(`/administration/api/posts/?q=${q}&status=${postStatus}`);
+      const grid = $('postsGrid');
+      if (!res.posts?.length) { grid.innerHTML = '<div class="panel-card empty-state" style="grid-column:1/-1">No posts found.</div>'; return; }
+      grid.innerHTML = res.posts.map(p => `
+        <div class="mod-card ${p.is_removed ? 'is-removed' : ''}">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div><strong>${esc(p.author_name)}</strong> <span style="color:var(--text-muted);font-size:12px">@${esc(p.author_username)}</span></div>
+            <span class="status-badge ${p.is_removed ? 'status-removed' : 'status-active'}">${p.is_removed ? 'Taken Down' : 'Live'}</span>
+          </div>
+          <div style="font-size:13px;line-height:1.45">${esc(p.content)}</div>
+          ${p.image_url ? `<img class="mod-media" src="${esc(p.image_url)}" alt="">` : ''}
+          ${p.is_removed ? `<div class="mod-reason-box">Removed: ${esc(p.removed_reason)}</div>` : ''}
+          <div style="font-size:12px;color:var(--text-muted)">${p.likes_count} likes · ${p.comments_count} comments · ${esc(p.created_at)}</div>
+          <div class="btn-row" style="margin-top:auto">
+            ${p.is_removed
+              ? `<button class="btn btn-success" data-pact="restore" data-pid="${p.id}"><i data-lucide="rotate-ccw"></i> Restore</button>`
+              : `<button class="btn btn-danger" data-pact="takedown" data-pid="${p.id}"><i data-lucide="shield-alert"></i> Bring Down</button>`}
+            <button class="btn" data-pact="delete" data-pid="${p.id}"><i data-lucide="trash-2"></i> Delete</button>
+          </div>
+        </div>
+      `).join('');
+      refreshIcons();
+      grid.querySelectorAll('[data-pact]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const { pact, pid } = btn.dataset;
+          if (pact === 'takedown') {
+            askReason({
+              title: `Bring Down Post #${pid}`,
+              desc: 'This hides the post from feeds and profiles immediately and notifies the author.',
+              confirmText: 'Bring Down Post',
+              onConfirm: async (reason) => {
+                const r = await apiPost(`/administration/api/posts/${pid}/action/`, { action: 'takedown', reason });
+                toast(r.message || r.error, !r.ok); loadPosts(); refreshStats();
+              }
+            });
+          } else if (pact === 'delete' && !confirm('Permanently delete this post?')) return;
+          else {
+            apiPost(`/administration/api/posts/${pid}/action/`, { action: pact }).then(r => {
+              toast(r.message || r.error, !r.ok); loadPosts(); refreshStats();
+            });
+          }
+        });
+      });
+    }
+    $('postsSearch').addEventListener('input', loadPosts);
+    $('postsFilterPills').querySelectorAll('.filter-pill').forEach(p => {
+      p.addEventListener('click', () => {
+        $('postsFilterPills').querySelectorAll('.filter-pill').forEach(x => x.classList.remove('active'));
+        p.classList.add('active'); postStatus = p.dataset.status; loadPosts();
+      });
+    });
+
+    /* ── Marketplace Tab ── */
+    let productStatus = 'all';
+    async function loadProducts() {
+      const q = encodeURIComponent($('productsSearch').value.trim());
+      const res = await apiGet(`/administration/api/products/?q=${q}&status=${productStatus}`);
+      const grid = $('productsGrid');
+      if (!res.products?.length) { grid.innerHTML = '<div class="panel-card empty-state" style="grid-column:1/-1">No marketplace products found.</div>'; return; }
+      grid.innerHTML = res.products.map(pr => `
+        <div class="mod-card ${pr.is_removed ? 'is-removed' : ''}">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <strong>${esc(pr.title)}</strong>
+            <span class="status-badge ${pr.is_removed ? 'status-removed' : 'status-active'}">${pr.is_removed ? 'Taken Down' : 'Live'}</span>
+          </div>
+          ${pr.image_url ? `<img class="mod-media" src="${esc(pr.image_url)}" alt="">` : ''}
+          <div style="font-size:15px;font-weight:800;color:var(--primary-bright)">₦${esc(pr.price)} <span style="font-size:12px;color:var(--text-muted);font-weight:600">· ${esc(pr.category)}</span></div>
+          <div style="font-size:13px;color:var(--text-muted)">${esc(pr.description)}</div>
+          <div style="font-size:12px;color:var(--text-muted)">Seller: @${esc(pr.seller_username)} · ${esc(pr.created_at)}</div>
+          ${pr.is_removed ? `<div class="mod-reason-box">Removed: ${esc(pr.removed_reason)}</div>` : ''}
+          <div class="btn-row" style="margin-top:auto">
+            ${pr.is_removed
+              ? `<button class="btn btn-success" data-pr="restore" data-id="${pr.id}"><i data-lucide="rotate-ccw"></i> Restore</button>`
+              : `<button class="btn btn-danger" data-pr="takedown" data-id="${pr.id}"><i data-lucide="shield-alert"></i> Bring Down</button>`}
+            <button class="btn" data-pr="delete" data-id="${pr.id}"><i data-lucide="trash-2"></i> Delete</button>
+          </div>
+        </div>
+      `).join('');
+      refreshIcons();
+      grid.querySelectorAll('[data-pr]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const { pr, id } = btn.dataset;
+          if (pr === 'takedown') {
+            askReason({
+              title: 'Bring Down Marketplace Product',
+              desc: 'Remove this product from Marketplace for violating NACOS standards and notify the seller.',
+              confirmText: 'Bring Down Product',
+              onConfirm: async (reason) => {
+                const r = await apiPost(`/administration/api/products/${id}/action/`, { action: 'takedown', reason });
+                toast(r.message || r.error, !r.ok); loadProducts(); refreshStats();
+              }
+            });
+          } else if (pr === 'delete' && !confirm('Permanently delete this product?')) return;
+          else {
+            apiPost(`/administration/api/products/${id}/action/`, { action: pr }).then(r => {
+              toast(r.message || r.error, !r.ok); loadProducts(); refreshStats();
+            });
+          }
+        });
+      });
+    }
+    $('productsSearch').addEventListener('input', loadProducts);
+    $('productsFilterPills').querySelectorAll('.filter-pill').forEach(p => {
+      p.addEventListener('click', () => {
+        $('productsFilterPills').querySelectorAll('.filter-pill').forEach(x => x.classList.remove('active'));
+        p.classList.add('active'); productStatus = p.dataset.status; loadProducts();
+      });
+    });
+
+    /* ── eLibrary Tab ── */
+    let resourceStatus = 'all';
+    async function loadResources() {
+      const q = encodeURIComponent($('resourcesSearch').value.trim());
+      const res = await apiGet(`/administration/api/resources/?q=${q}&status=${resourceStatus}`);
+      const grid = $('resourcesGrid');
+      if (!res.resources?.length) { grid.innerHTML = '<div class="panel-card empty-state" style="grid-column:1/-1">No eLibrary resources found.</div>'; return; }
+      grid.innerHTML = res.resources.map(r => `
+        <div class="mod-card ${r.is_removed ? 'is-removed' : ''}">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+            <strong>${esc(r.title)}</strong>
+            <span class="status-badge ${r.is_removed ? 'status-removed' : 'status-active'}">${r.is_removed ? 'Taken Down' : 'Live'}</span>
+          </div>
+          <div style="font-size:12px;color:var(--primary-bright);font-weight:700">${esc(r.resource_type)} · ${esc(r.category)} · ${r.downloads} downloads</div>
+          <div style="font-size:13px;color:var(--text-muted)">${esc(r.description || 'No description provided.')}</div>
+          <div style="font-size:12px;color:var(--text-muted)">Uploader: @${esc(r.uploader_username)} · ${esc(r.created_at)}</div>
+          ${r.is_removed ? `<div class="mod-reason-box">Removed: ${esc(r.removed_reason)}</div>` : ''}
+          <div class="btn-row" style="margin-top:auto">
+            ${r.is_removed
+              ? `<button class="btn btn-success" data-lr="restore" data-id="${r.id}"><i data-lucide="rotate-ccw"></i> Restore</button>`
+              : `<button class="btn btn-danger" data-lr="takedown" data-id="${r.id}"><i data-lucide="shield-alert"></i> Bring Down</button>`}
+            <button class="btn" data-lr="delete" data-id="${r.id}"><i data-lucide="trash-2"></i> Delete</button>
+          </div>
+        </div>
+      `).join('');
+      refreshIcons();
+      grid.querySelectorAll('[data-lr]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const { lr, id } = btn.dataset;
+          if (lr === 'takedown') {
+            askReason({
+              title: 'Bring Down eLibrary Resource',
+              desc: 'Remove this resource from the eLibrary and notify the uploader.',
+              confirmText: 'Bring Down Resource',
+              onConfirm: async (reason) => {
+                const res = await apiPost(`/administration/api/resources/${id}/action/`, { action: 'takedown', reason });
+                toast(res.message || res.error, !res.ok); loadResources(); refreshStats();
+              }
+            });
+          } else if (lr === 'delete' && !confirm('Permanently delete this resource?')) return;
+          else {
+            apiPost(`/administration/api/resources/${id}/action/`, { action: lr }).then(res => {
+              toast(res.message || res.error, !res.ok); loadResources(); refreshStats();
+            });
+          }
+        });
+      });
+    }
+    $('resourcesSearch').addEventListener('input', loadResources);
+    $('resourcesFilterPills').querySelectorAll('.filter-pill').forEach(p => {
+      p.addEventListener('click', () => {
+        $('resourcesFilterPills').querySelectorAll('.filter-pill').forEach(x => x.classList.remove('active'));
+        p.classList.add('active'); resourceStatus = p.dataset.status; loadResources();
+      });
+    });
+
+    /* ── Community (Stories & Groups) ── */
+    async function loadCommunity() {
+      const res = await apiGet('/administration/api/community/');
+      const sGrid = $('storiesGrid');
+      sGrid.innerHTML = res.stories?.length ? res.stories.map(s => `
+        <div class="mod-card">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <strong>@${esc(s.author_username)}</strong>
+            <span style="font-size:12px;color:var(--text-muted)">${esc(s.created_at)}</span>
+          </div>
+          ${s.image_url ? `<img class="mod-media" src="${esc(s.image_url)}" alt="">` : ''}
+          ${s.caption ? `<div style="font-size:13px">${esc(s.caption)}</div>` : ''}
+          <button class="btn btn-danger" data-del-story="${s.id}"><i data-lucide="trash-2"></i> Remove Story</button>
+        </div>
+      `).join('') : '<div class="empty-state" style="grid-column:1/-1">No active 24h stories.</div>';
+
+      const gTb = $('groupsTableBody');
+      gTb.innerHTML = res.groups?.length ? res.groups.map(g => `
+        <tr>
+          <td><strong>${esc(g.name)}</strong></td>
+          <td>${esc(g.category)}</td>
+          <td>${esc(g.privacy)}</td>
+          <td>${g.members_count}</td>
+          <td>@${esc(g.creator)}</td>
+          <td><button class="btn btn-danger" data-del-group="${g.id}"><i data-lucide="trash-2"></i> Remove</button></td>
+        </tr>
+      `).join('') : '<tr><td colspan="6" class="empty-state">No groups found.</td></tr>';
+      refreshIcons();
+
+      sGrid.querySelectorAll('[data-del-story]').forEach(b => b.addEventListener('click', async () => {
+        if (!confirm('Remove this story?')) return;
+        const r = await apiPost(`/administration/api/stories/${b.dataset.delStory}/delete/`);
+        toast(r.message || r.error, !r.ok); loadCommunity();
+      }));
+      gTb.querySelectorAll('[data-del-group]').forEach(b => b.addEventListener('click', async () => {
+        if (!confirm('Delete this community group?')) return;
+        const r = await apiPost(`/administration/api/groups/${b.dataset.delGroup}/delete/`);
+        toast(r.message || r.error, !r.ok); loadCommunity();
+      }));
+    }
+
+    /* ── Audit Logs ── */
+    async function loadLogs() {
+      const res = await apiGet('/administration/api/logs/');
+      const tb = $('logsTableBody');
+      tb.innerHTML = res.logs?.length ? res.logs.map(l => `
+        <tr>
+          <td><strong>@${esc(l.admin)}</strong></td>
+          <td><span class="status-badge status-staff">${esc(l.action_type)}</span></td>
+          <td>${esc(l.target_type)}: ${esc(l.target_label)}</td>
+          <td style="color:var(--text-muted)">${esc(l.reason || '—')}</td>
+          <td>${esc(l.created_at)}</td>
+        </tr>
+      `).join('') : '<tr><td colspan="5" class="empty-state">No admin actions logged yet.</td></tr>';
+    }
+
+    async function refreshStats() {
+      const days = document.querySelector('.range-pill.active')?.dataset.days || 14;
+      const res = await apiGet(`/administration/api/stats/?days=${days}`);
+      if (res.ok) renderOverview(res);
+    }
+
+    function loadTab(tab) {
+      if (tab === 'overview') refreshStats();
+      else if (tab === 'users') loadUsers();
+      else if (tab === 'appeals') loadAppeals();
+      else if (tab === 'posts') loadPosts();
+      else if (tab === 'marketplace') loadProducts();
+      else if (tab === 'elibrary') loadResources();
+      else if (tab === 'community') loadCommunity();
+      else if (tab === 'logs') loadLogs();
+    }
+
+    $('refreshAllBtn').addEventListener('click', () => { loadTab(activeTab); toast('Dashboard refreshed'); });
+
+    renderOverview(currentStats);
+  })();
+  </script>
+</body>
 </html>

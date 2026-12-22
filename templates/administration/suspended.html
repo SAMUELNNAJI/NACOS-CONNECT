@@ -1,0 +1,161 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Account Suspended | NACOS Connect</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh;
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      background: #f0f4f1; color: #102016;
+      display: flex; flex-direction: column;
+    }
+    header {
+      background: #fff; border-bottom: 1px solid #dde7df;
+      padding: 14px 24px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; color: #087832; }
+    .logout-btn {
+      padding: 8px 16px; border-radius: 10px; border: 1px solid #d5e0d8;
+      background: #fff; color: #102016; font: 700 13px 'Plus Jakarta Sans', sans-serif; cursor: pointer;
+    }
+    .wrap {
+      max-width: 640px; width: 100%; margin: 36px auto; padding: 0 16px;
+      display: flex; flex-direction: column; gap: 18px;
+    }
+    .card {
+      background: #fff; border: 1px solid #dde7df; border-radius: 18px;
+      padding: 26px; box-shadow: 0 12px 32px rgba(10, 30, 18, 0.06);
+    }
+    .alert-head { display: flex; align-items: flex-start; gap: 14px; }
+    .shield-icon {
+      width: 48px; height: 48px; border-radius: 14px; flex-shrink: 0;
+      background: #fee2e2; color: #dc2626; display: grid; place-items: center;
+    }
+    h1 { margin: 0 0 6px; font-size: 22px; font-weight: 800; }
+    .muted { margin: 0; color: #54685b; font-size: 14px; line-height: 1.5; }
+    .reason-box {
+      margin-top: 18px; padding: 14px 16px; border-radius: 12px;
+      background: #fef2f2; border: 1px solid #fecaca; color: #991b1b;
+      font-size: 14px; font-weight: 600;
+    }
+    .field { margin-top: 16px; }
+    .field label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+    textarea {
+      width: 100%; min-height: 110px; padding: 12px;
+      border-radius: 12px; border: 1.5px solid #d5e0d8;
+      font: 600 14px 'Plus Jakarta Sans', sans-serif; resize: vertical; outline: none;
+    }
+    textarea:focus { border-color: #087832; }
+    .submit-btn {
+      margin-top: 16px; width: 100%; padding: 13px; border: 0; border-radius: 12px;
+      background: linear-gradient(135deg, #087832, #10b981); color: #fff;
+      font: 800 14px 'Plus Jakarta Sans', sans-serif; cursor: pointer;
+    }
+    .banner {
+      padding: 13px 16px; border-radius: 12px; font-size: 14px; font-weight: 700;
+      margin-bottom: 14px;
+    }
+    .banner.ok { background: #dcfce7; color: #166534; }
+    .banner.err { background: #fee2e2; color: #991b1b; }
+    .appeal-item {
+      padding: 14px; border-radius: 12px; background: #f8fbf9; border: 1px solid #e2ebe4;
+      margin-top: 10px;
+    }
+    .pill {
+      display: inline-block; padding: 3px 10px; border-radius: 999px;
+      font-size: 11px; font-weight: 800;
+    }
+    .pill-pending { background: #fef3c7; color: #92400e; }
+    .pill-approved { background: #dcfce7; color: #166534; }
+    .pill-rejected { background: #fee2e2; color: #991b1b; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand"><i data-lucide="shield-alert"></i> NACOS Connect</div>
+    <form method="post" action="{% url 'authentication:logout' %}">
+      {% csrf_token %}
+      <button type="submit" class="logout-btn">Log out</button>
+    </form>
+  </header>
+
+  <div class="wrap">
+    <div class="card">
+      <div class="alert-head">
+        <div class="shield-icon"><i data-lucide="lock"></i></div>
+        <div>
+          <h1>Your Account Has Been Suspended</h1>
+          <p class="muted">
+            Hi {{ request.user.get_full_name|default:request.user.username }}, your NACOS Connect account is currently restricted because of a community standards review.
+          </p>
+        </div>
+      </div>
+
+      <div class="reason-box">
+        <strong>Reason for suspension:</strong><br>
+        {{ profile.suspension_reason|default:"Violation of NACOS Connect community standards." }}
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 style="margin:0 0 6px;font-size:18px;font-weight:800">Disagree with this decision?</h2>
+      <p class="muted">Submit a complaint / appeal below. Once an administrator reviews and approves your appeal, your account will be reactivated immediately.</p>
+
+      {% if submitted_ok %}
+        <div class="banner ok" style="margin-top:14px">Your complaint has been submitted and is now pending admin review.</div>
+      {% endif %}
+      {% if error_msg %}
+        <div class="banner err" style="margin-top:14px">{{ error_msg }}</div>
+      {% endif %}
+
+      {% if has_pending %}
+        <div class="banner ok" style="margin-top:14px;background:#fef3c7;color:#92400e">
+          We received your appeal. Our moderation team is reviewing it now — please check back soon.
+        </div>
+      {% else %}
+        <form method="post" enctype="multipart/form-data">
+          {% csrf_token %}
+          <div class="field">
+            <label for="appealMsg">Explain why your account should be reactivated</label>
+            <textarea id="appealMsg" name="message" required minlength="10" placeholder="Provide details or context for the NACOS Connect admin team…"></textarea>
+          </div>
+          <div class="field">
+            <label for="appealEvidence">Supporting screenshot (optional, max 5 MB)</label>
+            <input type="file" id="appealEvidence" name="evidence" accept="image/*">
+          </div>
+          <button type="submit" class="submit-btn">Submit Complaint for Review</button>
+        </form>
+      {% endif %}
+    </div>
+
+    {% if appeals %}
+    <div class="card">
+      <h3 style="margin:0 0 8px;font-size:16px;font-weight:800">Your Appeal History</h3>
+      {% for ap in appeals %}
+        <div class="appeal-item">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+            <span class="pill pill-{{ ap.status }}">{{ ap.get_status_display }}</span>
+            <small style="color:#637168">{{ ap.created_at|date:"M d, Y H:i" }}</small>
+          </div>
+          <div style="font-size:13px">{{ ap.message }}</div>
+          {% if ap.admin_note %}
+            <div style="margin-top:8px;font-size:12px;color:#087832;font-weight:700">Admin response: {{ ap.admin_note }}</div>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+
+  <script>window.lucide?.createIcons();</script>
+</body>
+</html>

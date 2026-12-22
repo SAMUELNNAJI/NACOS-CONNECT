@@ -21,6 +21,16 @@ class MemberProfile(models.Model):
     avatar_url = models.URLField(blank=True, default="")
     cover_url = models.URLField(blank=True, default="")
     last_seen = models.DateTimeField(null=True, blank=True)
+    is_suspended = models.BooleanField(default=False)
+    suspension_reason = models.TextField(blank=True, default="")
+    suspended_at = models.DateTimeField(null=True, blank=True)
+    suspended_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="suspended_profiles",
+    )
 
     def get_avatar_url(self):
         """Return the best available avatar URL."""

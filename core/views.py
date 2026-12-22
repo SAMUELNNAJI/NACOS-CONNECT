@@ -377,7 +377,7 @@ def _visible_posts_qs(viewer):
         Q(group__privacy="public") | Q(group__memberships__user=viewer)
     )
     return (
-        Post.objects.filter(campus_posts | visible_group_posts)
+        Post.objects.filter(campus_posts | visible_group_posts, is_removed=False)
         .select_related("author", "group", "shared_post", "shared_post__author")
         .prefetch_related("likes", "comments__author", "comments__parent__author", "comments__likes", "saved_by")
         .distinct()
@@ -918,7 +918,7 @@ def explore(request):
         .order_by("-date_joined")[:8]
     )
 
-    featured_products = Product.objects.select_related("seller")[:4]
+    featured_products = Product.objects.filter(is_removed=False).select_related("seller")[:4]
     explore_posts = [
         _serialize_post(p, request.user)
         for p in _visible_posts_qs(request.user)[:25]
@@ -949,7 +949,7 @@ def marketplace(request):
     PAGE_SIZE = 12
     page = max(1, int(request.GET.get("page", 1)))
     offset = (page - 1) * PAGE_SIZE
-    qs = Product.objects.select_related("seller").order_by("-created_at")
+    qs = Product.objects.filter(is_removed=False).select_related("seller").order_by("-created_at")
     total = qs.count()
     has_more = (offset + PAGE_SIZE) < total
     products_page = qs[offset: offset + PAGE_SIZE]
@@ -1028,7 +1028,7 @@ def delete_product(request, product_id):
 @login_required
 def saved_posts(request):
     saved_qs = (
-        SavedPost.objects.filter(user=request.user)
+        SavedPost.objects.filter(user=request.user, post__is_removed=False)
         .select_related("post__author", "post__shared_post", "post__shared_post__author")
         .prefetch_related("post__likes", "post__comments__author", "post__saved_by")
     )
@@ -1656,7 +1656,7 @@ def elibrary(request):
             )
             return redirect("core:elibrary")
 
-    resources = LibraryResource.objects.select_related("uploader").all()
+    resources = LibraryResource.objects.filter(is_removed=False).select_related("uploader").all()
     query = (request.GET.get("q") or "").strip()
     category = (request.GET.get("category") or "").strip()
     if query:
@@ -1664,7 +1664,7 @@ def elibrary(request):
     if category:
         resources = resources.filter(category__iexact=category)
     categories = (
-        LibraryResource.objects.exclude(category="")
+        LibraryResource.objects.filter(is_removed=False).exclude(category="")
         .values_list("category", flat=True)
         .distinct()
         .order_by("category")
@@ -2065,8 +2065,8 @@ def profile(request, username=None):
             "is_viewer_friend": f.id in viewer_friend_ids or f.id == request.user.id,
         })
 
-    # Members can view all profile posts except posts marked "Only me".
-    posts_qs = Post.objects.filter(author=profile_user).select_related("author").prefetch_related("likes", "comments__author")
+    # Members can view all profile posts except posts marked "Only me" or removed by moderation.
+    posts_qs = Post.objects.filter(author=profile_user, is_removed=False).select_related("author").prefetch_related("likes", "comments__author")
     if not is_own_profile:
         posts_qs = posts_qs.exclude(audience="only_me")
     posts_list = [_serialize_post(p, request.user) for p in posts_qs]

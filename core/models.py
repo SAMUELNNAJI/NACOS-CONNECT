@@ -18,6 +18,16 @@ class Product(models.Model):
     category = models.CharField(max_length=20, choices=CATEGORIES)
     contact = models.CharField(max_length=150, help_text="Phone number, email, or social handle for buyers.")
     image_url = models.TextField(blank=True, verbose_name="Product image URL")
+    is_removed = models.BooleanField(default=False)
+    removed_reason = models.CharField(max_length=255, blank=True, default="")
+    removed_at = models.DateTimeField(null=True, blank=True)
+    removed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="removed_products",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -129,6 +139,16 @@ class Post(models.Model):
         "self", null=True, blank=True, on_delete=models.SET_NULL, related_name="reposts"
     )
     shares_count = models.PositiveIntegerField(default=0)
+    is_removed = models.BooleanField(default=False)
+    removed_reason = models.CharField(max_length=255, blank=True, default="")
+    removed_at = models.DateTimeField(null=True, blank=True)
+    removed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="removed_posts",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -219,6 +239,7 @@ class Notification(models.Model):
         ("message", "Message"),
         ("friend_request", "Friend Request"),
         ("friend_accept", "Friend Accepted"),
+        ("moderation", "Moderation Notice"),
     ]
 
     recipient = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="notifications")
@@ -327,6 +348,16 @@ class LibraryResource(models.Model):
     external_url = models.URLField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     downloads = models.PositiveIntegerField(default=0)
+    is_removed = models.BooleanField(default=False)
+    removed_reason = models.CharField(max_length=255, blank=True, default="")
+    removed_at = models.DateTimeField(null=True, blank=True)
+    removed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="removed_resources",
+    )
 
     class Meta:
         ordering = ["-created_at"]
