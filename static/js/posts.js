@@ -734,14 +734,7 @@
         if (typeof currentOpts.onEdit === 'function') {
           currentOpts.onEdit(post, card);
         } else {
-          const content = window.prompt('Edit your post:', post.content || '');
-          if (content === null) return;
-          const res = await apiPost(`/posts/${postId}/edit/`, { content: content.trim(), audience: post.audience || 'public' });
-          if (!res.ok || !res.post) { showToast(res.error || 'Could not update post.'); return; }
-          const updatedCard = createPostCard(res.post);
-          card.replaceWith(updatedCard);
-          refreshIcons();
-          showToast('Post updated.');
+          openGlobalEditModal(post, card);
         }
         return;
       }
@@ -1160,4 +1153,192 @@
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(type => {
     document.addEventListener(type, () => clearTimeout(reactionLongPress));
   });
+
+  /* ─── Global Facebook-style Edit Post Modal ───────────────────────── */
+  function ensureEditModal() {
+    if (document.getElementById('nacosEditPostModal')) return;
+    const backdrop = document.createElement('div');
+    backdrop.id = 'nacosEditPostModal';
+    backdrop.setAttribute('role', 'dialog');
+    backdrop.setAttribute('aria-modal', 'true');
+    backdrop.setAttribute('aria-labelledby', 'nacosEditModalTitle');
+    backdrop.style.cssText = [
+      'display:none', 'position:fixed', 'inset:0', 'z-index:2147483100',
+      'background:rgba(12,18,14,.58)', 'backdrop-filter:blur(4px)',
+      'align-items:center', 'justify-content:center', 'padding:14px',
+    ].join(';');
+
+    backdrop.innerHTML = `
+      <div style="background:#fff;border-radius:18px;width:100%;max-width:520px;
+                  max-height:min(90dvh,calc(100dvh - 90px));display:flex;flex-direction:column;
+                  box-shadow:0 24px 64px rgba(0,0,0,.3);animation:slideUpM .2s ease;overflow:hidden">
+        <!-- Head -->
+        <div style="position:relative;display:flex;align-items:center;justify-content:center;
+                    padding:16px 20px;border-bottom:1px solid #e4ece4;flex-shrink:0">
+          <h2 id="nacosEditModalTitle" style="margin:0;font-size:19px;font-weight:900;color:#101426;letter-spacing:-.02em">Edit post</h2>
+          <button id="nacosEditModalClose" type="button" aria-label="Close"
+            style="position:absolute;right:14px;top:50%;transform:translateY(-50%);
+                   display:grid;place-items:center;width:36px;height:36px;border:0;
+                   border-radius:50%;background:#eef2ef;color:#526158;cursor:pointer">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24"
+                 fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
+        </div>
+        <!-- Author row -->
+        <div id="nacosEditAuthorRow"
+          style="display:flex;align-items:center;gap:12px;padding:14px 20px 6px;flex-shrink:0"></div>
+        <!-- Body -->
+        <div style="flex:1;overflow-y:auto;padding:10px 20px 14px;display:flex;flex-direction:column;gap:10px">
+          <textarea id="nacosEditPostText"
+            style="width:100%;border:0;background:transparent;font:700 18px 'Nunito Sans',Arial,sans-serif;
+                   color:#101426;outline:none;resize:none;min-height:120px;line-height:1.5;padding:4px 0;
+                   box-sizing:border-box"
+            placeholder="What's on your mind?"></textarea>
+          <!-- Current image preview (read-only) -->
+          <div id="nacosEditImageWrap" style="display:none">
+            <img id="nacosEditImagePreview"
+              style="width:100%;max-height:220px;object-fit:cover;border-radius:12px;border:1px solid #e4ece4">
+            <p style="margin:6px 0 0;font-size:12px;font-weight:700;color:#8fa096">
+              Image cannot be changed when editing. Delete this post and create a new one to change the photo.
+            </p>
+          </div>
+        </div>
+        <!-- Audience + Footer -->
+        <div style="padding:12px 20px;border-top:1px solid #e4ece4;flex-shrink:0;display:flex;align-items:center;gap:10px">
+          <select id="nacosEditAudience"
+            style="padding:7px 10px;border:1px solid #d4ded4;border-radius:8px;background:#f2f6f3;
+                   color:#2c364c;font:800 12px 'Nunito Sans',Arial,sans-serif;cursor:pointer;outline:none">
+            <option value="public">🌐 Public</option>
+            <option value="friends">👥 Friends</option>
+            <option value="only_me">🔒 Only me</option>
+          </select>
+          <button id="nacosEditCancelBtn" type="button"
+            style="padding:10px 18px;border:1.5px solid #d4ded4;border-radius:10px;background:#fff;
+                   font:800 13px 'Nunito Sans',Arial,sans-serif;cursor:pointer;color:#101426;margin-left:auto">
+            Cancel
+          </button>
+          <button id="nacosEditSaveBtn" type="button" disabled
+            style="padding:10px 24px;border:0;border-radius:10px;
+                   background:linear-gradient(100deg,#05701e,#76dc3c);color:#fff;
+                   font:800 13px 'Nunito Sans',Arial,sans-serif;cursor:pointer;opacity:.45">
+            Save changes
+          </button>
+        </div>
+      </div>`;
+
+    document.body.appendChild(backdrop);
+
+    // Wire close buttons
+    const close = () => {
+      backdrop.style.display = 'none';
+      document.body.style.overflow = '';
+    };
+    document.getElementById('nacosEditModalClose').addEventListener('click', close);
+    document.getElementById('nacosEditCancelBtn').addEventListener('click', close);
+    backdrop.addEventListener('click', e => { if (e.target === backdrop) close(); });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && backdrop.style.display === 'flex') close();
+    });
+
+    // Enable save only when text changes
+    const textarea = document.getElementById('nacosEditPostText');
+    const saveBtn  = document.getElementById('nacosEditSaveBtn');
+    textarea.addEventListener('input', () => {
+      const hasText = !!textarea.value.trim();
+      saveBtn.disabled = !hasText;
+      saveBtn.style.opacity = hasText ? '1' : '.45';
+    });
+    document.getElementById('nacosEditAudience').addEventListener('change', () => {
+      saveBtn.disabled = !textarea.value.trim();
+      saveBtn.style.opacity = textarea.value.trim() ? '1' : '.45';
+    });
+  }
+
+  function openGlobalEditModal(post, card) {
+    ensureEditModal();
+    const backdrop  = document.getElementById('nacosEditPostModal');
+    const textarea  = document.getElementById('nacosEditPostText');
+    const saveBtn   = document.getElementById('nacosEditSaveBtn');
+    const audience  = document.getElementById('nacosEditAudience');
+    const authorRow = document.getElementById('nacosEditAuthorRow');
+    const imgWrap   = document.getElementById('nacosEditImageWrap');
+    const imgPrev   = document.getElementById('nacosEditImagePreview');
+
+    // Fill author row
+    const avatarSrc = window.CURRENT_USER_AVATAR || '';
+    const userName  = window.CURRENT_USER_NAME  || 'You';
+    authorRow.innerHTML = avatarSrc
+      ? `<img src="${esc(avatarSrc)}" alt="${esc(userName)}"
+           style="width:46px;height:46px;border-radius:50%;object-fit:cover;border:2px solid #e8f0e8;flex-shrink:0">`
+      : `<span style="width:46px;height:46px;border-radius:50%;background:#e1f6e5;color:#087832;
+                       display:grid;place-items:center;flex-shrink:0">
+           <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24"
+                fill="none" stroke="currentColor" stroke-width="2.5">
+             <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+             <circle cx="12" cy="7" r="4"/>
+           </svg>
+         </span>`;
+    authorRow.innerHTML += `<div style="font:900 15px 'Nunito Sans',Arial,sans-serif;color:#101426">${esc(userName)}</div>`;
+
+    // Pre-fill content
+    textarea.value = post.content || '';
+    audience.value = post.audience || 'public';
+    const hasText = !!textarea.value.trim();
+    saveBtn.disabled = !hasText;
+    saveBtn.style.opacity = hasText ? '1' : '.45';
+
+    // Show image if post has one
+    if (post.image_url) {
+      imgPrev.src = post.image_url;
+      imgWrap.style.display = 'block';
+    } else {
+      imgWrap.style.display = 'none';
+    }
+
+    // Open
+    backdrop.style.display = 'flex';
+    document.body.style.overflow = 'hidden';
+    textarea.focus();
+    textarea.setSelectionRange(textarea.value.length, textarea.value.length);
+
+    // Save handler — replace each time so we don't accumulate listeners
+    const newSaveBtn = saveBtn.cloneNode(true);
+    saveBtn.parentNode.replaceChild(newSaveBtn, saveBtn);
+    // re-wire enable/disable after clone
+    document.getElementById('nacosEditPostText').addEventListener('input', () => {
+      const t = document.getElementById('nacosEditPostText');
+      const s = document.getElementById('nacosEditSaveBtn');
+      s.disabled = !t.value.trim();
+      s.style.opacity = t.value.trim() ? '1' : '.45';
+    });
+    document.getElementById('nacosEditSaveBtn').disabled = !hasText;
+    document.getElementById('nacosEditSaveBtn').style.opacity = hasText ? '1' : '.45';
+
+    document.getElementById('nacosEditSaveBtn').addEventListener('click', async () => {
+      const btn      = document.getElementById('nacosEditSaveBtn');
+      const content  = document.getElementById('nacosEditPostText').value.trim();
+      const aud      = document.getElementById('nacosEditAudience').value;
+      if (!content) return;
+      btn.disabled = true;
+      btn.textContent = 'Saving…';
+      btn.style.opacity = '.6';
+      const res = await apiPost(`/posts/${post.id}/edit/`, { content, audience: aud });
+      if (res.ok && res.post) {
+        const updatedCard = createPostCard(res.post);
+        card.replaceWith(updatedCard);
+        refreshIcons();
+        backdrop.style.display = 'none';
+        document.body.style.overflow = '';
+        showToast('Post updated.');
+      } else {
+        showToast(res.error || 'Could not update post.');
+        btn.disabled = false;
+        btn.textContent = 'Save changes';
+        btn.style.opacity = '1';
+      }
+    });
+  }
+  window.openGlobalEditModal = openGlobalEditModal;
 })();
