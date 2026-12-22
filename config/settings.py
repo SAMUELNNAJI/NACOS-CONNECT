@@ -98,7 +98,7 @@ if dj_database_url and os.environ.get("DATABASE_URL"):
         "default": dj_database_url.config(
             default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}",
             conn_max_age=600,
-            ssl_require=not DEBUG,
+            ssl_require=False,
         )
     }
 else:
@@ -117,11 +117,9 @@ STATIC_URL = "/static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 STATIC_ROOT = BASE_DIR / "staticfiles"
 STORAGES = {
-    "default": (
-        {"BACKEND": "config.storage_backends.ImageKitStorage"}
-        if os.environ.get("IMAGEKIT_PRIVATE_KEY") and os.environ.get("IMAGEKIT_URL_ENDPOINT")
-        else {"BACKEND": "django.core.files.storage.FileSystemStorage"}
-    ),
+    # Always use local filesystem storage — files are saved in MEDIA_ROOT on the VPS.
+    # ImageKit is no longer used. Remove IMAGEKIT_* from your .env entirely.
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
     "staticfiles": {
         "BACKEND": (
             "whitenoise.storage.CompressedStaticFilesStorage"
