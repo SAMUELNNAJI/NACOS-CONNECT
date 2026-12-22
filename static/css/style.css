@@ -125,6 +125,17 @@ body{margin:0;background:var(--bg);font-family:'Nunito Sans',Arial,sans-serif;co
 .online-modal-row strong{display:block;font-size:14px;font-weight:900}
 .online-modal-row small{display:block;font-size:12px;font-weight:700;color:#22c55e}
 .online-chat-pill{padding:5px 12px;border-radius:999px;background:#e8f7ee;color:#087832;font:900 12px 'Nunito Sans',sans-serif}
+
+/* ── Online friends empty state ── */
+.online-empty-state{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:18px 12px 10px}
+.online-empty-icon{width:56px;height:56px;border-radius:18px;background:linear-gradient(135deg,#e4f7ea,#c8eed4);display:grid;place-items:center;color:#087832;flex-shrink:0}
+.online-empty-title{margin:0;font-size:14px;font-weight:900;color:#1a2e20}
+.online-empty-sub{margin:0;font-size:12px;font-weight:700;color:#7a9080;line-height:1.45;max-width:160px}
+.online-empty-cta{display:inline-flex;align-items:center;gap:5px;padding:8px 16px;border-radius:999px;background:linear-gradient(100deg,#05701e,#4ade80);color:#fff;font:800 12px 'Nunito Sans',Arial,sans-serif;text-decoration:none;transition:opacity .15s,transform .15s;margin-top:2px}
+.online-empty-cta:hover{opacity:.88;transform:translateY(-1px)}
+html[data-theme="dark"] .online-empty-state .online-empty-icon{background:rgba(70,168,105,.18)}
+html[data-theme="dark"] .online-empty-state .online-empty-title{color:#edf7f1}
+html[data-theme="dark"] .online-empty-state .online-empty-sub{color:#7a9e87}
 input[type="file"]{font:700 13px 'Nunito Sans',Arial,sans-serif;color:#5b6b60;max-width:100%}
 input[type="file"]::file-selector-button{margin-right:10px;padding:8px 14px;border:1.5px solid #cfe0d2;border-radius:10px;background:#e8f7ee;color:#087832;font:800 12.5px 'Nunito Sans',Arial,sans-serif;cursor:pointer;transition:background .16s,border-color .16s,transform .14s}
 input[type="file"]::file-selector-button:hover{background:#d4f1dd;border-color:#087832}
