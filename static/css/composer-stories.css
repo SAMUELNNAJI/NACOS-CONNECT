@@ -221,7 +221,8 @@
 }
 
 /* Facebook-style story viewer */
-.story-viewer{display:none;position:fixed;inset:0;z-index:600;align-items:center;justify-content:center;background:rgba(13,17,23,.72);backdrop-filter:blur(14px)}
+.story-viewer{display:none;position:fixed;inset:0;z-index:2147483150;align-items:center;justify-content:center;background:rgba(13,17,23,.72);backdrop-filter:blur(14px)}
+body.story-viewer-open .mobile-nav,body.story-viewer-open .fab{display:none!important}
 .story-viewer[style*="flex"]{display:flex!important}
 .story-progress{position:absolute;top:14px;left:50%;transform:translateX(-50%);display:flex;gap:4px;width:min(430px,92vw);z-index:5}
 .story-header{position:absolute;top:28px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:9px;width:min(430px,92vw);z-index:5;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.55)}

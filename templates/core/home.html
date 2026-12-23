@@ -651,14 +651,17 @@
       svGroupIdx = svGroups.findIndex(g=>g.author_id===group.author_id);
       if(svGroupIdx<0) svGroupIdx=0;
       svStoryIdx = storyIdx||0;
+      if(viewer && viewer.parentElement !== document.body) document.body.appendChild(viewer);
       showStory();
       viewer.style.display='flex'; document.body.style.overflow='hidden';
+      document.body.classList.add('story-viewer-open');
       /* Re-run Lucide so the nav arrow icons always render */
       if(window.lucide) lucide.createIcons({attrs:{'stroke-width':2.5,width:null,height:null}});
     }
 
     function closeViewer(){
       viewer.style.display='none'; document.body.style.overflow='';
+      document.body.classList.remove('story-viewer-open');
       clearTimeout(svTimer);
     }
 
