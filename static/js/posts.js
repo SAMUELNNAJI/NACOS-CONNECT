@@ -222,6 +222,9 @@
   function renderSharedEmbed(sp) {
     if (!sp) return '';
     const spUrl = sp.author_url || (sp.author_username ? `/profile/${encodeURIComponent(sp.author_username)}/` : '#');
+    const sharedContent = String(sp.content || '');
+    const sharedBodyId = `shared-post-body-${sp.id}`;
+    const sharedBodyIsLong = sharedContent.length > 300;
     const mediaHtml = sp.image_url
       ? (sp.post_type === 'video'
         ? `<video class="shared-post-embed-img post-image" src="${esc(sp.image_url)}" controls playsinline preload="metadata"></video>`
@@ -236,7 +239,7 @@
             <small>${esc(sp.created_at)} • ${esc(sp.department || 'NACOSite')}</small>
           </div>
         </div>
-        ${sp.content ? `<p class="shared-post-embed-body">${textWithLines(sp.content)}</p>` : ''}
+        ${sharedContent ? `<div class="feed-body-container${sharedBodyIsLong ? ' is-collapsed' : ''}"><p class="shared-post-embed-body feed-body-text" id="${esc(sharedBodyId)}">${textWithLines(sharedContent)}</p>${sharedBodyIsLong ? `<button type="button" class="feed-text-toggle js-post-text-toggle" aria-expanded="false" aria-controls="${esc(sharedBodyId)}">See more</button>` : ''}</div>` : ''}
         ${sp.event_text ? `<p class="shared-post-embed-body" style="color:#087832;font-weight:800">${esc(sp.event_text)}</p>` : ''}
         ${mediaHtml}
       </div>`;
