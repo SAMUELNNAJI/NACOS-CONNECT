@@ -163,7 +163,8 @@
   .post svg { width:14px; height:14px; }
 
   /* ── Feed ── */
-  #postsContainer { order:5; width:100%; }
+  #postsContainer,
+  #homePostsMoreWrap { order:5; width:100%; }
   .feed { order:5; width:100%; margin:12px 0 0; padding:12px 11px 0; border-radius:18px; }
   /* Ensure every .feed child (including JS-injected ones) stays at order 5 */
   main > .feed,
