@@ -34,7 +34,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{% static 'css/style.css' %}" />
   <link rel="stylesheet" href="{% static 'css/mobile.css' %}" />
-  <link rel="stylesheet" href="{% static 'css/composer-stories.css' %}" />
+  <link rel="stylesheet" href="{% static 'css/composer-stories.css' %}?v=3" />
   <link rel="stylesheet" href="{% static 'css/profile-menu.css' %}" />
   <style>.sidebar nav a{text-decoration:none;color:inherit}.header-icons a{text-decoration:none;color:inherit;display:flex;align-items:center}.profile-icon{display:grid;place-items:center;background:#e1f6e5;color:#087832;border:2px solid #087832}.profile-icon svg{width:58%;height:58%}.sidebar-logout{display:flex;align-items:center;gap:20px;width:100%;min-height:43px;padding:0 18px;border:0;border-radius:14px;background:transparent;color:#101426;font:800 18px 'Nunito Sans',Arial,sans-serif;cursor:pointer;text-align:left}.sidebar-logout:hover{background:#edf8ef;color:#087832}@media(max-width:1024px){.header-icons .profile-menu .profile-icon{display:grid!important;place-items:center}.header-icons .profile-menu .profile-icon svg{display:block!important;margin:auto}}</style>
   <link rel="stylesheet" href="{% static 'css/icons.css' %}" />
@@ -283,6 +283,24 @@
     </div>
 
     <!-- ── STORY VIEWER MODAL ── -->
+    <style>
+      #storyViewer.story-viewer{display:none;position:fixed;inset:0;height:100dvh;width:100vw;z-index:2147483150;flex-direction:column;align-items:center;justify-content:space-between;background:rgba(7,11,9,.96);backdrop-filter:blur(16px);overflow:hidden;padding:0}
+      #storyViewer.story-viewer[style*="flex"]{display:flex!important}
+      body.story-viewer-open .mobile-nav,body.story-viewer-open .fab{display:none!important}
+      #storyViewer .story-top-bar{flex-shrink:0;width:min(430px,94vw);padding:max(12px,env(safe-area-inset-top)) 0 8px;display:flex;flex-direction:column;gap:10px;z-index:5}
+      #storyViewer .story-media{position:relative;flex:1 1 0;min-height:0;width:min(430px,94vw);max-height:60dvh;display:grid;place-items:center;border-radius:18px;overflow:hidden;background:#0d1410;box-shadow:0 20px 60px rgba(0,0,0,.55);cursor:pointer}
+      #storyViewer .story-bottom-bar{flex-shrink:0;width:min(430px,94vw);padding:10px 0 max(18px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;z-index:10}
+      #storyViewer .story-reply-bar{display:flex;align-items:center;gap:10px;width:100%}
+      #storyViewer .story-react{width:44px;height:44px;flex:0 0 44px;border:1.5px solid rgba(255,255,255,.35);border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.10);color:#fff;cursor:pointer;transition:transform .15s,background .15s,color .15s}
+      #storyViewer .story-react.active{background:#fff;color:#f02849;border-color:#fff;transform:scale(1.06)}
+      #storyViewer .story-message-field{height:44px;flex:1;min-width:0;display:flex;align-items:center;border:1.5px solid rgba(255,255,255,.35);border-radius:999px;background:rgba(255,255,255,.10);overflow:hidden;padding-right:4px}
+      #storyViewer .story-message-field input{min-width:0;flex:1;height:100%;border:0;outline:0;background:transparent;padding:0 8px 0 16px;color:#fff;font:700 14px 'Nunito Sans',Arial,sans-serif}
+      #storyViewer .story-message-field button{width:36px;height:36px;border-radius:50%;border:0;display:grid;place-items:center;background:linear-gradient(135deg,#087832,#22c55e);color:#fff;cursor:pointer;flex-shrink:0}
+      @media(max-width:760px){
+        #storyViewer .story-media{width:95vw;max-height:56dvh;border-radius:16px}
+        #storyViewer .story-top-bar,#storyViewer .story-bottom-bar{width:94vw}
+      }
+    </style>
     <div id="storyViewer" class="story-viewer" role="dialog" aria-modal="true">
       <div class="story-top-bar">
         <!-- Progress bars -->
@@ -671,6 +689,7 @@
       showStory();
       viewer.style.display='flex'; document.body.style.overflow='hidden';
       document.body.classList.add('story-viewer-open');
+      document.querySelectorAll('.mobile-nav, .fab').forEach(el => { el.style.display = 'none'; });
       /* Re-run Lucide so the nav arrow icons always render */
       if(window.lucide) lucide.createIcons({attrs:{'stroke-width':2.5,width:null,height:null}});
     }
@@ -678,6 +697,7 @@
     function closeViewer(){
       viewer.style.display='none'; document.body.style.overflow='';
       document.body.classList.remove('story-viewer-open');
+      document.querySelectorAll('.mobile-nav, .fab').forEach(el => { el.style.display = ''; });
       clearTimeout(svTimer);
     }
 
