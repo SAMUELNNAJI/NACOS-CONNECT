@@ -9,6 +9,7 @@
 .see-more-btn:hover{background:#eaf7ed;border-color:#a3cdb0;box-shadow:0 4px 14px rgba(8,120,50,.10)}
 .see-more-btn:disabled{opacity:.6;cursor:default}
 .see-more-btn svg{width:16px;height:16px}
+.feed-body-container.is-collapsed .feed-body-text{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:6;overflow:hidden}
 .feed-text-toggle{padding:0;border:0;background:transparent;color:#087832;font:800 13px 'Nunito Sans',Arial,sans-serif;cursor:pointer}
 .feed-text-toggle:hover{text-decoration:underline}
 html[data-theme="dark"] .see-more-btn{background:#1d2521;border-color:rgba(183,216,195,.22);color:#72dda0}

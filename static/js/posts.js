@@ -276,9 +276,8 @@
       </div>` : '';
 
     const postContent = String(post.content || '');
-    const contentHtml = postContent.length > 300
-      ? `<span class="feed-body-preview">${textWithLines(postContent.slice(0, 300))}<span class="feed-text-ellipsis">… </span></span><span class="feed-body-extra" hidden>${textWithLines(postContent.slice(300))}</span><button type="button" class="feed-text-toggle js-post-text-toggle" aria-expanded="false">See more</button>`
-      : textWithLines(postContent);
+    const hasLongContent = postContent.length > 300;
+    const bodyId = `feed-body-${post.id}`;
 
     article.innerHTML = `
       ${groupContext}
@@ -304,7 +303,7 @@
           </div>
         </div>
       </div>
-      ${hasMainParagraph ? `<p class="feed-body-text">${contentHtml}${feelingHtml}${eventHtml}</p>` : ''}
+      ${hasMainParagraph ? `<div class="feed-body-container${hasLongContent ? ' is-collapsed' : ''}"><p class="feed-body-text" id="${esc(bodyId)}">${textWithLines(postContent)}${feelingHtml}${eventHtml}</p>${hasLongContent ? `<button type="button" class="feed-text-toggle js-post-text-toggle" aria-expanded="false" aria-controls="${esc(bodyId)}">See more</button>` : ''}</div>` : ''}
       ${renderSharedEmbed(post.shared_post)}
       ${post.image_url
         ? (post.post_type === 'video'
@@ -649,11 +648,9 @@
       if (!card) return;
       const textToggle = e.target.closest('.js-post-text-toggle');
       if (textToggle) {
-        const extra = card.querySelector('.feed-body-extra');
-        const ellipsis = card.querySelector('.feed-text-ellipsis');
+        const body = textToggle.closest('.feed-body-container');
         const expanded = textToggle.getAttribute('aria-expanded') === 'true';
-        if (extra) extra.hidden = expanded;
-        if (ellipsis) ellipsis.hidden = !expanded;
+        body?.classList.toggle('is-collapsed', expanded);
         textToggle.setAttribute('aria-expanded', String(!expanded));
         textToggle.textContent = expanded ? 'See more' : 'See less';
         return;
