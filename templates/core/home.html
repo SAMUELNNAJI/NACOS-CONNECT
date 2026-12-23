@@ -284,33 +284,46 @@
 
     <!-- ── STORY VIEWER MODAL ── -->
     <div id="storyViewer" class="story-viewer" role="dialog" aria-modal="true">
-      <!-- Progress bars -->
-      <div id="svProgressRow" class="story-progress"></div>
-      <!-- Header -->
-      <div class="story-header">
-        <img id="svAuthorAvatar" src="" alt="">
-        <div class="story-author">
-          <div id="svAuthorName"></div>
-          <div id="svStoryTime"></div>
-        </div>
-        <button id="svDelete" type="button" aria-label="Delete story" title="Delete story" style="display:none;margin-left:auto;border:0;border-radius:50%;width:34px;height:34px;place-items:center;background:rgba(255,255,255,.18);color:#fff;cursor:pointer">
-          <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
-        </button>
-        <button id="svClose" class="story-close" type="button" aria-label="Close story">
-          <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-        </button>
-      </div>
-      <!-- Image -->
-      <div class="story-media"><img id="svImage" src="" alt=""><video id="svVideo" controls playsinline preload="metadata" style="display:none"></video></div>
-      <!-- Caption -->
-      <div id="svCaption" class="story-caption"></div>
-      <div class="story-reply-bar">
-        <button id="svReact" class="story-react" type="button" aria-label="React with love"><i data-lucide="heart"></i></button>
-        <div class="story-message-field">
-          <input id="svCommentInput" placeholder="Send a message…" autocomplete="off">
-          <button id="svCommentSend" type="button" aria-label="Send reply"><i data-lucide="send"></i></button>
+      <div class="story-top-bar">
+        <!-- Progress bars -->
+        <div id="svProgressRow" class="story-progress"></div>
+        <!-- Header -->
+        <div class="story-header">
+          <img id="svAuthorAvatar" src="" alt="">
+          <div class="story-author">
+            <div id="svAuthorName"></div>
+            <div id="svStoryTime"></div>
+          </div>
+          <button id="svDelete" type="button" aria-label="Delete story" title="Delete story" style="display:none;margin-left:auto;border:0;border-radius:50%;width:34px;height:34px;place-items:center;background:rgba(255,255,255,.18);color:#fff;cursor:pointer">
+            <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+          </button>
+          <button id="svClose" class="story-close" type="button" aria-label="Close story">
+            <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
         </div>
       </div>
+
+      <!-- Media -->
+      <div class="story-media">
+        <img id="svImage" src="" alt="">
+        <video id="svVideo" controls playsinline preload="metadata" style="display:none"></video>
+        <div id="svPauseBadge" class="story-pause-badge" aria-hidden="true">
+          <svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+        </div>
+      </div>
+
+      <!-- Bottom Caption + Reply & Love Bar -->
+      <div class="story-bottom-bar">
+        <div id="svCaption" class="story-caption"></div>
+        <div class="story-reply-bar">
+          <button id="svReact" class="story-react" type="button" aria-label="React with love"><i data-lucide="heart"></i></button>
+          <div class="story-message-field">
+            <input id="svCommentInput" placeholder="Send a message…" autocomplete="off">
+            <button id="svCommentSend" type="button" aria-label="Send reply"><i data-lucide="send"></i></button>
+          </div>
+        </div>
+      </div>
+
       <!-- Nav arrows — inline SVG so they always render regardless of Lucide timing -->
       <button id="svPrev" class="story-nav prev" type="button" aria-label="Previous story">
         <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
@@ -641,6 +654,9 @@
     const svTime     = document.getElementById('svStoryTime');
     const svProgress = document.getElementById('svProgressRow');
     let svGroups=[], svGroupIdx=0, svStoryIdx=0, svTimer=null;
+    const SV_DURATION = 5000;
+    let svPaused = false, svRemaining = SV_DURATION, svStartedAt = 0, svActiveFill = null;
+    const svPauseBadge = document.getElementById('svPauseBadge');
 
     function openViewer(group, storyIdx){
       /* Build a flat list from all loaded groups, starting at clicked group */
@@ -699,24 +715,33 @@
       else              { svCaption.style.display='none'; }
 
       /* Progress bars */
+      svPaused = false;
+      svRemaining = SV_DURATION;
+      svPauseBadge?.classList.remove('visible');
       svProgress.innerHTML='';
       group.stories.forEach((_,i)=>{
         const bar=document.createElement('div');
         bar.style.cssText=`flex:1;height:3px;border-radius:3px;background:${i<svStoryIdx?'#fff':'rgba(255,255,255,.35)'}`;
         svProgress.appendChild(bar);
       });
+      svActiveFill = null;
       const activeBar=svProgress.children[svStoryIdx];
       if(activeBar){
         activeBar.style.background='rgba(255,255,255,.35)';
         activeBar.style.overflow='hidden';
         const fill=document.createElement('div');
-        fill.style.cssText='height:100%;width:0%;background:#fff;transition:width 5s linear';
+        fill.className='story-progress-fill';
+        fill.style.cssText=`height:100%;width:0%;background:#fff;transition:width ${SV_DURATION}ms linear`;
         activeBar.appendChild(fill);
-        requestAnimationFrame(()=>requestAnimationFrame(()=>{ fill.style.width='100%'; }));
+        svActiveFill = fill;
+        requestAnimationFrame(()=>requestAnimationFrame(()=>{
+          if (!svPaused && svActiveFill === fill) fill.style.width='100%';
+        }));
       }
 
       /* Auto-advance after 5 s */
-      svTimer = setTimeout(()=>advanceStory(1), 5000);
+      svStartedAt = Date.now();
+      svTimer = setTimeout(()=>advanceStory(1), SV_DURATION);
     }
 
     function advanceStory(dir){
@@ -739,34 +764,43 @@
     document.getElementById('svPrev').addEventListener('click', ()=>advanceStory(-1));
     document.getElementById('svNext').addEventListener('click', ()=>advanceStory(1));
 
-    /* ── Pause on press/hold (WhatsApp style) ── */
-    let svPaused = false;
+    /* ── Toggle Pause / Resume on click (WhatsApp style) ── */
     const svMedia = document.getElementById('storyViewer').querySelector('.story-media');
     function pauseStory() {
       if (svPaused) return;
       svPaused = true;
       clearTimeout(svTimer);
-      /* Pause the CSS progress fill by freezing the transition */
-      const fill = document.querySelector('#svProgressRow .story-progress-fill');
-      if (fill) {
-        const computed = getComputedStyle(fill).width;
-        fill.style.transition = 'none';
-        fill.style.width = computed;
+      svRemaining = Math.max(150, svRemaining - (Date.now() - svStartedAt));
+      if (svActiveFill) {
+        const computed = getComputedStyle(svActiveFill).width;
+        svActiveFill.style.transition = 'none';
+        svActiveFill.style.width = computed;
       }
       const vid = document.getElementById('svVideo');
       if (vid && !vid.paused) vid.pause();
+      svPauseBadge?.classList.add('visible');
     }
     function resumeStory() {
       if (!svPaused) return;
       svPaused = false;
-      /* Restart from the remaining time — simple approach: re-render the story
-         so the progress bar resumes from the beginning for that story */
-      showStory();
+      svPauseBadge?.classList.remove('visible');
+      svStartedAt = Date.now();
+      if (svActiveFill) {
+        svActiveFill.style.transition = `width ${svRemaining}ms linear`;
+        requestAnimationFrame(() => {
+          if (!svPaused && svActiveFill) svActiveFill.style.width = '100%';
+        });
+      }
+      const vid = document.getElementById('svVideo');
+      if (vid && vid.style.display !== 'none' && vid.paused) vid.play().catch(() => {});
+      svTimer = setTimeout(() => advanceStory(1), svRemaining);
     }
-    svMedia?.addEventListener('pointerdown', e => { e.preventDefault(); pauseStory(); });
-    svMedia?.addEventListener('pointerup',    () => resumeStory());
-    svMedia?.addEventListener('pointerleave', () => resumeStory());
-    svMedia?.addEventListener('pointercancel',() => resumeStory());
+    svMedia?.addEventListener('click', e => {
+      if (e.target && e.target.id === 'svVideo') return;
+      if (svPaused) resumeStory();
+      else pauseStory();
+    });
+    document.getElementById('svCommentInput')?.addEventListener('focus', pauseStory);
     const storyCsrf = document.querySelector('[name=csrfmiddlewaretoken]')?.value || window.CSRF_TOKEN || '';
     document.getElementById('svDelete')?.addEventListener('click', async ()=>{
       const story=svGroups[svGroupIdx]?.stories[svStoryIdx];
