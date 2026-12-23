@@ -23,7 +23,7 @@ from core.models import (
     Product,
 )
 
-from .models import AdminActionLog, SuspensionAppeal
+from .models import AdminActionLog, SupportTicket, SuspensionAppeal
 
 
 def admin_api_required(view_func):
@@ -93,6 +93,7 @@ def _build_dashboard_stats(days=14):
     active_24h = MemberProfile.objects.filter(last_seen__gte=cutoff_24h).count()
     suspended_count = MemberProfile.objects.filter(is_suspended=True).count()
     pending_appeals = SuspensionAppeal.objects.filter(status="pending").count()
+    open_tickets = SupportTicket.objects.filter(status__in=["open", "in_progress"]).count()
 
     total_posts = Post.objects.count()
     active_posts = Post.objects.filter(is_removed=False).count()
@@ -219,6 +220,7 @@ def _build_dashboard_stats(days=14):
             "active_24h": active_24h,
             "suspended_count": suspended_count,
             "pending_appeals": pending_appeals,
+            "open_tickets": open_tickets,
             "total_posts": total_posts,
             "active_posts": active_posts,
             "removed_posts": removed_posts,
@@ -739,6 +741,69 @@ def api_logs(request):
         for l in AdminActionLog.objects.select_related("admin").order_by("-created_at")[:100]
     ]
     return JsonResponse({"ok": True, "logs": logs})
+
+
+@admin_api_required
+@require_http_methods(["GET"])
+def api_tickets(request):
+    status_filter = request.GET.get("status", "open")
+    q = (request.GET.get("q") or "").strip()
+    qs = SupportTicket.objects.select_related("user", "user__profile", "handled_by").order_by("-created_at")
+    if status_filter != "all":
+        qs = qs.filter(status=status_filter)
+    if q:
+        qs = qs.filter(Q(subject__icontains=q) | Q(details__icontains=q) | Q(user__username__icontains=q))
+
+    tickets = []
+    for t in qs[:100]:
+        prof = getattr(t.user, "profile", None)
+        tickets.append({
+            "id": t.id,
+            "username": t.user.username,
+            "full_name": t.user.get_full_name() or t.user.username,
+            "email": t.user.email,
+            "avatar_url": prof.get_avatar_url() if prof else "",
+            "subject": t.subject,
+            "details": t.details,
+            "status": t.status,
+            "status_display": t.get_status_display(),
+            "admin_reply": t.admin_reply,
+            "handled_by": t.handled_by.username if t.handled_by else "",
+            "created_at": timezone.localtime(t.created_at).strftime("%b %d, %Y %H:%M"),
+        })
+    return JsonResponse({"ok": True, "tickets": tickets})
+
+
+@admin_api_required
+@require_http_methods(["POST"])
+def api_ticket_action(request, ticket_id):
+    ticket = get_object_or_404(SupportTicket, id=ticket_id)
+    data = _parse_json(request)
+    action = data.get("action")
+    reply = (data.get("reply") or "").strip()
+    now = timezone.now()
+
+    if action == "in_progress":
+        ticket.status = "in_progress"
+        if reply:
+            ticket.admin_reply = reply
+        ticket.handled_by = request.user
+        ticket.handled_at = now
+        ticket.save()
+        _log_action(request.user, "ticket_in_progress", "ticket", ticket.id, ticket.subject, reply)
+        return JsonResponse({"ok": True, "message": f"Ticket #{ticket.id} marked In Progress."})
+
+    if action == "resolve":
+        ticket.status = "resolved"
+        ticket.admin_reply = reply or "Your support request has been resolved by the NACOS team."
+        ticket.handled_by = request.user
+        ticket.handled_at = now
+        ticket.save()
+        _notify_user(ticket.user, request.user, f"Support reply on \"{ticket.subject}\": {ticket.admin_reply}")
+        _log_action(request.user, "resolve_ticket", "ticket", ticket.id, ticket.subject, ticket.admin_reply)
+        return JsonResponse({"ok": True, "message": f"Ticket #{ticket.id} resolved and user notified."})
+
+    return JsonResponse({"error": "Invalid action."}, status=400)
 
 
 @login_required

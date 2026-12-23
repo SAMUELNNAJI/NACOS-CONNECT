@@ -198,9 +198,20 @@
            </div>
          </div>`
       : '';
+    const isSharedVideo = Boolean(
+      m.shared_post && (
+        m.shared_post.is_video
+        || m.shared_post.post_type === 'video'
+        || /\.(mp4|webm|mov|m4v|ogg)(\?|$)/i.test(m.shared_post.image_url || '')
+      )
+    );
     const sharedPostHtml = m.shared_post
       ? `<a class="msg-post-card" href="${esc(m.shared_post.url)}">
-           ${m.shared_post.image_url ? `<img src="${esc(m.shared_post.image_url)}" alt="">` : ''}
+           ${m.shared_post.image_url
+             ? (isSharedVideo
+                 ? `<div style="position:relative;width:100%;height:140px;background:#0a1610;border-radius:10px;overflow:hidden"><video src="${esc(m.shared_post.image_url)}#t=0.5" muted playsinline preload="metadata" style="width:100%;height:100%;object-fit:cover;display:block"></video><span style="position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.28);color:#fff"><i data-lucide="play-circle"></i></span></div>`
+                 : `<img src="${esc(m.shared_post.image_url)}" alt="">`)
+             : ''}
            <div><small>Shared post · ${esc(m.shared_post.author)}</small><strong>${esc(m.shared_post.content || 'View post')}</strong><span>View post</span></div>
          </a>`
       : '';
@@ -208,7 +219,7 @@
       ? `<img class="msg-media-img" src="${esc(m.image_url)}" alt="Shared photo" loading="lazy">`
       : '';
     const voiceHtml = m.voice_url
-      ? `<audio class="msg-audio" controls preload="metadata" src="${esc(m.voice_url)}"></audio><a class="msg-audio-fallback" href="${esc(m.voice_url)}" target="_blank" rel="noopener">Open voice note</a>`
+      ? `<audio class="msg-audio" controls preload="metadata" src="${esc(m.voice_url)}"></audio>`
       : '';
     const textHtml = m.content ? `<div>${esc(m.content).replace(/\n/g, '<br>')}</div>` : '';
 

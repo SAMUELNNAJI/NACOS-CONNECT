@@ -402,9 +402,26 @@
     .btn-success { background: var(--success-soft); border-color: rgba(16, 185, 129, 0.35); color: var(--primary-bright); }
     .btn-success:hover { background: var(--primary); color: #fff; }
 
+    .brand-mark svg { width: 20px; height: 20px; }
+    .kpi-icon svg { width: 18px; height: 18px; }
+    .icon-btn svg { width: 18px; height: 18px; }
+    .back-site-link svg { width: 16px; height: 16px; }
+    .modal-head .icon-btn { width: 34px; height: 34px; border-radius: 10px; }
+    .modal-head .icon-btn svg { width: 16px; height: 16px; }
+    .mobile-menu-btn svg { width: 20px; height: 20px; }
+    .sidebar-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(3px);
+      z-index: 890;
+    }
+    .sidebar-backdrop.open { display: block; }
+
     .mod-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr));
       gap: 16px;
     }
     .mod-card {
@@ -481,18 +498,35 @@
       .charts-grid, .bottom-overview-grid { grid-template-columns: 1fr; }
     }
     @media (max-width: 860px) {
-      .app-shell { grid-template-columns: 1fr; }
+      .app-shell { display: block; width: 100%; overflow-x: hidden; }
       .sidebar {
         position: fixed; left: -290px; top: 0; bottom: 0; z-index: 900;
         width: 270px; transition: left 0.22s ease;
+        box-shadow: 12px 0 36px rgba(0, 0, 0, 0.45);
       }
       .sidebar.open { left: 0; }
-      .mobile-menu-btn { display: grid; }
-      .main { padding: 18px 16px 50px; }
+      .mobile-menu-btn { display: grid; flex-shrink: 0; }
+      .main { padding: 16px 14px 54px; max-width: 100%; }
+      .topbar { gap: 12px; margin-bottom: 18px; }
+      .page-title h1 { font-size: 20px; }
+      .page-title p { font-size: 12px; }
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+      .kpi-card { padding: 14px; }
+      .kpi-val { font-size: 24px; }
+      .panel-card { padding: 15px; border-radius: 15px; }
+      .chart-box { height: 230px; }
+      .search-box { min-width: 0; max-width: 100%; width: 100%; }
+      .toolbar { flex-direction: column; align-items: stretch; }
+      th, td { padding: 10px 10px; white-space: nowrap; }
+    }
+    @media (max-width: 480px) {
+      .kpi-grid { grid-template-columns: 1fr; }
+      .topbar-actions { width: 100%; justify-content: space-between; }
     }
   </style>
 </head>
 <body>
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
   <div class="app-shell">
     <aside class="sidebar" id="adminSidebar">
       <a class="brand" href="{% url 'administration:dashboard' %}">
@@ -509,6 +543,7 @@
           <button class="nav-btn active" data-tab="overview"><i data-lucide="layout-dashboard"></i> Overview &amp; Graphs</button>
           <button class="nav-btn" data-tab="users"><i data-lucide="users"></i> NACOSites <span class="nav-badge zero" id="badgeSuspended">0</span></button>
           <button class="nav-btn" data-tab="appeals"><i data-lucide="message-square-warning"></i> Appeals &amp; Complaints <span class="nav-badge zero" id="badgeAppeals">0</span></button>
+          <button class="nav-btn" data-tab="tickets"><i data-lucide="life-buoy"></i> Contact Tickets <span class="nav-badge zero" id="badgeTickets">0</span></button>
         </div>
       </div>
 
@@ -667,6 +702,20 @@
         <div class="mod-grid" id="appealsGrid"></div>
       </section>
 
+      <!-- ═══════════════ CONTACT TICKETS ═══════════════ -->
+      <section class="tab-panel" id="tab-tickets">
+        <div class="toolbar">
+          <div class="search-box"><i data-lucide="search"></i><input id="ticketsSearch" type="search" placeholder="Search subject, details, or @username…"></div>
+          <div class="filter-pills" id="ticketsFilterPills">
+            <button class="filter-pill active" data-status="open">Open</button>
+            <button class="filter-pill" data-status="in_progress">In Progress</button>
+            <button class="filter-pill" data-status="resolved">Resolved</button>
+            <button class="filter-pill" data-status="all">All</button>
+          </div>
+        </div>
+        <div class="mod-grid" id="ticketsGrid"></div>
+      </section>
+
       <!-- ═══════════════ POSTS ═══════════════ -->
       <section class="tab-panel" id="tab-posts">
         <div class="toolbar">
@@ -768,7 +817,7 @@
       const m = document.cookie.match(/(?:^|; )csrftoken=([^;]*)/);
       return m ? decodeURIComponent(m[1]) : '';
     };
-    const refreshIcons = () => window.lucide?.createIcons({ attrs: { 'stroke-width': 2.2, width: null, height: null } });
+    const refreshIcons = () => window.lucide?.createIcons({ attrs: { 'stroke-width': 2.1, width: 18, height: 18 } });
 
     function toast(msg, isErr = false) {
       const el = document.createElement('div');
@@ -791,24 +840,39 @@
       return r.json();
     }
 
-    /* ── Theme Toggle ── */
-    $('themeToggleBtn').addEventListener('click', () => {
-      const html = document.documentElement;
-      const next = html.dataset.theme === 'dark' ? 'light' : 'dark';
-      html.dataset.theme = next;
-      $('themeToggleBtn').innerHTML = `<i data-lucide="${next === 'dark' ? 'sun' : 'moon'}"></i>`;
+    /* ── Theme Toggle (persisted) ── */
+    function applyAdminTheme(mode) {
+      document.documentElement.dataset.theme = mode;
+      $('themeToggleBtn').innerHTML = `<i data-lucide="${mode === 'dark' ? 'sun' : 'moon'}"></i>`;
+      $('themeToggleBtn').title = mode === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode';
+      try { localStorage.setItem('nacos-admin-theme', mode); } catch (_) {}
       refreshIcons();
+    }
+    try {
+      const savedTheme = localStorage.getItem('nacos-admin-theme');
+      if (savedTheme === 'light' || savedTheme === 'dark') applyAdminTheme(savedTheme);
+    } catch (_) {}
+    $('themeToggleBtn').addEventListener('click', () => {
+      const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+      applyAdminTheme(next);
       renderCharts(currentStats);
     });
 
     /* ── Mobile Sidebar ── */
-    $('mobileMenuBtn').addEventListener('click', () => $('adminSidebar').classList.toggle('open'));
+    const toggleSidebar = (force) => {
+      const open = typeof force === 'boolean' ? force : !$('adminSidebar').classList.contains('open');
+      $('adminSidebar').classList.toggle('open', open);
+      $('sidebarBackdrop').classList.toggle('open', open);
+    };
+    $('mobileMenuBtn').addEventListener('click', () => toggleSidebar());
+    $('sidebarBackdrop').addEventListener('click', () => toggleSidebar(false));
 
     /* ── Tabs ── */
     const tabMeta = {
       overview: ['Site Overview & Analytics', 'Real-time monitoring, member growth, and content moderation for NACOS Connect.'],
       users: ['NACOSites Directory', 'Monitor signed-up students, suspend accounts, or reactivate members.'],
       appeals: ['Appeals & Complaints', 'Review complaints from suspended accounts and restore access like Facebook.'],
+      tickets: ['Contact & Support Tickets', 'Messages submitted by users through the Help & Support contact form.'],
       posts: ['Posts Moderation', 'Inspect feed posts and bring down content that violates community standards.'],
       marketplace: ['Marketplace Standards', 'Review student listings and bring down products that break marketplace rules.'],
       elibrary: ['eLibrary Moderation', 'Audit academic PDFs and resources; bring down invalid or non-compliant uploads.'],
@@ -824,7 +888,7 @@
       const [h, s] = tabMeta[tab] || ['Admin', ''];
       $('pageHeading').textContent = h;
       $('pageSubheading').textContent = s;
-      $('adminSidebar').classList.remove('open');
+      toggleSidebar(false);
       loadTab(tab);
     }
     document.querySelectorAll('.nav-btn').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
@@ -856,6 +920,13 @@
       const bSus = $('badgeSuspended');
       bSus.textContent = k.suspended_count;
       bSus.classList.toggle('zero', k.suspended_count === 0);
+
+      const bTkt = $('badgeTickets');
+      if (bTkt) {
+        const openT = k.open_tickets || 0;
+        bTkt.textContent = openT;
+        bTkt.classList.toggle('zero', openT === 0);
+      }
 
       // Activities
       const actEl = $('activityFeed');
@@ -1113,6 +1184,67 @@
       });
     });
 
+    /* ── Contact Tickets Tab ── */
+    let ticketStatus = 'open';
+    async function loadTickets() {
+      const q = encodeURIComponent($('ticketsSearch').value.trim());
+      const res = await apiGet(`/administration/api/tickets/?q=${q}&status=${ticketStatus}`);
+      const grid = $('ticketsGrid');
+      if (!res.tickets?.length) { grid.innerHTML = '<div class="panel-card empty-state" style="grid-column:1/-1">No contact tickets in this queue.</div>'; return; }
+      grid.innerHTML = res.tickets.map(t => `
+        <div class="mod-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+            <div class="user-cell">
+              ${t.avatar_url ? `<img class="avatar-sm" src="${esc(t.avatar_url)}">` : `<div class="avatar-sm">${esc(t.full_name.slice(0,2).toUpperCase())}</div>`}
+              <div><strong>${esc(t.full_name)}</strong><div style="font-size:12px;color:var(--text-muted)">@${esc(t.username)} · ${esc(t.created_at)}</div></div>
+            </div>
+            <span class="status-badge ${t.status === 'resolved' ? 'status-active' : (t.status === 'in_progress' ? 'status-staff' : 'status-pending')}">${esc(t.status_display)}</span>
+          </div>
+          <div style="font-size:15px;font-weight:800">${esc(t.subject)}</div>
+          <div style="font-size:13px;line-height:1.5;background:var(--bg-elevated);padding:12px;border-radius:12px;border:1px solid var(--border)">${esc(t.details)}</div>
+          ${t.admin_reply ? `<div style="font-size:12px;color:var(--primary-bright)"><strong>Admin reply:</strong> ${esc(t.admin_reply)}</div>` : ''}
+          ${t.status !== 'resolved' ? `
+            <div class="btn-row" style="margin-top:auto">
+              <button class="btn btn-success" data-tact="resolve" data-tid="${t.id}" data-subj="${esc(t.subject)}"><i data-lucide="check-circle"></i> Reply &amp; Resolve</button>
+              ${t.status === 'open' ? `<button class="btn" data-tact="in_progress" data-tid="${t.id}"><i data-lucide="clock"></i> Mark In Progress</button>` : ''}
+            </div>
+          ` : ''}
+        </div>
+      `).join('');
+      refreshIcons();
+      grid.querySelectorAll('[data-tact]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const { tact, tid, subj } = btn.dataset;
+          if (tact === 'resolve') {
+            askReason({
+              title: `Resolve Ticket #${tid}`,
+              desc: `Send a reply to the user for "${subj}" and mark this ticket resolved.`,
+              confirmText: 'Send Reply & Resolve',
+              confirmClass: 'btn-success',
+              defaultReason: 'Thank you for reaching out. Your issue has been reviewed and resolved.',
+              onConfirm: async (reply) => {
+                const r = await apiPost(`/administration/api/tickets/${tid}/action/`, { action: 'resolve', reply });
+                toast(r.message || r.error, !r.ok);
+                loadTickets(); refreshStats();
+              }
+            });
+          } else {
+            apiPost(`/administration/api/tickets/${tid}/action/`, { action: tact }).then(r => {
+              toast(r.message || r.error, !r.ok);
+              loadTickets(); refreshStats();
+            });
+          }
+        });
+      });
+    }
+    $('ticketsSearch').addEventListener('input', loadTickets);
+    $('ticketsFilterPills').querySelectorAll('.filter-pill').forEach(p => {
+      p.addEventListener('click', () => {
+        $('ticketsFilterPills').querySelectorAll('.filter-pill').forEach(x => x.classList.remove('active'));
+        p.classList.add('active'); ticketStatus = p.dataset.status; loadTickets();
+      });
+    });
+
     /* ── Posts Tab ── */
     let postStatus = 'all';
     async function loadPosts() {
@@ -1348,6 +1480,7 @@
       if (tab === 'overview') refreshStats();
       else if (tab === 'users') loadUsers();
       else if (tab === 'appeals') loadAppeals();
+      else if (tab === 'tickets') loadTickets();
       else if (tab === 'posts') loadPosts();
       else if (tab === 'marketplace') loadProducts();
       else if (tab === 'elibrary') loadResources();

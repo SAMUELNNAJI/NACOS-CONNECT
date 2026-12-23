@@ -20,4 +20,6 @@ urlpatterns = [
     path("api/stories/<int:story_id>/delete/", views.api_delete_story, name="api_delete_story"),
     path("api/groups/<int:group_id>/delete/", views.api_delete_group, name="api_delete_group"),
     path("api/logs/", views.api_logs, name="api_logs"),
+    path("api/tickets/", views.api_tickets, name="api_tickets"),
+    path("api/tickets/<int:ticket_id>/action/", views.api_ticket_action, name="api_ticket_action"),
 ]

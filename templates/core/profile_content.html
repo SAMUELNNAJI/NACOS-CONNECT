@@ -993,8 +993,9 @@
 
   function renderFeed() {
     if (!feed || !window.NacosPosts) return;
+    const isVideoPost = p => p.post_type === 'video' || /\.(mp4|webm|mov|m4v|ogg)(\?|$)/i.test(p.image_url || '');
     const filtered = activePostFilter === 'photos'
-      ? postsData.filter(p => !!p.image_url)
+      ? postsData.filter(p => !!p.image_url && !isVideoPost(p))
       : postsData;
 
     const isPhotos = activePostFilter === 'photos';

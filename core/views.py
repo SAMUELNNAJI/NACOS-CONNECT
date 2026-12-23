@@ -1089,6 +1089,7 @@ def notifications(request):
             "actor_name": n.actor.get_full_name() or n.actor.username,
             "actor_avatar": actor_profile.get_avatar_url(),
             "post_image": post_img,
+            "post_is_video": bool(post_img and ((n.post and n.post.post_type == "video") or _is_video_url(post_img))),
             "target_url": target_url,
             "friend_request_id": friend_req_id,
         })
@@ -1209,16 +1210,25 @@ def _can_chat(user1, user2, product_id=None):
     return False
 
 
+def _is_video_url(url):
+    if not url:
+        return False
+    clean = url.split("?", 1)[0].lower()
+    return clean.endswith((".mp4", ".webm", ".mov", ".m4v", ".ogg"))
+
+
 def _serialize_message(m, viewer):
     shared_post = None
     if m.shared_post_id:
         sp = m.shared_post
+        sp_media = sp.image.url if sp.image else sp.image_url
         shared_post = {
             "id": sp.id,
             "author": sp.author.get_full_name() or sp.author.username,
             "content": sp.content,
-            "image_url": sp.image.url if sp.image else sp.image_url,
+            "image_url": sp_media,
             "post_type": sp.post_type,
+            "is_video": sp.post_type == "video" or _is_video_url(sp_media),
             "url": reverse("core:post_detail", args=[sp.id]),
         }
     story = None
@@ -2002,10 +2012,17 @@ def settings_page(request):
 
 @login_required
 def help_support(request):
+    from administration.models import SupportTicket
+
     if request.method == "POST":
-        subject = (request.POST.get("subject") or "").strip()
-        details = (request.POST.get("details") or "").strip()
+        subject = (request.POST.get("subject") or "").strip()[:200]
+        details = (request.POST.get("details") or "").strip()[:3000]
         if subject and details:
+            SupportTicket.objects.create(
+                user=request.user,
+                subject=subject,
+                details=details,
+            )
             messages.success(request, "Your support request has been submitted. Our NACOS support team will respond soon.")
             return redirect("core:help_support")
         messages.error(request, "Please fill in both subject and message.")
@@ -2110,8 +2127,12 @@ def profile(request, username=None):
             user_photos.append({"url": url, "label": label})
 
     for p in posts_list:
+        if p.get("post_type") == "video" or _is_video_url(p.get("image_url")):
+            continue
         _add_photo(p["image_url"], p["content"][:80] or "Post photo")
     for s in stories_list:
+        if _is_video_url(s.get("image_url")):
+            continue
         _add_photo(s["image_url"], s["caption"] or "Story photo")
     _add_photo(profile_obj.get_avatar_url(), "Profile photo")
     _add_photo(profile_obj.get_cover_url(), "Cover photo")

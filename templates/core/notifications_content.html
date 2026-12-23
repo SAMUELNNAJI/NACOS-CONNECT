@@ -47,6 +47,10 @@
 .notif-act-btn.decline{background:#eef2ef;color:#38425b;border:1px solid #d4ded4}
 .notif-act-btn:disabled{opacity:.65;cursor:default}
 .notif-act-btn svg{width:13px;height:13px}
+.notif-video-thumb{position:relative;overflow:hidden;background:#0b1710;display:grid;place-items:center}
+.notif-video-thumb video{width:100%;height:100%;object-fit:cover;display:block}
+.notif-video-badge{position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.32);color:#fff}
+.notif-video-badge svg{width:16px;height:16px;fill:currentColor}
 html[data-theme="dark"] .notif-act-btn.decline{background:var(--surface-raised);border-color:var(--line);color:var(--text)}
 </style>
 
@@ -93,7 +97,14 @@ html[data-theme="dark"] .notif-act-btn.decline{background:var(--surface-raised);
         {% endif %}
       </div>
       {% if n.post_image %}
-        <img class="notif-thumb" src="{{ n.post_image }}" alt="Post thumbnail">
+        {% if n.post_is_video %}
+          <div class="notif-thumb notif-video-thumb">
+            <video src="{{ n.post_image }}#t=0.5" muted playsinline preload="metadata"></video>
+            <span class="notif-video-badge"><i data-lucide="play"></i></span>
+          </div>
+        {% else %}
+          <img class="notif-thumb" src="{{ n.post_image }}" alt="Post thumbnail">
+        {% endif %}
       {% else %}
         <div class="notif-thumb-placeholder">
           {% if n.notif_type == 'like' %}
@@ -296,8 +307,11 @@ html[data-theme="dark"] .notif-act-btn.decline{background:var(--surface-raised);
         const av = n.actor_avatar
           ? `<img class="notif-avatar" src="${esc(n.actor_avatar)}" alt="${esc(n.actor_name)}">`
           : `<div class="notif-avatar profile-icon" style="display:grid;place-items:center"><i data-lucide="user-round"></i></div>`;
+        const isVid = Boolean(n.post_is_video || /\.(mp4|webm|mov|m4v|ogg)(\?|$)/i.test(n.post_image || ''));
         const th = n.post_image
-          ? `<img class="notif-thumb" src="${esc(n.post_image)}" alt="Post thumbnail">`
+          ? (isVid
+              ? `<div class="notif-thumb notif-video-thumb"><video src="${esc(n.post_image)}#t=0.5" muted playsinline preload="metadata"></video><span class="notif-video-badge"><i data-lucide="play"></i></span></div>`
+              : `<img class="notif-thumb" src="${esc(n.post_image)}" alt="Post thumbnail">`)
           : `<div class="notif-thumb-placeholder"><i data-lucide="${m.thumb}"></i></div>`;
         const actions = n.friend_request_id
           ? `<div class="notif-inline-actions"><button type="button" class="notif-act-btn accept js-notif-accept" data-req-id="${n.friend_request_id}"><i data-lucide="check"></i> Accept</button><button type="button" class="notif-act-btn decline js-notif-decline" data-req-id="${n.friend_request_id}"><i data-lucide="x"></i> Decline</button></div>`
