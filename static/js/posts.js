@@ -275,6 +275,11 @@
           : `<button type="button" class="feed-group-context-action js-group-feed-join" data-group-id="${esc(group.id)}" data-group-url="${esc(group.join_url)}">Join group</button>`}
       </div>` : '';
 
+    const postContent = String(post.content || '');
+    const contentHtml = postContent.length > 300
+      ? `<span class="feed-body-preview">${textWithLines(postContent.slice(0, 300))}<span class="feed-text-ellipsis">… </span></span><span class="feed-body-extra" hidden>${textWithLines(postContent.slice(300))}</span><button type="button" class="feed-text-toggle js-post-text-toggle" aria-expanded="false">See more</button>`
+      : textWithLines(postContent);
+
     article.innerHTML = `
       ${groupContext}
       <div class="post-header">
@@ -299,7 +304,7 @@
           </div>
         </div>
       </div>
-      ${hasMainParagraph ? `<p class="feed-body-text">${textWithLines(post.content)}${feelingHtml}${eventHtml}</p>` : ''}
+      ${hasMainParagraph ? `<p class="feed-body-text">${contentHtml}${feelingHtml}${eventHtml}</p>` : ''}
       ${renderSharedEmbed(post.shared_post)}
       ${post.image_url
         ? (post.post_type === 'video'
@@ -642,6 +647,17 @@
     container.addEventListener('click', async e => {
       const card = e.target.closest('.feed.card');
       if (!card) return;
+      const textToggle = e.target.closest('.js-post-text-toggle');
+      if (textToggle) {
+        const extra = card.querySelector('.feed-body-extra');
+        const ellipsis = card.querySelector('.feed-text-ellipsis');
+        const expanded = textToggle.getAttribute('aria-expanded') === 'true';
+        if (extra) extra.hidden = expanded;
+        if (ellipsis) ellipsis.hidden = !expanded;
+        textToggle.setAttribute('aria-expanded', String(!expanded));
+        textToggle.textContent = expanded ? 'See more' : 'See less';
+        return;
+      }
       const groupJoinBtn = e.target.closest('.js-group-feed-join');
       if (groupJoinBtn) {
         e.preventDefault();

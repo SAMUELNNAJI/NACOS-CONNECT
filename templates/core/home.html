@@ -350,7 +350,7 @@
         <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
       </button>
     </div>
-    <div id="postsContainer">
+    <div id="postsContainer" data-has-more="{{ posts_has_more|yesno:'true,false' }}">
       {% if not posts %}
       <section class="empty-feed-card card">
         <div class="empty-feed-icon"><i data-lucide="sparkles"></i></div>
@@ -359,6 +359,9 @@
         <button type="button" class="empty-feed-cta" onclick="document.getElementById('homePrompt')?.click()"><i data-lucide="plus"></i> Create first post</button>
       </section>
       {% endif %}
+    </div>
+    <div class="see-more-wrap" id="homePostsMoreWrap" {% if not posts_has_more %}hidden{% endif %}>
+      <button type="button" class="see-more-btn" id="homePostsMoreBtn"><i data-lucide="chevron-down"></i> See more posts</button>
     </div>
     <script id="homePostsData" type="application/json">{{ posts_json|default:"[]"|safe }}</script>
     {% endif %}

@@ -682,21 +682,61 @@ async function loadPosts(skipInitial = false) {
     onEmptyAction: () => document.getElementById('homePrompt')?.click(),
   };
 
+  const moreWrap = document.getElementById('homePostsMoreWrap');
+  const moreButton = document.getElementById('homePostsMoreBtn');
+  const pageSize = 30;
+  if (!Array.isArray(window._homeLoadedPosts)) window._homeLoadedPosts = [];
   if (!skipInitial) {
-    /* Mount initial server-provided posts immediately */
     try {
       const raw = document.getElementById('homePostsData')?.textContent;
-      if (raw) {
-        const initialPosts = JSON.parse(raw);
-        window.NacosPosts.mountFeed(container, initialPosts, emptyOpts);
-      }
+      if (raw) window._homeLoadedPosts = JSON.parse(raw);
+      container.dataset.hasMore = container.dataset.hasMore || 'false';
+      window.NacosPosts.mountFeed(container, window._homeLoadedPosts, emptyOpts);
     } catch (_) {}
   }
 
-  /* Sync fresh feed from /posts/ */
+  const renderLoadedPosts = () => {
+    window.NacosPosts.mountFeed(container, window._homeLoadedPosts, emptyOpts);
+    if (moreWrap) moreWrap.hidden = container.dataset.hasMore !== 'true';
+  };
+  if (moreButton && !moreButton.dataset.bound) {
+    moreButton.dataset.bound = 'true';
+    moreButton.addEventListener('click', async () => {
+      if (moreButton.disabled || !window.POST_LIST_URL) return;
+      moreButton.disabled = true;
+      moreButton.innerHTML = '<i data-lucide="loader-circle"></i> Loading…';
+      try {
+        const url = new URL(window.POST_LIST_URL, window.location.origin);
+        url.searchParams.set('limit', String(pageSize));
+        url.searchParams.set('offset', String(window._homeLoadedPosts.length));
+        const response = await fetch(url, {
+          cache: 'no-store',
+          headers: { 'X-Requested-With': 'XMLHttpRequest', 'X-CSRFToken': window.CSRF_TOKEN || '' },
+        });
+        if (!response.ok) throw new Error(`Request failed (${response.status})`);
+        const data = await response.json();
+        const loadedIds = new Set(window._homeLoadedPosts.map(post => String(post.id)));
+        window._homeLoadedPosts.push(...(data.posts || []).filter(post => !loadedIds.has(String(post.id))));
+        container.dataset.hasMore = data.has_more ? 'true' : 'false';
+        renderLoadedPosts();
+      } catch (error) {
+        console.warn('Could not load more posts', error);
+        window.NacosPosts.showToast?.('Could not load more posts. Please try again.');
+      } finally {
+        moreButton.disabled = false;
+        moreButton.innerHTML = '<i data-lucide="chevron-down"></i> See more posts';
+        window.lucide?.createIcons({ attrs: { 'stroke-width': 2.5, width: null, height: null } });
+      }
+    });
+  }
+
+  /* Refresh the first page without discarding pages already loaded by the user. */
   if (!window.POST_LIST_URL) return;
   try {
-    const res = await fetch(window.POST_LIST_URL, {
+    const url = new URL(window.POST_LIST_URL, window.location.origin);
+    url.searchParams.set('limit', String(pageSize));
+    url.searchParams.set('offset', '0');
+    const res = await fetch(url, {
       cache: 'no-store',
       headers: { 'X-Requested-With': 'XMLHttpRequest', 'X-CSRFToken': window.CSRF_TOKEN || '' },
     });
@@ -704,7 +744,12 @@ async function loadPosts(skipInitial = false) {
     const data = await res.json();
     const searchVal = (document.querySelector('.search input')?.value || '').trim();
     if (!searchVal) {
-      window.NacosPosts.mountFeed(container, data.posts || [], emptyOpts);
+      const firstPage = data.posts || [];
+      const firstPageIds = new Set(firstPage.map(post => String(post.id)));
+      const previouslyLoaded = window._homeLoadedPosts.filter(post => !firstPageIds.has(String(post.id)));
+      window._homeLoadedPosts = [...firstPage, ...previouslyLoaded];
+      container.dataset.hasMore = data.has_more ? 'true' : 'false';
+      renderLoadedPosts();
     }
   } catch (e) {
     console.warn('Could not load posts', e);

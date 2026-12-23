@@ -381,18 +381,21 @@ def _visible_posts_qs(viewer):
         .select_related("author", "group", "shared_post", "shared_post__author")
         .prefetch_related("likes", "comments__author", "comments__parent__author", "comments__likes", "saved_by")
         .distinct()
+        .order_by("-created_at", "-id")
     )
 
 
 @login_required
 def home(request):
-    posts = [_serialize_post(p, request.user) for p in _visible_posts_qs(request.user)]
+    visible_posts = _visible_posts_qs(request.user)
+    posts = [_serialize_post(p, request.user) for p in visible_posts[:30]]
     return render(
         request,
         "core/home.html",
         {
             "posts": posts,
             "posts_json": json.dumps(posts),
+            "posts_has_more": visible_posts[30:31].exists(),
         },
     )
 
@@ -634,7 +637,25 @@ def create_post(request):
 def list_posts(request):
     """Return JSON list of posts for the feed."""
     posts = _visible_posts_qs(request.user)
-    return JsonResponse({"posts": [_serialize_post(p, request.user) for p in posts]})
+    limit_param = request.GET.get("limit")
+    if limit_param is None:
+        return JsonResponse({"posts": [_serialize_post(p, request.user) for p in posts]})
+
+    try:
+        limit = int(limit_param)
+        offset = int(request.GET.get("offset", "0"))
+    except ValueError:
+        return JsonResponse({"error": "Limit and offset must be integers."}, status=400)
+    if limit < 1 or limit > 100 or offset < 0:
+        return JsonResponse({"error": "Limit must be between 1 and 100 and offset cannot be negative."}, status=400)
+
+    page = list(posts[offset:offset + limit + 1])
+    has_more = len(page) > limit
+    return JsonResponse({
+        "posts": [_serialize_post(post, request.user) for post in page[:limit]],
+        "has_more": has_more,
+        "next_offset": offset + min(len(page), limit),
+    })
 
 
 @login_required

@@ -308,7 +308,7 @@
     {% if friends_all %}
       <div class="prof-friends-list-grid" id="profFriendsList">
         {% for f in friends_all %}
-          <div class="prof-friend-card" data-friend-name="{{ f.full_name|lower }} {{ f.department|lower }}">
+          <div class="prof-friend-card" data-friend-name="{{ f.full_name|lower }} {{ f.department|lower }}" {% if forloop.counter > 20 %}hidden{% endif %}>
             {% if f.avatar_url %}
               <img class="prof-friend-card-avatar" src="{{ f.avatar_url }}" alt="{{ f.full_name }}" loading="lazy">
             {% else %}
@@ -326,6 +326,11 @@
           </div>
         {% endfor %}
       </div>
+      {% if friends_count > 20 %}
+        <div class="see-more-wrap" id="profFriendsMoreWrap">
+          <button type="button" class="see-more-btn" id="profFriendsMoreBtn"><i data-lucide="chevron-down"></i> See more friends</button>
+        </div>
+      {% endif %}
     {% else %}
       <div class="prof-no-posts" style="border:0">
         <i data-lucide="users-round"></i>
@@ -345,11 +350,16 @@
     {% if user_photos %}
       <div class="prof-photos-full-grid">
         {% for ph in user_photos %}
-          <div class="prof-photo-tile exp-lightbox-item" data-src="{{ ph.url }}" data-caption="{{ ph.label }}">
+          <div class="prof-photo-tile exp-lightbox-item" data-src="{{ ph.url }}" data-caption="{{ ph.label }}" {% if forloop.counter > 20 %}hidden{% endif %}>
             <img src="{{ ph.url }}" alt="{{ ph.label }}" loading="lazy">
           </div>
         {% endfor %}
       </div>
+      {% if user_photos|length > 20 %}
+        <div class="see-more-wrap" id="profPhotosMoreWrap">
+          <button type="button" class="see-more-btn" id="profPhotosMoreBtn"><i data-lucide="chevron-down"></i> See more photos</button>
+        </div>
+      {% endif %}
     {% else %}
       <div class="prof-no-posts" style="border:0">
         <i data-lucide="images"></i>
@@ -820,12 +830,33 @@
   });
 
   /* Friends tab search */
+  const friendCards = Array.from(document.querySelectorAll('#profFriendsList .prof-friend-card'));
+  const friendsMoreBtn = $('profFriendsMoreBtn');
+  let visibleFriendCount = 20;
+  friendsMoreBtn?.addEventListener('click', () => {
+    visibleFriendCount += 20;
+    friendCards.forEach((card, index) => {
+      if (index < visibleFriendCount) card.hidden = false;
+    });
+    if (visibleFriendCount >= friendCards.length) $('profFriendsMoreWrap').hidden = true;
+  });
   $('profFriendsSearch')?.addEventListener('input', function() {
     const q = this.value.trim().toLowerCase();
-    document.querySelectorAll('#profFriendsList .prof-friend-card').forEach(card => {
+    friendCards.forEach((card, index) => {
       const hay = card.dataset.friendName || '';
-      card.style.display = (!q || hay.includes(q)) ? '' : 'none';
+      card.hidden = q ? !hay.includes(q) : index >= visibleFriendCount;
     });
+    if ($('profFriendsMoreWrap')) $('profFriendsMoreWrap').hidden = Boolean(q) || visibleFriendCount >= friendCards.length;
+  });
+
+  const photoTiles = Array.from(document.querySelectorAll('.prof-photos-full-grid .prof-photo-tile'));
+  let visiblePhotoCount = 20;
+  $('profPhotosMoreBtn')?.addEventListener('click', () => {
+    visiblePhotoCount += 20;
+    photoTiles.forEach((tile, index) => {
+      if (index < visiblePhotoCount) tile.hidden = false;
+    });
+    if (visiblePhotoCount >= photoTiles.length) $('profPhotosMoreWrap').hidden = true;
   });
 
   /* ── Lightbox ── */
