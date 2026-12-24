@@ -312,6 +312,12 @@
   color: #8fa898;
   padding: 0 4px;
 }
+.msg-read-receipt {
+  font-size: 10.5px;
+  font-weight: 900;
+  color: #087832;
+  padding: 0 4px;
+}
 .msg-bubble-wrap .msg-avatar {
   width: 30px;
   height: 30px;

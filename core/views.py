@@ -1324,6 +1324,7 @@ def _build_friends_threads(user, extra_user=None):
             "full_name": f.get_full_name() or f.username,
             "department": fp.get_department_display(),
             "avatar_url": fp.get_avatar_url(),
+            "is_online": bool(fp.last_seen and fp.last_seen >= timezone.now() - datetime.timedelta(minutes=5)),
             "preview": preview,
             "time_label": time_label,
             "unread_count": unread,
@@ -1371,6 +1372,7 @@ def messages_inbox(request):
             "full_name": chat_user.get_full_name() or chat_user.username,
             "department": cp.get_department_display(),
             "avatar_url": cp.get_avatar_url(),
+            "is_online": bool(cp.last_seen and cp.last_seen >= timezone.now() - datetime.timedelta(minutes=5)),
         }
 
     return render(request, "core/home.html", {
@@ -2483,6 +2485,9 @@ def get_messages(request, user_id):
     if not _can_chat(request.user, other_user):
         return JsonResponse({"error": "You can only chat with friends."}, status=403)
 
+    current_profile = _get_profile(request.user)
+    current_profile.last_seen = timezone.now()
+    current_profile.save(update_fields=["last_seen"])
     Message.objects.filter(sender=other_user, recipient=request.user, is_read=False).update(is_read=True)
     Notification.objects.filter(recipient=request.user, actor=other_user, notif_type="message", is_read=False).update(is_read=True)
 
@@ -2495,10 +2500,21 @@ def get_messages(request, user_id):
         messages_qs = messages_qs.filter(id__gt=int(after_id))
 
     data = [_serialize_message(m, request.user) for m in messages_qs]
+    other_profile = _get_profile(other_user)
+    last_read_message_id = Message.objects.filter(
+        sender=request.user,
+        recipient=other_user,
+        is_read=True,
+    ).order_by("-id").values_list("id", flat=True).first()
     return JsonResponse({
         "messages": data,
         "unread_count": Notification.objects.filter(recipient=request.user, is_read=False).count(),
         "unread_messages_count": Message.objects.filter(recipient=request.user, is_read=False).count(),
+        "is_online": bool(
+            other_profile.last_seen
+            and other_profile.last_seen >= timezone.now() - datetime.timedelta(minutes=5)
+        ),
+        "last_read_message_id": last_read_message_id,
     })
 
 

@@ -104,6 +104,11 @@
         if (cntEl) cntEl.textContent = String(data.online_friends_count);
       }
       if (Array.isArray(data.online_friends)) {
+        const onlineById = new Map(data.online_friends.map(friend => [Number(friend.id), friend.is_online]));
+        document.querySelectorAll('.msg-online-dot[data-friend-id]').forEach(dot => {
+          const isOnline = onlineById.get(Number(dot.dataset.friendId));
+          if (typeof isOnline === 'boolean') dot.style.display = isOnline ? '' : 'none';
+        });
         const peopleEl = document.getElementById('onlineFriendsPeople');
         if (peopleEl) {
           if (data.online_friends.length) {

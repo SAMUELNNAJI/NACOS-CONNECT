@@ -30,7 +30,7 @@
               {% else %}
                 <div class="msg-avatar profile-icon" style="display:grid;place-items:center"><i data-lucide="user-round"></i></div>
               {% endif %}
-              <span class="msg-online-dot"></span>
+              <span class="msg-online-dot" data-friend-id="{{ t.id }}"{% if not t.is_online %} style="display:none"{% endif %}></span>
             </div>
             <div class="msg-row-body">
               <div class="msg-row-top">
@@ -69,7 +69,7 @@
         {% endif %}
         <div class="msg-chat-info">
           <div class="msg-chat-name">{{ chat_user_info.full_name }}</div>
-          <div class="msg-chat-status">{{ chat_user_info.department }} · {% if chat_user_info.is_online %}● Online now{% else %}Offline{% endif %}</div>
+          <div class="msg-chat-status" id="msgChatStatus" data-department="{{ chat_user_info.department }}">{{ chat_user_info.department }} · {% if chat_user_info.is_online %}● Online now{% else %}Offline{% endif %}</div>
         </div>
         <div class="msg-chat-actions">
           <a href="{% url 'core:profile_user' chat_user_info.username %}" title="View profile" style="display:grid;place-items:center;width:36px;height:36px;border-radius:10px;border:1px solid #d4ded4;background:#fff;color:#637168;text-decoration:none">
@@ -176,7 +176,19 @@
   if (!chatUserId || !messagesEl) return;
 
   let lastMsgId = 0;
+  let lastReadMessageId = 0;
   const renderedIds = new Set();
+
+  function updateReadReceipt(id) {
+    messagesEl.querySelectorAll('.msg-read-receipt').forEach(receipt => receipt.remove());
+    if (!id) return;
+    const bubble = document.querySelector(`#chat-message-${id}`);
+    if (!bubble?.classList.contains('me')) return;
+    const receipt = document.createElement('div');
+    receipt.className = 'msg-read-receipt';
+    receipt.textContent = 'Seen';
+    bubble.appendChild(receipt);
+  }
 
   function renderBubble(m) {
     if (renderedIds.has(m.id)) return;
@@ -389,7 +401,11 @@
   let initial = [];
   try { initial = JSON.parse(document.getElementById('chatInitialMessages')?.textContent || '[]'); } catch (_) { initial = []; }
   if (initial.length) {
+    lastReadMessageId = initial.reduce((latest, message) => (
+      message.is_me && message.is_read ? Math.max(latest, message.id) : latest
+    ), 0);
     initial.forEach(renderBubble);
+    updateReadReceipt(lastReadMessageId);
     messagesEl.scrollTop = messagesEl.scrollHeight;
   } else {
     messagesEl.innerHTML = `
@@ -640,11 +656,19 @@
       });
       if (!r.ok) return;
       const data = await r.json();
+      const status = document.getElementById('msgChatStatus');
+      if (status && typeof data.is_online === 'boolean') {
+        status.textContent = `${status.dataset.department} · ${data.is_online ? '● Online now' : 'Offline'}`;
+      }
       const incoming = data.messages || [];
       if (incoming.length) {
         const atBottom = (messagesEl.scrollHeight - messagesEl.scrollTop - messagesEl.clientHeight) < 80;
         incoming.forEach(renderBubble);
         if (atBottom) messagesEl.scrollTop = messagesEl.scrollHeight;
+      }
+      if (typeof data.last_read_message_id === 'number' && data.last_read_message_id > lastReadMessageId) {
+        lastReadMessageId = data.last_read_message_id;
+        updateReadReceipt(lastReadMessageId);
       }
       if (typeof data.unread_count === 'number') window.NacosPosts?.updateNotifBadges(data.unread_count);
       if (typeof data.unread_messages_count === 'number') window.NacosPosts?.updateMsgBadges(data.unread_messages_count);
